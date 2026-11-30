@@ -6,24 +6,29 @@
 #   | Event                                        | Runners                  |
 #   |----------------------------------------------|--------------------------|
 #   | push to any branch                           | Ubuntu                   |
-#   | PR into the default branch: opened, reopened | Windows, macOS           |
+#   | PR into the default branch: opened, reopened | Windows                  |
 #   |   or marked ready for review                 |   (Ubuntu ran on push)   |
-#   | Actions tab > R-CMD-check > Run workflow     | Ubuntu, Windows, macOS   |
+#   | Actions tab > R-CMD-check > Run workflow     | Ubuntu, Windows          |
 #
-# So every commit gets a quick Ubuntu check, and Windows and macOS (the
-# expensive ones) run once per PR rather than on every push to it. To check
-# a later commit on all three, use "Run workflow" on its branch. Changes
+# So every commit gets a quick Ubuntu check, and Windows (billed 2x) runs
+# once per PR rather than on every push to it. To check a later commit on
+# both, use "Run workflow" on its branch. Changes
 # that only touch docs (Markdown, licence, .gitignore) don't trigger a run.
 # A newer push cancels a run still going on the same branch.
 #
 # The default branch is read from the repository, not written here, so
 # renaming it (master -> main) needs no change to this file.
 #
-# Between them the runners cover both ways engines handle illegal moves,
-# and the platforms the package is mainly used on:
+# Between them the runners cover both ways engines handle illegal moves:
 #   * Ubuntu installs Stockfish 16 from apt (ignores illegal moves silently)
 #   * Windows downloads the latest official release (exits on them)
-#   * macOS installs current Stockfish from Homebrew (exits on them)
+#
+# macOS is switched off for now: its minutes bill at 10x (a run costs ~30
+# of the 2,000). Re-enable it before a release (see the repo's issue
+# "Re-enable macOS CI before release"): add
+#   {"os": "macos-latest", "r": "release"}
+# to the `pull_request` and `workflow_dispatch` lists in the matrix below.
+# The Homebrew install step for it is still in place.
 # The engine is installed only for the tests; it is never part of the
 # package. Tests skip themselves on machines without an engine.
 
@@ -67,8 +72,8 @@ jobs:
         config: >-
           ${{ fromJSON(
             github.event_name == 'push' && '[{"os": "ubuntu-latest", "r": "release"}]' ||
-            github.event_name == 'pull_request' && '[{"os": "windows-latest", "r": "release"}, {"os": "macos-latest", "r": "release"}]' ||
-            '[{"os": "ubuntu-latest", "r": "release"}, {"os": "windows-latest", "r": "release"}, {"os": "macos-latest", "r": "release"}]'
+            github.event_name == 'pull_request' && '[{"os": "windows-latest", "r": "release"}]' ||
+            '[{"os": "ubuntu-latest", "r": "release"}, {"os": "windows-latest", "r": "release"}]'
           ) }}
 
     env:
@@ -119,6 +124,8 @@ jobs:
           if (-not $exe) { throw "No Stockfish executable in the release zip" }
           "STOCKFISH_PATH=$($exe.FullName)" >> $env:GITHUB_ENV
 
+      # Not used while macOS is off (see the note at the top); kept so that
+      # re-enabling it is a one-line change to the matrix
       - name: Install Stockfish (macOS)
         if: runner.os == 'macOS'
         run: |
