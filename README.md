@@ -7,8 +7,12 @@ Chess Interface), and gives you search results as data frames. It also
 converts between SAN (`"Nxe5+"`) and UCI (`"f3e5"`) move notation, using the
 engine itself as the move generator.
 
-The engine is **not** bundled (it's GPL-3 and platform specific). Install it
-separately; an `install_stockfish()` helper is planned.
+On top of that it reviews games (win probability, accuracy, move classes),
+scores every legal move at every ply, draws evaluation graphs and move-score
+heatmaps, plays engine-vs-engine games and writes PGN.
+
+The engine is **not** bundled (it's GPL-3 and platform specific).
+`install_stockfish()` downloads an official build for your OS and CPU.
 
 ## Installation
 
@@ -17,14 +21,19 @@ separately; an `install_stockfish()` helper is planned.
 remotes::install_github("dpfle/stockfishR")
 ```
 
-Then install Stockfish, e.g. `sudo apt install stockfish` (Debian/Ubuntu),
-`brew install stockfish` (macOS), or a binary from
-<https://stockfishchess.org/download/>. stockfishR looks for it in this order
+Then get the engine:
+
+```r
+stockfishR::install_stockfish()   # latest official build for this machine
+```
+
+or install it yourself, e.g. `sudo apt install stockfish` (Debian/Ubuntu) or
+`brew install stockfish` (macOS). stockfishR looks for an engine in this order
 (see `?stockfish_path`):
 
 1. `options(stockfishR.path = "...")`
 2. the `STOCKFISH_PATH` environment variable (e.g. in `~/.Renviron`)
-3. engines installed under `stockfish_engines_dir()`
+3. engines installed by `install_stockfish()`, newest first
 4. `stockfish` on the `PATH`, `/usr/games`, Homebrew's `bin`
 
 ## Quick start
@@ -55,6 +64,49 @@ Functions that need an engine default to a shared one, `sf_default()`,
 started on first use. So `san_to_uci(c("e4", "e5"))` works without creating
 an engine yourself. Replace it with `sf_set_default(Stockfish$new(...))`.
 
+## Functions instead of methods
+
+Every search method has a function version that uses the shared engine, with
+`engine = ` as the last argument for when you want another:
+
+```r
+ruy <- c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5")
+analyse(moves = ruy, depth = 18)
+best_move(moves = ruy, depth = 18, notation = "san")
+evaluate(moves = ruy, depth = 18)                       # one-row data frame
+analyse_moves(san = c("a6", "Nf6"), moves = ruy, depth = 14)
+legal_moves(moves = ruy, notation = "san")
+fen_after(ruy)
+```
+
+## Reviewing games
+
+```r
+pgn <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
+
+rv <- analyse_game(pgn, depth = 18)   # one row per move: eval, Win%, accuracy, class
+rv                                    # scoresheet with evaluations
+summary(rv)                           # accuracy, ACPL, move-class counts per side
+plot_review(rv)                       # Win% graph with mistakes marked (ggplot2)
+
+ms <- analyse_move_scores(pgn, depth = 10)   # every legal move at every ply
+plot_move_heatmap(ms)                         # where each move sat among the options
+ggplot2::ggsave(plot_filename(ms), plot_move_heatmap(ms), width = 11, height = 6, bg = "white")
+```
+
+## Engine vs engine
+
+```r
+weak   <- sf_player(elo = 1500, limits = list(depth = 12))
+strong <- sf_player(limits = list(nodes = 2e5))
+set.seed(1)
+games <- lapply(1:10, function(i) self_play(weak, strong, random_plies = 4))
+table(vapply(games, `[[`, "", "result"))
+write_pgn(games, "selfplay.pgn")
+
+play_engine(you = "white", elo = 1400)   # or play it yourself in the console
+```
+
 ## Design notes
 
 * **R6, not S7.** An engine is a long-lived external process with one current
@@ -74,12 +126,11 @@ an engine yourself. Replace it with `sf_set_default(Stockfish$new(...))`.
   class such as `stockfishR_illegal_move` (see `?stockfishR`), so you can
   `tryCatch()` exactly what you mean.
 
-## Roadmap
+## Development
 
-1. Core engine class (this release).
-2. Generic wrappers so you don't need `$` methods, e.g. `analyse(...)`.
-3. Utilities: game review, win probability, accuracy, plots.
-4. `install_stockfish()`: download the right binary for your OS and CPU.
+`./test_fish.sh` documents, installs and tests the package in one go; run
+`./test_fish.sh help` for the other commands (`test [filter]`, `document`,
+`install`, `check`, `download`).
 
 ## License
 

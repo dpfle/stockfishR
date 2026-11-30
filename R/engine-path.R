@@ -3,7 +3,7 @@
 # The package never ships Stockfish itself (it's GPL-3 and platform
 # specific), so every engine has to be found on the user's machine. All of
 # that logic lives here, in one function, so that the class, the default
-# engine and the future install_stockfish() agree on where engines live.
+# engine and install_stockfish() agree on where engines live.
 
 #' Find a Stockfish binary
 #'
@@ -14,8 +14,8 @@
 #' 2. The `STOCKFISH_PATH` environment variable, if set (e.g. in
 #'    `~/.Renviron`).
 #' 3. Engines installed into the package's data directory,
-#'    [stockfish_engines_dir()], newest version first. (This is where the
-#'    planned `install_stockfish()` will put them.)
+#'    [stockfish_engines_dir()], newest version first. (This is where
+#'    [install_stockfish()] puts them.)
 #' 4. A `stockfish` executable on the system `PATH`, then a few common
 #'    install locations (`/usr/games` for Debian/Ubuntu `apt`, Homebrew's
 #'    `bin` directories on macOS).
@@ -82,9 +82,9 @@ stockfish_path <- function(version = NULL, required = TRUE) {
 
   no_engine(
     required,
-    "No Stockfish engine found. Install one (e.g. from ",
-    "https://stockfishchess.org/download/) and set STOCKFISH_PATH, ",
-    "or use options(stockfishR.path = ...)."
+    "No Stockfish engine found. Run install_stockfish() to download one, ",
+    "or install it yourself (e.g. from https://stockfishchess.org/download/) ",
+    "and set STOCKFISH_PATH or options(stockfishR.path = ...)."
   )
 }
 
