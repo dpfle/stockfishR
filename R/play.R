@@ -17,9 +17,11 @@
 #' @param you The side you play, `"white"` or `"black"`.
 #' @param elo Engine strength in Elo (see [sf_player()] for the range), or
 #'   `NULL` for full strength.
-#' @param ... Search limits for the engine's moves, passed to `$go()`
-#'   (default `nodes = 1e5`), and any engine options for this game, e.g.
-#'   `threads = 2` (see [engine_options()]).
+#' @inheritParams analyse
+#' @param depth,nodes,movetime Search limits for the engine's moves. With
+#'   none given, `nodes = 1e5`.
+#' @param threads,hash,... Engine options for this game, and any other
+#'   search limits or engine options in `...`, as for [analyse()].
 #' @param fen Starting FEN, or `NULL` for the standard start.
 #' @param input Function that takes a prompt and returns one line of input.
 #'   Defaults to [readline()]; replace it to script a game.
@@ -32,15 +34,20 @@
 #'   play_engine(you = "white", elo = 1500)
 #' }
 play_engine <- function(
-  you    = c("white", "black"),
-  elo    = NULL,
+  you      = c("white", "black"),
+  elo      = NULL,
+  depth    = NULL,
+  nodes    = NULL,
+  movetime = NULL,
+  threads  = NULL,
+  hash     = NULL,
   ...,
-  fen    = NULL,
-  input  = readline,
-  engine = sf_default()
+  fen      = NULL,
+  input    = readline,
+  engine   = sf_default()
 ) {
   you    <- match.arg(you)
-  args   <- split_engine_args(engine, list(...))
+  args   <- engine_args(engine, ...)
   limits <- args$limits
   if (!length(limits)) limits <- list(nodes = 1e5)
 

@@ -1,22 +1,31 @@
 # Engine settings passed through the function-style wrappers.
 #
-# Wrappers such as analyse() take `...`. Some of those arguments are search
-# limits for `$go()` (depth, nodes, ...); the rest are UCI options (MultiPV,
-# Threads, Hash, ...) to use for that one call. This file is the single place
-# that tells the two apart and applies the options, so that
+# The search functions (analyse(), analyse_game(), ...) take two kinds of
+# engine argument: search limits for `$go()` (depth, nodes, ...) and UCI
+# options (MultiPV, Threads, Hash, ...) to use for that one call. The most
+# common ones are formals of every wrapper, so they show up in the usage and
+# help pages; the rest go in `...`. This file is the single place that
+# collects both, tells limits from options and applies the options:
 #
-#   * no wrapper hard-codes a list of options: the engine advertises its own
-#     at startup (`$options`), and the search limits are the formals of
-#     `$go()`. A new engine option, or a new limit added to `$go()`, works
-#     everywhere without edits here;
+#   * the common formals are named once, in `engine_formals`, and documented
+#     once, in analyse() (the other wrappers use @inheritParams analyse);
+#   * nothing else is hard-coded: the engine advertises its own options at
+#     startup (`$options`), and the search limits are the formals of
+#     `$go()`, so a new engine option works in `...` without edits here;
 #   * per-call options never stick: they are restored when the wrapper
 #     returns, even on error or interrupt.
 #
 # A wrapper does
 #
-#   args <- split_engine_args(engine, list(...))
+#   args <- engine_args(engine, ...)          # formals + `...`, validated
 #   local_engine_options(engine, args$options)
 #   do.call(engine$go, args$limits)
+
+# The engine arguments that wrappers list in their signatures, all with
+# default `NULL` ("not given"). engine_args() reads whichever of these the
+# calling wrapper has. To promote another argument to a formal, add it here,
+# document it in analyse(), and add it to the wrappers' signatures.
+engine_formals <- c("depth", "nodes", "movetime", "multipv", "threads", "hash")
 
 #' Options the engine accepts
 #'
@@ -24,12 +33,14 @@
 #' Lists the UCI options a running engine advertises, with their current
 #' values. Any of them can be given to the search functions ([analyse()],
 #' [best_move()], [evaluate()], [analyse_moves()], [analyse_game()],
-#' [analyse_move_scores()], [play_engine()]) alongside the search limits,
-#' and applies to that call only:
+#' [analyse_move_scores()], [play_engine()]) and applies to that call only.
+#' The common ones (`multipv`, `threads`, `hash`) are named arguments of
+#' those functions; the rest go in their `...`:
 #'
 #' ```r
 #' analyse(moves = "e2e4", depth = 18, multipv = 3)
 #' analyse_game(pgn, depth = 14, threads = 4, hash = 256)
+#' analyse(moves = "e2e4", depth = 18, skill_level = 5)
 #' ```
 #'
 #' Names are matched ignoring case, spaces, underscores and dots, so
@@ -102,7 +113,17 @@ arg_key <- function(x) gsub("[ _.]", "", tolower(x))
 # "UCI_Elo" -> "uci_elo".
 arg_name <- function(x) gsub("[^a-z0-9_]+", "_", tolower(x))
 
-# Split `args` (a list, usually `list(...)` from a wrapper) into search
+# Collect a wrapper's engine arguments: the `engine_formals` it has (those
+# not NULL), plus whatever it got in `...`, then split them with
+# split_engine_args(). Call it from the wrapper itself, so that `env` is the
+# wrapper's frame.
+engine_args <- function(engine, ..., env = parent.frame()) {
+  have   <- intersect(engine_formals, ls(env))
+  formal <- Filter(Negate(is.null), mget(have, envir = env))
+  split_engine_args(engine, c(formal, list(...)))
+}
+
+# Split `args` (a named list of engine arguments) into search
 # limits for `$go()` and UCI options for `local_engine_options()`.
 #
 # Search limits are matched exactly, as R matches arguments. Options are

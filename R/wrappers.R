@@ -2,12 +2,14 @@
 #
 # `sf$analyse(...)` is the natural call when you hold an engine object, but
 # in a script or a pipeline it's nicer to write `analyse(...)` and let the
-# shared default engine do the work. Every wrapper here
+# shared default engine do the work. Every search wrapper here
 #
-#   * takes the position first (`fen`, `moves`), the search limits and any
-#     per-call engine options in `...`, and `engine = sf_default()` last, so
-#     the engine is only ever passed by name;
-#   * sorts `...` with split_engine_args() and applies the options with
+#   * takes the position first (`fen`, `moves`), then the common search
+#     limits and engine options as named formals (default `NULL`, "not
+#     given"), then `...` for any other limit or option, and
+#     `engine = sf_default()` last, so the engine is only ever passed by
+#     name;
+#   * collects those with engine_args() and applies the options with
 #     local_engine_options() (both in engine-args.R), then does nothing but
 #     call the matching method, so the method's documentation is the
 #     reference for behaviour.
@@ -27,19 +29,32 @@
 #' * `best_move()` returns just the engine's chosen move.
 #' * `evaluate()` returns the score of the position as a one-row data frame.
 #'
+#' @details
+#' **Search limits** (`depth`, `nodes`, `movetime`, and `mate`,
+#' `searchmoves`, `timeout` in `...`) are passed to `$go()`; give at least
+#' one. **Engine options** (`multipv`, `threads`, `hash`, and any other UCI
+#' option in `...`) apply to this call only: the engine's previous values
+#' are restored when it returns, even on error. An option left `NULL` keeps
+#' the engine's current value, so a setting made with `engine$set_option()`
+#' still holds. [engine_options()] lists every option the engine accepts.
+#'
 #' @param fen FEN of the starting position, or `NULL` for the standard
 #'   starting position.
 #' @param moves Moves played from `fen`, in UCI notation (e.g.
 #'   `c("e2e4", "e7e5")`). Convert SAN with [san_to_uci()].
-#' @param ... Search limits and engine options, by name.
-#'
-#'   * Search limits are passed to `$go()`: at least one of `depth`,
-#'     `nodes`, `movetime` (milliseconds) or `mate`, and optionally
-#'     `searchmoves` and `timeout`.
-#'   * Anything else is a UCI option for this call only, e.g. `multipv = 3`
-#'     for three lines, `threads = 4` or `hash = 256`. See
-#'     [engine_options()] for the list and how names are matched. The
-#'     engine's previous values are restored when the call returns.
+#' @param depth Search depth, in plies.
+#' @param nodes Number of positions to search.
+#' @param movetime Time to search, in milliseconds.
+#' @param multipv Number of lines (principal variations) to report, best
+#'   first. Engine option `MultiPV`.
+#' @param threads Number of search threads. Engine option `Threads`.
+#'   Results are reproducible only with 1.
+#' @param hash Hash table size in MB. Engine option `Hash`. Changing it
+#'   clears the table.
+#' @param ... Other search limits (`mate`, `searchmoves`, `timeout`; see
+#'   `$go()` in [Stockfish]) and other engine options by name, e.g.
+#'   `skill_level = 5` or `uci_showwdl = TRUE`. Names are matched ignoring
+#'   case, spaces and underscores; see [engine_options()].
 #' @param engine A [Stockfish] object. Defaults to the shared engine from
 #'   [sf_default()].
 #' @return
@@ -50,7 +65,8 @@
 #'   score from the side to move's view (`score_type`, `score`), the same
 #'   score from White's view (`score_white`), the search `depth`, the best
 #'   move (`bestmove`, UCI) and the position's `fen`.
-#' @seealso [legal_moves()] and [fen_after()] for position queries.
+#' @seealso [legal_moves()] and [fen_after()] for position queries;
+#'   [engine_options()] for the engine's options.
 #' @export
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE))) {
@@ -61,10 +77,19 @@
 #'   evaluate(moves = ruy, depth = 12)
 #'   analyse_moves(san = c("a6", "Nf6", "f5"), moves = ruy, depth = 10)
 #' }
-analyse <- function(fen = NULL, moves = character(), ..., engine = sf_default()) {
-  args <- split_engine_args(engine, list(...))
-  local_engine_options(engine, args$options)
-  do.call(engine$analyse, c(list(fen = fen, moves = moves), args$limits))
+analyse <- function(
+  fen      = NULL,
+  moves    = character(),
+  depth    = NULL,
+  nodes    = NULL,
+  movetime = NULL,
+  multipv  = NULL,
+  threads  = NULL,
+  hash     = NULL,
+  ...,
+  engine   = sf_default()
+) {
+  search_position(engine, fen, moves, engine_args(engine, ...))
 }
 
 #' @rdname analyse
@@ -73,7 +98,7 @@ analyse <- function(fen = NULL, moves = character(), ..., engine = sf_default())
 #' @param include_best Whether `analyse_moves()` adds the engine's own best
 #'   move to the candidates, so `score_gap` is measured against it.
 #'   (`analyse_moves()` sets `MultiPV` itself, to the number of candidates,
-#'   so a `multipv` passed to it is overridden.)
+#'   so it has no `multipv` argument.)
 #' @export
 analyse_moves <- function(
   san          = NULL,
@@ -81,10 +106,15 @@ analyse_moves <- function(
   fen          = NULL,
   moves        = character(),
   include_best = TRUE,
+  depth        = NULL,
+  nodes        = NULL,
+  movetime     = NULL,
+  threads      = NULL,
+  hash         = NULL,
   ...,
   engine       = sf_default()
 ) {
-  args <- split_engine_args(engine, list(...))
+  args <- engine_args(engine, ...)
   local_engine_options(engine, args$options)
   do.call(
     engine$analyse_moves,
@@ -107,12 +137,18 @@ analyse_moves <- function(
 best_move <- function(
   fen      = NULL,
   moves    = character(),
+  depth    = NULL,
+  nodes    = NULL,
+  movetime = NULL,
+  multipv  = NULL,
+  threads  = NULL,
+  hash     = NULL,
   ...,
   notation = c("uci", "san"),
   engine   = sf_default()
 ) {
   notation <- match.arg(notation)
-  res      <- analyse(fen = fen, moves = moves, ..., engine = engine)
+  res      <- search_position(engine, fen, moves, engine_args(engine, ...))
   if (identical(res$bestmove, "(none)")) return(NA_character_)
   if (notation == "uci") return(res$bestmove)
 
@@ -125,8 +161,19 @@ best_move <- function(
 
 #' @rdname analyse
 #' @export
-evaluate <- function(fen = NULL, moves = character(), ..., engine = sf_default()) {
-  res <- analyse(fen = fen, moves = moves, ..., engine = engine)
+evaluate <- function(
+  fen      = NULL,
+  moves    = character(),
+  depth    = NULL,
+  nodes    = NULL,
+  movetime = NULL,
+  multipv  = NULL,
+  threads  = NULL,
+  hash     = NULL,
+  ...,
+  engine   = sf_default()
+) {
+  res <- search_position(engine, fen, moves, engine_args(engine, ...))
   top <- res$final[1L, , drop = FALSE]
   data.frame(
     stm              = engine$stm,
@@ -138,6 +185,14 @@ evaluate <- function(fen = NULL, moves = character(), ..., engine = sf_default()
     fen              = engine$fen,
     stringsAsFactors = FALSE
   )
+}
+
+# Set the position and search it with the options in `args` (from
+# engine_args()) for this call only. Shared by analyse(), best_move() and
+# evaluate().
+search_position <- function(engine, fen, moves, args) {
+  local_engine_options(engine, args$options)
+  do.call(engine$analyse, c(list(fen = fen, moves = moves), args$limits))
 }
 
 #' Query a position

@@ -90,11 +90,14 @@ fen_after(ruy)
 ```
 
 Engine options go in the same call as the search limits, and apply to that
-call only. `engine_options()` lists what the engine accepts:
+call only. The common ones (`multipv`, `threads`, `hash`) are named
+arguments; any other goes in `...`. `engine_options()` lists what the engine
+accepts:
 
 ```r
 analyse(moves = ruy, depth = 18, multipv = 3)           # top three lines
 analyse_game("game.pgn", depth = 14, threads = 4, hash = 256)
+analyse(moves = ruy, depth = 18, skill_level = 5)       # any other option
 engine_options()                                        # names, values, ranges
 ```
 

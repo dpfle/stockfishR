@@ -30,11 +30,13 @@ passed to the search functions; call \code{engine$set_option()} instead.
 Lists the UCI options a running engine advertises, with their current
 values. Any of them can be given to the search functions (\code{\link[=analyse]{analyse()}},
 \code{\link[=best_move]{best_move()}}, \code{\link[=evaluate]{evaluate()}}, \code{\link[=analyse_moves]{analyse_moves()}}, \code{\link[=analyse_game]{analyse_game()}},
-\code{\link[=analyse_move_scores]{analyse_move_scores()}}, \code{\link[=play_engine]{play_engine()}}) alongside the search limits,
-and applies to that call only:
+\code{\link[=analyse_move_scores]{analyse_move_scores()}}, \code{\link[=play_engine]{play_engine()}}) and applies to that call only.
+The common ones (\code{multipv}, \code{threads}, \code{hash}) are named arguments of
+those functions; the rest go in their \code{...}:
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{analyse(moves = "e2e4", depth = 18, multipv = 3)
 analyse_game(pgn, depth = 14, threads = 4, hash = 256)
+analyse(moves = "e2e4", depth = 18, skill_level = 5)
 }\if{html}{\out{</div>}}
 
 Names are matched ignoring case, spaces, underscores and dots, so

@@ -7,7 +7,18 @@
 \alias{evaluate}
 \title{Search a position}
 \usage{
-analyse(fen = NULL, moves = character(), ..., engine = sf_default())
+analyse(
+  fen = NULL,
+  moves = character(),
+  depth = NULL,
+  nodes = NULL,
+  movetime = NULL,
+  multipv = NULL,
+  threads = NULL,
+  hash = NULL,
+  ...,
+  engine = sf_default()
+)
 
 analyse_moves(
   san = NULL,
@@ -15,6 +26,11 @@ analyse_moves(
   fen = NULL,
   moves = character(),
   include_best = TRUE,
+  depth = NULL,
+  nodes = NULL,
+  movetime = NULL,
+  threads = NULL,
+  hash = NULL,
   ...,
   engine = sf_default()
 )
@@ -22,12 +38,29 @@ analyse_moves(
 best_move(
   fen = NULL,
   moves = character(),
+  depth = NULL,
+  nodes = NULL,
+  movetime = NULL,
+  multipv = NULL,
+  threads = NULL,
+  hash = NULL,
   ...,
   notation = c("uci", "san"),
   engine = sf_default()
 )
 
-evaluate(fen = NULL, moves = character(), ..., engine = sf_default())
+evaluate(
+  fen = NULL,
+  moves = character(),
+  depth = NULL,
+  nodes = NULL,
+  movetime = NULL,
+  multipv = NULL,
+  threads = NULL,
+  hash = NULL,
+  ...,
+  engine = sf_default()
+)
 }
 \arguments{
 \item{fen}{FEN of the starting position, or \code{NULL} for the standard
@@ -36,16 +69,25 @@ starting position.}
 \item{moves}{Moves played from \code{fen}, in UCI notation (e.g.
 \code{c("e2e4", "e7e5")}). Convert SAN with \code{\link[=san_to_uci]{san_to_uci()}}.}
 
-\item{...}{Search limits and engine options, by name.
-\itemize{
-\item Search limits are passed to \verb{$go()}: at least one of \code{depth},
-\code{nodes}, \code{movetime} (milliseconds) or \code{mate}, and optionally
-\code{searchmoves} and \code{timeout}.
-\item Anything else is a UCI option for this call only, e.g. \code{multipv = 3}
-for three lines, \code{threads = 4} or \code{hash = 256}. See
-\code{\link[=engine_options]{engine_options()}} for the list and how names are matched. The
-engine's previous values are restored when the call returns.
-}}
+\item{depth}{Search depth, in plies.}
+
+\item{nodes}{Number of positions to search.}
+
+\item{movetime}{Time to search, in milliseconds.}
+
+\item{multipv}{Number of lines (principal variations) to report, best
+first. Engine option \code{MultiPV}.}
+
+\item{threads}{Number of search threads. Engine option \code{Threads}.
+Results are reproducible only with 1.}
+
+\item{hash}{Hash table size in MB. Engine option \code{Hash}. Changing it
+clears the table.}
+
+\item{...}{Other search limits (\code{mate}, \code{searchmoves}, \code{timeout}; see
+\verb{$go()} in \link{Stockfish}) and other engine options by name, e.g.
+\code{skill_level = 5} or \code{uci_showwdl = TRUE}. Names are matched ignoring
+case, spaces and underscores; see \code{\link[=engine_options]{engine_options()}}.}
 
 \item{engine}{A \link{Stockfish} object. Defaults to the shared engine from
 \code{\link[=sf_default]{sf_default()}}.}
@@ -56,7 +98,7 @@ engine's previous values are restored when the call returns.
 \item{include_best}{Whether \code{analyse_moves()} adds the engine's own best
 move to the candidates, so \code{score_gap} is measured against it.
 (\code{analyse_moves()} sets \code{MultiPV} itself, to the number of candidates,
-so a \code{multipv} passed to it is overridden.)}
+so it has no \code{multipv} argument.)}
 
 \item{notation}{\code{"uci"} (the default) or \code{"san"}.}
 }
@@ -82,6 +124,15 @@ candidate moves in one position.
 \item \code{evaluate()} returns the score of the position as a one-row data frame.
 }
 }
+\details{
+\strong{Search limits} (\code{depth}, \code{nodes}, \code{movetime}, and \code{mate},
+\code{searchmoves}, \code{timeout} in \code{...}) are passed to \verb{$go()}; give at least
+one. \strong{Engine options} (\code{multipv}, \code{threads}, \code{hash}, and any other UCI
+option in \code{...}) apply to this call only: the engine's previous values
+are restored when it returns, even on error. An option left \code{NULL} keeps
+the engine's current value, so a setting made with \code{engine$set_option()}
+still holds. \code{\link[=engine_options]{engine_options()}} lists every option the engine accepts.
+}
 \examples{
 if (!is.na(stockfish_path(required = FALSE))) {
   ruy <- c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5")
@@ -93,5 +144,6 @@ if (!is.na(stockfish_path(required = FALSE))) {
 }
 }
 \seealso{
-\code{\link[=legal_moves]{legal_moves()}} and \code{\link[=fen_after]{fen_after()}} for position queries.
+\code{\link[=legal_moves]{legal_moves()}} and \code{\link[=fen_after]{fen_after()}} for position queries;
+\code{\link[=engine_options]{engine_options()}} for the engine's options.
 }

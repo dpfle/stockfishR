@@ -93,7 +93,28 @@ test_that("analyse_game() and analyse_move_scores() take engine options", {
   expect_identical(sf$get_option("MultiPV"), 1)
 
   ms <- analyse_move_scores(ruy[1:2], depth = 2, hash = 32, progress = FALSE, engine = sf)
-  expect_identical(attr(ms, "options"), list(Hash = 32))
+  expect_identical(attr(ms, "options"), list(MultiPV = 256, Hash = 32))
   expect_identical(sf$get_option("Hash"), 16)
   expect_identical(sf$get_option("MultiPV"), 1)
+})
+
+test_that("wrappers list the common engine arguments as NULL formals", {
+  wrappers <- list(analyse, analyse_moves, best_move, evaluate, analyse_game, analyse_move_scores, play_engine)
+  for (f in wrappers) {
+    fm <- formals(f)
+    expect_true(all(c("depth", "nodes", "movetime", "threads", "hash", "...") %in% names(fm)))
+    common <- intersect(engine_formals, names(fm))
+    defaults <- lapply(fm[setdiff(common, "multipv")], eval)
+    expect_true(all(vapply(defaults, is.null, TRUE)))
+  }
+  expect_identical(formals(analyse_move_scores)$multipv, 256)
+})
+
+test_that("engine_args() merges formals and dots, and catches clashes", {
+  sf <- local_engine()
+  f  <- function(depth = NULL, multipv = NULL, ...) engine_args(sf, ...)
+  expect_identical(f(depth = 4, multipv = 2, hash = 32), list(limits = list(depth = 4), options = list(MultiPV = 2, Hash = 32)))
+  expect_identical(f(nodes = 100), list(limits = list(nodes = 100), options = list()))
+  expect_error(f(depth = 4, multipv = 2, MultiPV = 3), "more than once")
+  expect_error(analyse(moves = ruy, depth = 4, multipv = 2, MultiPV = 3, engine = sf), "more than once")
 })

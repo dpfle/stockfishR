@@ -1,10 +1,11 @@
 # stockfishR (development version)
 
-* Engine options can now be passed to the search functions for a single
-  call, alongside the search limits: `analyse(moves = m, depth = 18,
-  multipv = 3)`, `analyse_game(pgn, depth = 14, threads = 4, hash = 256)`.
-  This works in `analyse()`, `best_move()`, `evaluate()`, `analyse_moves()`,
-  `analyse_game()`, `analyse_move_scores()` and `play_engine()`. Names are
+* The search functions (`analyse()`, `best_move()`, `evaluate()`,
+  `analyse_moves()`, `analyse_game()`, `analyse_move_scores()`,
+  `play_engine()`) now take engine options for a single call. The common
+  ones are named arguments: `depth`, `nodes`, `movetime`, `multipv`,
+  `threads` and `hash`, default `NULL` (not given). Any other search limit
+  or UCI option goes in `...`, e.g. `skill_level = 5`. Option names are
   matched ignoring case, spaces and underscores, and the engine's previous
   values are restored when the call returns.
 * New `engine_options()` lists the options the engine accepts, with their

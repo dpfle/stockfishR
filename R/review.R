@@ -128,16 +128,16 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #' @param game The game: a PGN file path or PGN text (read with
 #'   [read_pgn_moves()]), the list that function returns, or a character
 #'   vector of UCI moves.
-#' @param ... Search limits per position, passed to `$go()`, e.g.
-#'   `depth = 18` (the default if no limit is given) or `nodes = 1e6`, and
-#'   any engine options for this run, e.g. `threads = 4, hash = 256` (see
-#'   [engine_options()]). Options are set once, before the first position,
-#'   and restored afterwards.
+#' @inheritParams analyse
+#' @param depth,nodes,movetime Search limits per position. With none given,
+#'   `depth = 18`.
+#' @param threads,hash,... Engine options for this run, and any other search
+#'   limits or engine options in `...`, as for [analyse()]. Options are set
+#'   once, before the first position, and restored afterwards.
 #' @param fen Starting FEN. Defaults to the game's own `FEN` tag if it has
 #'   one, else the standard starting position.
 #' @param progress Whether to print progress. Defaults to `TRUE` in
 #'   interactive sessions.
-#' @param engine A [Stockfish] object. Defaults to [sf_default()].
 #' @return A data frame of class `sf_review`, one row per move (ply):
 #'
 #'   | Column      | Meaning |
@@ -158,7 +158,7 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #'   Attributes: `headers` (the PGN tags), `start_eval` (`cp` and `mate` of
 #'   the starting position), `fen` (the starting FEN or `NULL`), `engine`
 #'   (the engine's name), `limits` (the search limits) and `options` (the
-#'   engine options given in `...`).
+#'   engine options given).
 #'
 #'   Printing shows a move table and each side's accuracy;
 #'   [summary()][summary.sf_review] gives per-side figures, and
@@ -174,14 +174,19 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #' }
 analyse_game <- function(
   game,
+  depth    = NULL,
+  nodes    = NULL,
+  movetime = NULL,
+  threads  = NULL,
+  hash     = NULL,
   ...,
   fen      = NULL,
   progress = interactive(),
   engine   = sf_default()
 ) {
+  args   <- engine_args(engine, ...)
   game   <- as_game(game, fen = fen, engine = engine)
   fen    <- game$fen
-  args   <- split_engine_args(engine, list(...))
   limits <- args$limits
   if (!length(limits)) limits <- list(depth = 18)
 
