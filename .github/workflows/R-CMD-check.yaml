@@ -1,37 +1,80 @@
-# R CMD check on every push and pull request.
+# R CMD check, sized to the free Actions allowance of a private repo
+# (2,000 minutes a month, with Windows minutes billed 2x and macOS 10x).
 #
-# Three runners. Between them they cover both ways engines handle illegal
-# moves, and the two platforms the package is mainly used on:
+# Which runners run, and when:
+#
+#   | Event                                        | Runners                  |
+#   |----------------------------------------------|--------------------------|
+#   | push to any branch                           | Ubuntu                   |
+#   | PR into the default branch: opened, reopened | Windows                  |
+#   |   or marked ready for review                 |   (Ubuntu ran on push)   |
+#   | Actions tab > R-CMD-check > Run workflow     | Ubuntu, Windows          |
+#
+# So every commit gets a quick Ubuntu check, and Windows (billed 2x) runs
+# once per PR rather than on every push to it. To check a later commit on
+# both, use "Run workflow" on its branch. Changes
+# that only touch docs (Markdown, licence, .gitignore) don't trigger a run.
+# A newer push cancels a run still going on the same branch.
+#
+# The default branch is read from the repository, not written here, so
+# renaming it (master -> main) needs no change to this file.
+#
+# Between them the runners cover both ways engines handle illegal moves:
 #   * Ubuntu installs Stockfish 16 from apt (ignores illegal moves silently)
 #   * Windows downloads the latest official release (exits on them)
-#   * macOS installs current Stockfish from Homebrew (exits on them)
+#
+# macOS is switched off for now: its minutes bill at 10x (a run costs ~30
+# of the 2,000). Re-enable it before a release (see the repo's issue
+# "Re-enable macOS CI before release"): add
+#   {"os": "macos-latest", "r": "release"}
+# to the `pull_request` and `workflow_dispatch` lists in the matrix below.
+# The Homebrew install step for it is still in place.
 # The engine is installed only for the tests; it is never part of the
 # package. Tests skip themselves on machines without an engine.
-#
-# Note: on a private repo, Windows minutes count 2x and macOS minutes 10x
-# against the free Actions allowance. Drop an entry if that becomes a problem.
 
 on:
   push:
-    branches: [main, master]
+    paths-ignore:   # docs-only changes
+      - '**.md'
+      - 'LICENSE*'
+      - '.gitignore'
   pull_request:
+    types: [opened, reopened, ready_for_review]
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE*'
+      - '.gitignore'
+  workflow_dispatch:
 
 name: R-CMD-check
 
 permissions: read-all
 
+# One run per branch (or PR) at a time: a newer push cancels the older run
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   R-CMD-check:
+    # PRs: only into the default branch, and not while still a draft
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.base_ref == github.event.repository.default_branch &&
+       !github.event.pull_request.draft)
+
     runs-on: ${{ matrix.config.os }}
     name: ${{ matrix.config.os }} (${{ matrix.config.r }})
 
     strategy:
       fail-fast: false
       matrix:
-        config:
-          - {os: ubuntu-latest,  r: 'release'}
-          - {os: windows-latest, r: 'release'}
-          - {os: macos-latest,   r: 'release'}
+        config: >-
+          ${{ fromJSON(
+            github.event_name == 'push' && '[{"os": "ubuntu-latest", "r": "release"}]' ||
+            github.event_name == 'pull_request' && '[{"os": "windows-latest", "r": "release"}]' ||
+            '[{"os": "ubuntu-latest", "r": "release"}, {"os": "windows-latest", "r": "release"}]'
+          ) }}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -81,6 +124,8 @@ jobs:
           if (-not $exe) { throw "No Stockfish executable in the release zip" }
           "STOCKFISH_PATH=$($exe.FullName)" >> $env:GITHUB_ENV
 
+      # Not used while macOS is off (see the note at the top); kept so that
+      # re-enabling it is a one-line change to the matrix
       - name: Install Stockfish (macOS)
         if: runner.os == 'macOS'
         run: |
