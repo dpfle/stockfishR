@@ -53,13 +53,31 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # The plain x86-64 build runs on any runner CPU (no AVX2 assumed)
+          # Release asset names change between versions, so list them and
+          # pick the most portable x86-64 build (no AVX2/AVX-512 assumed)
+          $assets = gh release view --repo official-stockfish/Stockfish `
+            --json assets --jq '.assets[].name'
+          if ($LASTEXITCODE) { throw "Could not list Stockfish release assets" }
+          Write-Host "Release assets:`n$($assets -join "`n")"
+          $prefs = @(
+            'stockfish-windows-x86-64.zip',
+            'stockfish-windows-x86-64-sse41-popcnt.zip',
+            'stockfish-windows-x86-64-avx2.zip'
+          )
+          $name = $prefs | Where-Object { $assets -contains $_ } | Select-Object -First 1
+          if (-not $name) {
+            $name = $assets | Where-Object { $_ -match '^stockfish-windows-x86-64.*\.zip$' } |
+              Select-Object -First 1
+          }
+          if (-not $name) { throw "No Windows x86-64 zip among the release assets" }
+          Write-Host "Using $name"
           gh release download --repo official-stockfish/Stockfish `
-            --pattern 'stockfish-windows-x86-64.zip' --dir "$env:RUNNER_TEMP"
-          Expand-Archive "$env:RUNNER_TEMP\stockfish-windows-x86-64.zip" `
+            --pattern $name --dir "$env:RUNNER_TEMP"
+          if ($LASTEXITCODE) { throw "Download of $name failed" }
+          Expand-Archive (Join-Path $env:RUNNER_TEMP $name) `
             -DestinationPath "$env:RUNNER_TEMP\stockfish"
           $exe = Get-ChildItem "$env:RUNNER_TEMP\stockfish" -Recurse `
-            -Filter 'stockfish-windows-*.exe' | Select-Object -First 1
+            -Filter 'stockfish*.exe' | Select-Object -First 1
           if (-not $exe) { throw "No Stockfish executable in the release zip" }
           "STOCKFISH_PATH=$($exe.FullName)" >> $env:GITHUB_ENV
 
