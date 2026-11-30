@@ -1,0 +1,103 @@
+# R CMD check on every push and pull request.
+#
+# Three runners. Between them they cover both ways engines handle illegal
+# moves, and the two platforms the package is mainly used on:
+#   * Ubuntu installs Stockfish 16 from apt (ignores illegal moves silently)
+#   * Windows downloads the latest official release (exits on them)
+#   * macOS installs current Stockfish from Homebrew (exits on them)
+# The engine is installed only for the tests; it is never part of the
+# package. Tests skip themselves on machines without an engine.
+#
+# Note: on a private repo, Windows minutes count 2x and macOS minutes 10x
+# against the free Actions allowance. Drop an entry if that becomes a problem.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+name: R-CMD-check
+
+permissions: read-all
+
+jobs:
+  R-CMD-check:
+    runs-on: ${{ matrix.config.os }}
+    name: ${{ matrix.config.os }} (${{ matrix.config.r }})
+
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - {os: ubuntu-latest,  r: 'release'}
+          - {os: windows-latest, r: 'release'}
+          - {os: macos-latest,   r: 'release'}
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Stockfish (Ubuntu)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y stockfish
+          echo "STOCKFISH_PATH=/usr/games/stockfish" >> "$GITHUB_ENV"
+
+      - name: Install Stockfish (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Release asset names change between versions, so list them and
+          # pick the most portable x86-64 build (no AVX2/AVX-512 assumed)
+          $assets = gh release view --repo official-stockfish/Stockfish `
+            --json assets --jq '.assets[].name'
+          if ($LASTEXITCODE) { throw "Could not list Stockfish release assets" }
+          Write-Host "Release assets:`n$($assets -join "`n")"
+          $prefs = @(
+            'stockfish-windows-x86-64.zip',
+            'stockfish-windows-x86-64-sse41-popcnt.zip',
+            'stockfish-windows-x86-64-avx2.zip'
+          )
+          $name = $prefs | Where-Object { $assets -contains $_ } | Select-Object -First 1
+          if (-not $name) {
+            $name = $assets | Where-Object { $_ -match '^stockfish-windows-x86-64.*\.zip$' } |
+              Select-Object -First 1
+          }
+          if (-not $name) { throw "No Windows x86-64 zip among the release assets" }
+          Write-Host "Using $name"
+          gh release download --repo official-stockfish/Stockfish `
+            --pattern $name --dir "$env:RUNNER_TEMP"
+          if ($LASTEXITCODE) { throw "Download of $name failed" }
+          Expand-Archive (Join-Path $env:RUNNER_TEMP $name) `
+            -DestinationPath "$env:RUNNER_TEMP\stockfish"
+          $exe = Get-ChildItem "$env:RUNNER_TEMP\stockfish" -Recurse `
+            -Filter 'stockfish*.exe' | Select-Object -First 1
+          if (-not $exe) { throw "No Stockfish executable in the release zip" }
+          "STOCKFISH_PATH=$($exe.FullName)" >> $env:GITHUB_ENV
+
+      - name: Install Stockfish (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install stockfish
+          echo "STOCKFISH_PATH=$(brew --prefix)/bin/stockfish" >> "$GITHUB_ENV"
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.config.r }}
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          upload-snapshots: true
+          build_args: 'c("--no-manual", "--compact-vignettes=gs+qpdf")'
