@@ -61,6 +61,10 @@ san_to_uci <- function(
 ) {
   san <- as.character(san)
   uci <- character(length(san))
+  # Evaluate the engine argument now: if sf_default() fails (no engine
+  # installed), on.exit() would otherwise re-run the failed promise and add
+  # a confusing "restarting interrupted promise evaluation" warning.
+  force(engine)
   on.exit(restore_position(engine, fen, moves), add = TRUE)
 
   if (!sequence) {
@@ -100,6 +104,10 @@ uci_to_san <- function(
 ) {
   uci <- as.character(uci)
   san <- rep(NA_character_, length(uci))
+  # Evaluate the engine argument now: if sf_default() fails (no engine
+  # installed), on.exit() would otherwise re-run the failed promise and add
+  # a confusing "restarting interrupted promise evaluation" warning.
+  force(engine)
   on.exit(restore_position(engine, fen, moves), add = TRUE)
 
   prefix <- moves                        # moves played before the k-th move

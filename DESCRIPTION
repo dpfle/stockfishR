@@ -1,6 +1,6 @@
 Package: stockfishR
 Title: Drive the 'Stockfish' Chess Engine from R
-Version: 0.0.0.9000
+Version: 0.1.0
 Authors@R:
     person("David", "Fleischer", , "david.p.fleischer@gmail.com", role = c("aut", "cre"))
 Description: An R6 interface to the 'Stockfish' chess engine over the
@@ -11,8 +11,13 @@ Description: An R6 interface to the 'Stockfish' chess engine over the
     (win probability, accuracy, move classes), scores for every legal move,
     plots, engine self-play and an installer for official engine builds.
     The engine itself is not bundled; install_stockfish() downloads it.
+    This is an independent project, not affiliated with or endorsed by the
+    Stockfish project.
 License: MIT + file LICENSE
 URL: https://github.com/dpfle/stockfishR
+BugReports: https://github.com/dpfle/stockfishR/issues
+Depends:
+    R (>= 4.0.0)
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Imports:
@@ -23,12 +28,13 @@ Imports:
     utils
 Suggests:
     ggplot2 (>= 3.4.0),
-    ggtext,
+    ggtext (>= 0.1.0),
     grid,
-    scales,
+    scales (>= 1.1.0),
     testthat (>= 3.1.7),
-    withr
+    withr (>= 2.5.0)
 Config/testthat/edition: 3
-SystemRequirements: Stockfish chess engine (GPL-3; installed separately,
-    not bundled), <https://stockfishchess.org>
+SystemRequirements: Stockfish chess engine (tested with version 16 and
+    later; GPL-3; not bundled, install with install_stockfish() or from
+    <https://stockfishchess.org/download/>)
 Config/roxygen2/version: 8.0.0

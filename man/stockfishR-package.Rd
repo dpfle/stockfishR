@@ -35,6 +35,10 @@ The engine is not bundled with the package (it is GPL-3 licensed and
 platform specific). \code{\link[=install_stockfish]{install_stockfish()}} downloads an official build,
 or install it yourself and point the package at it with the
 \code{STOCKFISH_PATH} environment variable or \code{options(stockfishR.path = ...)}; see \code{\link[=stockfish_path]{stockfish_path()}}.
+
+stockfishR is an independent, unofficial package. It is not affiliated
+with, endorsed by or supported by the Stockfish project or its developers.
+Report problems with it at \url{https://github.com/dpfle/stockfishR/issues}.
 }
 \section{Errors}{
 
@@ -61,6 +65,7 @@ more specific class, so they can be caught selectively with
 Useful links:
 \itemize{
   \item \url{https://github.com/dpfle/stockfishR}
+  \item Report bugs at \url{https://github.com/dpfle/stockfishR/issues}
 }
 
 }
