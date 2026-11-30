@@ -1,0 +1,26 @@
+Package: stockfishR
+Title: Drive the 'Stockfish' Chess Engine from R
+Version: 0.0.0.9000
+Authors@R:
+    person("David", "Fleischer", , "david.p.fleischer@gmail.com", role = c("aut", "cre"))
+Description: An R6 interface to the 'Stockfish' chess engine over the
+    Universal Chess Interface (UCI). Starts and manages a long-running engine
+    process, sets options, searches positions, parses the engine's search
+    output into data frames, and converts between SAN and UCI move notation
+    using the engine as the move generator. The engine itself is not bundled
+    and must be installed separately.
+License: MIT + file LICENSE
+URL: https://github.com/dpfle/stockfishR
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.1
+Imports:
+    processx (>= 3.8.0),
+    R6 (>= 2.4.0),
+    tools
+Suggests:
+    testthat (>= 3.0.0),
+    withr
+Config/testthat/edition: 3
+SystemRequirements: Stockfish chess engine (GPL-3; installed separately,
+    not bundled), <https://stockfishchess.org>

@@ -1,0 +1,155 @@
+# The Stockfish class against a real engine. Skipped when none is found.
+
+test_that("the engine starts, identifies itself and lists options", {
+  sf <- local_engine()
+  expect_true(sf$is_alive())
+  expect_match(sf$id, "Stockfish")
+  expect_true(all(c("Threads", "Hash", "MultiPV") %in% sf$options$name))
+  expect_identical(sf$stm, "w")
+  expect_match(sf$fen, "^rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w")
+  expect_output(print(sf), "<Stockfish>")
+})
+
+test_that("fields are read-only", {
+  sf <- local_engine()
+  expect_error(sf$fen <- "x", class = "stockfishR_read_only")
+  expect_error(sf$path <- "x", class = "stockfishR_read_only")
+})
+
+test_that("options are matched case-insensitively and remembered", {
+  sf <- local_engine()
+  expect_identical(sf$get_option("multipv"), 1)          # the default, as a number
+  sf$set_option("multipv", 3)
+  expect_identical(sf$get_option("MultiPV"), 3)
+  expect_identical(sf$get_option("Threads"), 1)          # set by local_engine()
+  expect_error(sf$set_option("NoSuchOption", 1), class = "stockfishR_unknown_option")
+  expect_no_error(sf$set_option("Clear Hash"))           # a button, no value
+})
+
+test_that("position() tracks FEN and side to move", {
+  sf <- local_engine()
+  sf$position(moves = c("e2e4", "e7e5", "g1f3"))
+  expect_identical(sf$stm, "b")
+  expect_match(sf$fen, "^rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2")
+
+  fen <- "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3"
+  sf$position(fen = fen)
+  expect_identical(sf$fen, fen)
+  expect_identical(sf$stm, "b")
+})
+
+test_that("an illegal move is an error, whatever the engine version", {
+  sf <- local_engine()
+  err <- tryCatch(
+    sf$position(moves = c("e2e4", "e2e4")),
+    stockfishR_error = function(e) e
+  )
+  # Stockfish <= 16 ignores the move (we detect that); 17+ exits.
+  expect_true(inherits(err, "stockfishR_illegal_move") || inherits(err, "stockfishR_engine_dead"))
+  if (inherits(err, "stockfishR_illegal_move")) {
+    expect_identical(err$index, 2L)
+    expect_true(sf$is_alive())
+  } else {
+    sf$restart()
+    expect_true(sf$is_alive())
+  }
+})
+
+test_that("legal_moves() and in_check() reflect the position", {
+  sf <- local_engine()
+  expect_length(sf$legal_moves(), 20)
+  expect_false(sf$in_check())
+  sf$position(moves = c("f2f3", "e7e5", "g2g4", "d8h4"))   # fool's mate
+  expect_true(sf$in_check())
+  expect_length(sf$legal_moves(), 0)
+})
+
+test_that("go() needs a limit and returns an sf_search", {
+  sf <- local_engine()
+  expect_error(sf$go(), class = "stockfishR_bad_argument")
+
+  res <- sf$analyse(moves = c("e2e4", "e7e5"), depth = 8)
+  expect_s3_class(res, "sf_search")
+  expect_match(res$bestmove, "^[a-h][1-8][a-h][1-8][qrbn]?$")
+  expect_equal(nrow(res$final), 1)
+  expect_identical(res$final$move, res$bestmove)
+  expect_false(is.na(res$final$san))
+  expect_identical(res$final$score_gap, 0)
+  expect_true(nrow(res$info) >= 8)
+  expect_identical(res$info$score_white, res$info$score)  # White to move
+  expect_identical(as.data.frame(res), res$final)
+  expect_output(print(res), "bestmove")
+})
+
+test_that("score_white flips the score when Black is to move", {
+  sf  <- local_engine()
+  res <- sf$analyse(moves = "e2e4", depth = 6)
+  expect_identical(res$info$score_white, -res$info$score)
+})
+
+test_that("MultiPV gives one final row per line, best first", {
+  sf <- local_engine(options = list(MultiPV = 3))
+  res <- sf$go(depth = 8)
+  expect_identical(res$final$multipv, 1:3)
+  expect_length(unique(res$final$move), 3)
+  expect_true(all(res$final$score_gap <= 0))
+})
+
+test_that("searchmoves restricts the root moves and is checked", {
+  sf  <- local_engine()
+  res <- sf$go(depth = 6, searchmoves = c("a2a3", "h2h3"))
+  expect_true(res$bestmove %in% c("a2a3", "h2h3"))
+  expect_error(sf$go(depth = 6, searchmoves = "e2e5"), class = "stockfishR_illegal_move")
+})
+
+test_that("analyse_moves() ranks candidates and restores MultiPV", {
+  sf  <- local_engine()
+  res <- sf$analyse_moves(san = c("a3", "h3"), depth = 8)
+  expect_true(nrow(res$final) %in% 2:3)     # + the engine's best move, if different
+  expect_true(all(c("a2a3", "h2h3") %in% res$final$move))
+  expect_identical(res$final$requested, res$final$move %in% c("a2a3", "h2h3"))
+  expect_identical(sf$get_option("MultiPV"), 1)
+  expect_error(sf$analyse_moves(), class = "stockfishR_bad_argument")
+  expect_error(sf$analyse_moves(san = "e5"), class = "stockfishR_illegal_move")
+})
+
+test_that("results are reproducible with one thread, a node limit and a cleared hash", {
+  sf <- local_engine()
+  run_once <- function() {
+    sf$new_game()
+    sf$analyse(moves = c("e2e4", "c7c5"), nodes = 50000)$final[c("score", "pv")]
+  }
+  expect_identical(run_once(), run_once())
+})
+
+test_that("a timed-out search is stopped and the engine stays usable", {
+  sf <- local_engine()
+  expect_error(sf$go(depth = 60, timeout = 0.5), class = "stockfishR_timeout")
+  expect_true(sf$is_alive())
+  res <- sf$go(depth = 4)                    # not confused by the old search
+  expect_true(all(res$info$depth <= 4))
+})
+
+test_that("checkmate and stalemate return bestmove (none)", {
+  sf  <- local_engine()
+  res <- sf$analyse(fen = "R5k1/5ppp/8/8/8/8/5PPP/6K1 b - - 1 1", depth = 5)
+  expect_identical(res$bestmove, "(none)")
+  expect_identical(res$final$score_type, "mate")
+  expect_identical(res$final$score, 0)
+})
+
+test_that("quit() stops the engine and restart() brings it back with its options", {
+  sf <- local_engine(options = list(MultiPV = 2))
+  sf$quit()
+  expect_false(sf$is_alive())
+  expect_error(sf$go(depth = 1), class = "stockfishR_engine_dead")
+  expect_no_error(sf$quit())                 # idempotent
+  sf$restart()
+  expect_true(sf$is_alive())
+  expect_identical(sf$get_option("MultiPV"), 2)
+  expect_equal(nrow(sf$go(depth = 4)$final), 2)
+})
+
+test_that("a missing binary is a clear error", {
+  expect_error(Stockfish$new(path = tempfile()), class = "stockfishR_no_engine")
+})

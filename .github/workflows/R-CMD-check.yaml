@@ -1,0 +1,66 @@
+# R CMD check on every push and pull request.
+#
+# Two runners, chosen to cover both ways engines handle illegal moves:
+#   * Ubuntu installs Stockfish 16 from apt (ignores illegal moves silently)
+#   * macOS installs current Stockfish from Homebrew (exits on them)
+# The engine is installed only for the tests; it is never part of the
+# package. Tests skip themselves on machines without an engine.
+#
+# Note: on a private repo, macOS minutes count 10x against the free
+# Actions allowance. Drop that matrix entry if it becomes a problem.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+name: R-CMD-check
+
+permissions: read-all
+
+jobs:
+  R-CMD-check:
+    runs-on: ${{ matrix.config.os }}
+    name: ${{ matrix.config.os }} (${{ matrix.config.r }})
+
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - {os: ubuntu-latest, r: 'release'}
+          - {os: macos-latest,  r: 'release'}
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Stockfish (Ubuntu)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y stockfish
+          echo "STOCKFISH_PATH=/usr/games/stockfish" >> "$GITHUB_ENV"
+
+      - name: Install Stockfish (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install stockfish
+          echo "STOCKFISH_PATH=$(brew --prefix)/bin/stockfish" >> "$GITHUB_ENV"
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.config.r }}
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          upload-snapshots: true
+          build_args: 'c("--no-manual", "--compact-vignettes=gs+qpdf")'

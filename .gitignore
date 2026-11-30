@@ -5,3 +5,6 @@
 *.pgn
 data/
 _legacy/
+engines/
+*.Rcheck/
+stockfishR_*.tar.gz
