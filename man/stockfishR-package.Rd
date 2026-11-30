@@ -67,5 +67,10 @@ Useful links:
 \author{
 \strong{Maintainer}: David Fleischer \email{david.p.fleischer@gmail.com}
 
+Authors:
+\itemize{
+  \item David Fleischer \email{david.p.fleischer@gmail.com}
+}
+
 }
 \keyword{internal}

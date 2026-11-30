@@ -12,7 +12,7 @@ The directory path (which may not exist yet).
 \description{
 Engines are kept one per version, as
 \verb{<dir>/stockfish-<version>/stockfish} (\code{stockfish.exe} on Windows). The
-directory is the per-user data directory given by \code{\link[tools:userdir]{tools::R_user_dir()}},
+directory is the per-user data directory given by \code{\link[tools:R_user_dir]{tools::R_user_dir()}},
 so it survives package reinstalls.
 }
 \examples{

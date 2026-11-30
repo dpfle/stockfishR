@@ -15,7 +15,6 @@ License: MIT + file LICENSE
 URL: https://github.com/dpfle/stockfishR
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.1
 Imports:
     processx (>= 3.8.0),
     R6 (>= 2.4.0),
@@ -32,3 +31,4 @@ Suggests:
 Config/testthat/edition: 3
 SystemRequirements: Stockfish chess engine (GPL-3; installed separately,
     not bundled), <https://stockfishchess.org>
+Config/roxygen2/version: 8.0.0
