@@ -14,9 +14,10 @@
 #' row per legal move per ply.
 #'
 #' Search limits (`depth`, `nodes`, `movetime`, ...) are passed to `$go()`.
-#' Engine options (`multipv`, `threads`, `hash`, others in `...`; see
-#' [engine_options()]) apply for the run only and are restored afterwards,
-#' even on error; any not given keep the engine's current value.
+#' Engine options (`multipv`, `threads`, `hash`, others in `...`) apply for
+#' the run only and are restored afterwards, even on error; any not given
+#' fall back to the session defaults from [sf_options()], then to the
+#' engine's current value.
 #'
 #' @details
 #' **Effort.** With MultiPV every root move is searched to the full depth,
@@ -34,7 +35,7 @@
 #'
 #' @inheritParams analyse_game
 #' @param depth,nodes,movetime Search limits per position. Give at least
-#'   one, e.g. `depth = 10`.
+#'   one, e.g. `depth = 10`, here or in [sf_options()].
 #' @param multipv Lines per search. The default, 256, is the engine's
 #'   maximum and covers every legal move in any position. Lower values give
 #'   only the top moves (with a warning for each position where moves were
@@ -81,7 +82,7 @@ analyse_move_scores <- function(
   args   <- engine_args(engine, ...)   # includes MultiPV = multipv
   game   <- as_game(game, fen = fen, engine = engine)
   limits <- args$limits
-  if (!length(limits)) {
+  if (!any(names(limits) %in% budget_limits)) {
     sf_abort(
       "Give at least one search limit, e.g. `depth = 10`.",
       class = "stockfishR_bad_argument"

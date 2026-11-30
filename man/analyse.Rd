@@ -87,7 +87,7 @@ clears the table.}
 \item{...}{Other search limits (\code{mate}, \code{searchmoves}, \code{timeout}; see
 \verb{$go()} in \link{Stockfish}) and other engine options by name, e.g.
 \code{skill_level = 5} or \code{uci_showwdl = TRUE}. Names are matched ignoring
-case, spaces and underscores; see \code{\link[=engine_options]{engine_options()}}.}
+case, spaces and underscores; see \code{\link[=sf_options]{sf_options()}}.}
 
 \item{engine}{A \link{Stockfish} object. Defaults to the shared engine from
 \code{\link[=sf_default]{sf_default()}}.}
@@ -127,11 +127,16 @@ candidate moves in one position.
 \details{
 \strong{Search limits} (\code{depth}, \code{nodes}, \code{movetime}, and \code{mate},
 \code{searchmoves}, \code{timeout} in \code{...}) are passed to \verb{$go()}; give at least
-one. \strong{Engine options} (\code{multipv}, \code{threads}, \code{hash}, and any other UCI
-option in \code{...}) apply to this call only: the engine's previous values
-are restored when it returns, even on error. An option left \code{NULL} keeps
-the engine's current value, so a setting made with \code{engine$set_option()}
-still holds. \code{\link[=engine_options]{engine_options()}} lists every option the engine accepts.
+one, here or as a session default. \strong{Engine options} (\code{multipv},
+\code{threads}, \code{hash}, and any other UCI option in \code{...}) apply to this call
+only: the engine's previous values are restored when it returns, even on
+error.
+
+An argument left \code{NULL} falls back to the session default set with
+\code{\link[=sf_options]{sf_options()}}, if there is one, and otherwise to the engine's current
+value. \code{\link[=sf_options]{sf_options()}} also lists every argument the engine accepts. The
+engine used is the shared one from \code{\link[=sf_default]{sf_default()}} unless \code{engine} is
+given.
 }
 \examples{
 if (!is.na(stockfish_path(required = FALSE))) {
@@ -145,5 +150,5 @@ if (!is.na(stockfish_path(required = FALSE))) {
 }
 \seealso{
 \code{\link[=legal_moves]{legal_moves()}} and \code{\link[=fen_after]{fen_after()}} for position queries;
-\code{\link[=engine_options]{engine_options()}} for the engine's options.
+\code{\link[=sf_options]{sf_options()}} to list arguments and set session defaults.
 }

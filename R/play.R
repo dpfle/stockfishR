@@ -19,7 +19,7 @@
 #'   `NULL` for full strength.
 #' @inheritParams analyse
 #' @param depth,nodes,movetime Search limits for the engine's moves. With
-#'   none given, `nodes = 1e5`.
+#'   none given here or in [sf_options()], `nodes = 1e5`.
 #' @param threads,hash,... Engine options for this game, and any other
 #'   search limits or engine options in `...`, as for [analyse()].
 #' @param fen Starting FEN, or `NULL` for the standard start.
@@ -49,7 +49,7 @@ play_engine <- function(
   you    <- match.arg(you)
   args   <- engine_args(engine, ...)
   limits <- args$limits
-  if (!length(limits)) limits <- list(nodes = 1e5)
+  if (!any(names(limits) %in% budget_limits)) limits$nodes <- 1e5
 
   # Weaken the engine (or not) for this game only. `elo` wins over any
   # strength options given in `...`; with neither, play at full strength.

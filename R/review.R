@@ -129,8 +129,8 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #'   [read_pgn_moves()]), the list that function returns, or a character
 #'   vector of UCI moves.
 #' @inheritParams analyse
-#' @param depth,nodes,movetime Search limits per position. With none given,
-#'   `depth = 18`.
+#' @param depth,nodes,movetime Search limits per position. With none given
+#'   here or in [sf_options()], `depth = 18`.
 #' @param threads,hash,... Engine options for this run, and any other search
 #'   limits or engine options in `...`, as for [analyse()]. Options are set
 #'   once, before the first position, and restored afterwards.
@@ -188,7 +188,7 @@ analyse_game <- function(
   game   <- as_game(game, fen = fen, engine = engine)
   fen    <- game$fen
   limits <- args$limits
-  if (!length(limits)) limits <- list(depth = 18)
+  if (!any(names(limits) %in% budget_limits)) limits$depth <- 18
 
   uci <- game$uci
   n   <- length(uci)

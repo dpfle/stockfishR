@@ -8,8 +8,11 @@
   or UCI option goes in `...`, e.g. `skill_level = 5`. Option names are
   matched ignoring case, spaces and underscores, and the engine's previous
   values are restored when the call returns.
-* New `engine_options()` lists the options the engine accepts, with their
-  current values, defaults and ranges.
+* New `sf_options()` lists every argument the search functions accept (search
+  limits and the engine's UCI options) with its default, and sets session
+  defaults, like base R's `options()`: `old <- sf_options(hash = 512,
+  multipv = 5)`, then `sf_options(old)` to undo. A per-call argument still
+  wins over a session default.
 
 # stockfishR 0.1.0
 

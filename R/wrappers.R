@@ -32,11 +32,16 @@
 #' @details
 #' **Search limits** (`depth`, `nodes`, `movetime`, and `mate`,
 #' `searchmoves`, `timeout` in `...`) are passed to `$go()`; give at least
-#' one. **Engine options** (`multipv`, `threads`, `hash`, and any other UCI
-#' option in `...`) apply to this call only: the engine's previous values
-#' are restored when it returns, even on error. An option left `NULL` keeps
-#' the engine's current value, so a setting made with `engine$set_option()`
-#' still holds. [engine_options()] lists every option the engine accepts.
+#' one, here or as a session default. **Engine options** (`multipv`,
+#' `threads`, `hash`, and any other UCI option in `...`) apply to this call
+#' only: the engine's previous values are restored when it returns, even on
+#' error.
+#'
+#' An argument left `NULL` falls back to the session default set with
+#' [sf_options()], if there is one, and otherwise to the engine's current
+#' value. [sf_options()] also lists every argument the engine accepts. The
+#' engine used is the shared one from [sf_default()] unless `engine` is
+#' given.
 #'
 #' @param fen FEN of the starting position, or `NULL` for the standard
 #'   starting position.
@@ -54,7 +59,7 @@
 #' @param ... Other search limits (`mate`, `searchmoves`, `timeout`; see
 #'   `$go()` in [Stockfish]) and other engine options by name, e.g.
 #'   `skill_level = 5` or `uci_showwdl = TRUE`. Names are matched ignoring
-#'   case, spaces and underscores; see [engine_options()].
+#'   case, spaces and underscores; see [sf_options()].
 #' @param engine A [Stockfish] object. Defaults to the shared engine from
 #'   [sf_default()].
 #' @return
@@ -66,7 +71,7 @@
 #'   score from White's view (`score_white`), the search `depth`, the best
 #'   move (`bestmove`, UCI) and the position's `fen`.
 #' @seealso [legal_moves()] and [fen_after()] for position queries;
-#'   [engine_options()] for the engine's options.
+#'   [sf_options()] to list arguments and set session defaults.
 #' @export
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE))) {

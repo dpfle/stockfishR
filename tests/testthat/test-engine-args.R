@@ -69,20 +69,76 @@ test_that("a persistent option is used and kept", {
   expect_identical(sf$get_option("MultiPV"), 2)
 })
 
-test_that("engine_options() lists the engine's options with current values", {
+test_that("sf_options() lists limits and the engine's options", {
   sf <- local_engine()
-  sf$set_option("MultiPV", 2)
-  eo <- engine_options(engine = sf)
-  expect_s3_class(eo, "data.frame")
-  expect_named(eo, c("name", "arg", "type", "value", "default", "min", "max", "vars"))
-  expect_identical(eo$value[eo$name == "MultiPV"], "2")
-  expect_identical(eo$arg[eo$name == "MultiPV"], "multipv")
-  expect_true(is.na(eo$value[eo$name == "Clear Hash"]))
+  so <- sf_options(engine = sf)
+  expect_s3_class(so, "data.frame")
+  expect_named(so, c("arg", "name", "kind", "session", "default", "type", "min", "max", "vars"))
+  expect_identical(so$arg[so$kind == "limit"], c("depth", "nodes", "movetime", "mate", "timeout"))
+  expect_identical(so$default[so$arg == "timeout"], "3600")
+  expect_identical(so$name[so$arg == "multipv"], "MultiPV")
+  expect_identical(so$default[so$arg == "multipv"], "1")
+  expect_false("Clear Hash" %in% so$name)               # buttons left out
 
-  # Every listed `arg` is accepted by the wrappers
-  settable <- eo$type != "button"
-  args     <- stats::setNames(as.list(rep(1, sum(settable))), eo$arg[settable])
-  expect_identical(names(split_engine_args(sf, args)$options), eo$name[settable])
+  # Every listed `arg` is accepted by the search functions
+  args <- stats::setNames(as.list(rep(1, nrow(so))), so$arg)
+  sp   <- split_engine_args(sf, args)
+  expect_identical(c(names(sp$limits), names(sp$options)), so$name)
+})
+
+test_that("sf_options() sets, reports and undoes session defaults", {
+  sf  <- local_engine()
+  old <- sf_options(depth = 5, multipv = 2, engine = sf)
+  withr::defer(sf_options(old, engine = sf))
+  expect_identical(old, list(depth = NULL, MultiPV = NULL))
+  expect_identical(the$settings, list(depth = 5, MultiPV = 2))
+
+  so <- sf_options(engine = sf)
+  expect_identical(so$session[so$arg %in% c("depth", "multipv")], c("5", "2"))
+
+  # Session defaults are used ...
+  res <- analyse(moves = ruy, engine = sf)
+  expect_equal(nrow(res$final), 2)
+  expect_equal(max(res$info$depth), 5)
+  expect_identical(sf$get_option("MultiPV"), 2)         # left on the engine
+
+  # ... a per-call value wins for that call only ...
+  expect_equal(nrow(analyse(moves = ruy, multipv = 3, engine = sf)$final), 3)
+  expect_identical(sf$get_option("MultiPV"), 2)
+
+  # ... and a per-call bound replaces the session's bounds
+  res <- analyse(moves = ruy, nodes = 2000, engine = sf)
+  expect_lt(max(res$info$nodes), 10000)
+
+  prev <- sf_options(old, engine = sf)
+  expect_identical(prev, list(depth = 5, MultiPV = 2))
+  expect_length(the$settings, 0)
+  expect_error(analyse(moves = ruy, engine = sf), class = "stockfishR_bad_argument")
+})
+
+test_that("sf_options() checks names and values", {
+  sf <- local_engine()
+  expect_error(sf_options(multipvv = 2, engine = sf), class = "stockfishR_bad_argument")
+  expect_error(sf_options(multipv = 0, engine = sf), "from 1 to", class = "stockfishR_bad_argument")
+  expect_error(sf_options(uci_showwdl = "yes", engine = sf), "TRUE or FALSE")
+  expect_error(sf_options(searchmoves = "e2e4", engine = sf), "session default")
+  expect_length(the$settings, 0)
+})
+
+test_that("analyse_game() falls back to depth 18 only without any bound", {
+  sf  <- local_engine()
+  old <- sf_options(nodes = 500, timeout = 60, engine = sf)
+  withr::defer(sf_options(old, engine = sf))
+  args <- local({
+    f <- function(depth = NULL, ...) engine_args(sf, ...)
+    f()
+  })
+  expect_identical(args$limits, list(nodes = 500, timeout = 60))
+  args <- local({
+    f <- function(depth = NULL, ...) engine_args(sf, ...)
+    f(depth = 3)
+  })
+  expect_identical(args$limits, list(timeout = 60, depth = 3))
 })
 
 test_that("analyse_game() and analyse_move_scores() take engine options", {

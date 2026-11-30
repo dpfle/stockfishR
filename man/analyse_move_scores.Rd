@@ -24,7 +24,7 @@ analyse_move_scores(
 vector of UCI moves.}
 
 \item{depth, nodes, movetime}{Search limits per position. Give at least
-one, e.g. \code{depth = 10}.}
+one, e.g. \code{depth = 10}, here or in \code{\link[=sf_options]{sf_options()}}.}
 
 \item{multipv}{Lines per search. The default, 256, is the engine's
 maximum and covers every legal move in any position. Lower values give
@@ -70,9 +70,10 @@ score and which one was played. The result is a tidy data frame with one
 row per legal move per ply.
 
 Search limits (\code{depth}, \code{nodes}, \code{movetime}, ...) are passed to \verb{$go()}.
-Engine options (\code{multipv}, \code{threads}, \code{hash}, others in \code{...}; see
-\code{\link[=engine_options]{engine_options()}}) apply for the run only and are restored afterwards,
-even on error; any not given keep the engine's current value.
+Engine options (\code{multipv}, \code{threads}, \code{hash}, others in \code{...}) apply for
+the run only and are restored afterwards, even on error; any not given
+fall back to the session defaults from \code{\link[=sf_options]{sf_options()}}, then to the
+engine's current value.
 }
 \details{
 \strong{Effort.} With MultiPV every root move is searched to the full depth,
