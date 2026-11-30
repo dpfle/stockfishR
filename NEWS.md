@@ -1,3 +1,5 @@
+# stockfishR (development version)
+
 # stockfishR 0.1.0
 
 First tagged release.

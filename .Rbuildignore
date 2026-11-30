@@ -6,3 +6,4 @@
 ^_legacy$
 ^engines$
 ^test_fish\.sh$
+^dev$
