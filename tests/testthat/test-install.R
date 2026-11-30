@@ -217,6 +217,22 @@ test_that("extract_engine() finds the binary and skips the source tree", {
 
 # ---- install_stockfish() end to end, offline -------------------------------
 
+# All messages an expression emits, muffled (expect_message() catches only
+# the first and lets the rest print). Assignments inside `expr` still happen
+# in the caller, since it's evaluated there as a promise.
+msgs_of <- function(expr) {
+  msgs <- character()
+  withCallingHandlers(
+    expr,
+    message = function(m) {
+      msgs <<- c(msgs, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  msgs
+}
+
+
 # Point stockfish_engines_dir() at a temporary directory and clear explicit
 # engine settings, so the install is what stockfish_path() finds.
 local_install_dir <- function(env = parent.frame()) {
@@ -242,7 +258,8 @@ test_that("install_stockfish() picks, verifies and installs a build", {
       file.copy(arc, dest)
     }
   )
-  expect_message(path <- install_stockfish(), "Installed Stockfish")
+  msgs <- msgs_of(path <- install_stockfish())
+  expect_match(msgs, "Installed Stockfish 99 \\(stockfish-linux-x86-64-universal.tar.gz\\)", all = FALSE)
   expect_identical(urls, release_url("sf_99", asset))
   expect_identical(path, normalizePath(file.path(dir, "stockfish-99", "stockfish")))
   expect_true(file.exists(file.path(dir, "stockfish-99", "COPYING.txt")))
@@ -257,9 +274,11 @@ test_that("install_stockfish() picks, verifies and installs a build", {
 
   # A second call is a no-op; force reinstalls
   urls <- character()
-  expect_message(install_stockfish(), "already installed")
+  msgs <- msgs_of(install_stockfish())
+  expect_match(msgs, "already installed", all = FALSE)
   expect_length(urls, 0)
-  expect_message(install_stockfish(force = TRUE), "Installed")
+  msgs <- msgs_of(install_stockfish(force = TRUE))
+  expect_match(msgs, "Installed", all = FALSE)
   expect_length(urls, 1)
 
   # And the engine runs
@@ -294,7 +313,8 @@ test_that("a build that won't run or download is skipped for the next", {
       file.copy(arcs[[basename(url)]], dest)
     }
   )
-  expect_message(path <- install_stockfish("17.1"), "Installed")
+  msgs <- msgs_of(path <- install_stockfish("17.1"))
+  expect_match(msgs, "Installed", all = FALSE)
   expect_identical(
     tried,
     c(
@@ -337,7 +357,8 @@ test_that("without the API, known names are tried and the tag comes from the red
       file.copy(arc, dest)
     }
   )
-  expect_message(path <- install_stockfish(), "usual names")
+  msgs <- msgs_of(path <- install_stockfish())
+  expect_match(msgs, "usual names", all = FALSE)
   expect_identical(basename(dirname(path)), "stockfish-42")
 
   local_mocked_bindings(sf_latest_tag = function() NA_character_)
@@ -368,15 +389,11 @@ test_that("installing elsewhere, or under an override, says so", {
     sf_download    = function(url, dest, quiet = TRUE) file.copy(arc, dest)
   )
   other <- withr::local_tempdir()
-  expect_message(
-    install_stockfish("16", dir = other, asset = "stockfish-ubuntu-x86-64.tar"),
-    "only searches"
-  )
+  msgs <- msgs_of(install_stockfish("16", dir = other, asset = "stockfish-ubuntu-x86-64.tar"))
+  expect_match(msgs, "only searches", all = FALSE)
   withr::local_envvar(STOCKFISH_PATH = engine)
-  expect_message(
-    install_stockfish("16", asset = "stockfish-ubuntu-x86-64.tar"),
-    "still finds"
-  )
+  msgs <- msgs_of(install_stockfish("16", asset = "stockfish-ubuntu-x86-64.tar"))
+  expect_match(msgs, "still finds", all = FALSE)
 })
 
 test_that("verify_engine() returns the id, or NA for a binary that fails", {

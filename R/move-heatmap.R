@@ -287,13 +287,18 @@ plot_move_heatmap <- function(
     }) +
     ggplot2::coord_cartesian(clip = "off") +
     scale +
-    ggplot2::scale_colour_manual(
-      values = mate_cols,
-      breaks = names(mate_cols),
-      labels = mate_labs,
-      name   = expression("Mate-in-" * italic(n)),
-      guide  = ggplot2::guide_legend(order = 3)
-    ) +
+    # The mate and losing-region scales are only added when there is
+    # something to show: ggplot2 >= 4 warns about a manual scale whose
+    # values match none of the data
+    (if (nrow(mates)) {
+      ggplot2::scale_colour_manual(
+        values = mate_cols,
+        breaks = names(mate_cols),
+        labels = mate_labs,
+        name   = expression("Mate-in-" * italic(n)),
+        guide  = ggplot2::guide_legend(order = 3)
+      )
+    }) +
     ggplot2::scale_alpha_manual(
       values = bar_alpha,
       name   = "Move Played By",
@@ -301,11 +306,13 @@ plot_move_heatmap <- function(
       labels = played_labs,
       guide  = played_guide
     ) +
-    ggplot2::scale_linetype_manual(
-      values = stats::setNames("solid", neg_label),
-      name   = NULL,
-      guide  = ggplot2::guide_legend(order = 5)
-    ) +
+    (if (nrow(neg)) {
+      ggplot2::scale_linetype_manual(
+        values = stats::setNames("solid", neg_label),
+        name   = NULL,
+        guide  = ggplot2::guide_legend(order = 5)
+      )
+    }) +
     ggplot2::scale_y_continuous(
       breaks = c(0, 0.5, 1),
       labels = c("Worst", "Median", "Best"),

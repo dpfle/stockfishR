@@ -170,7 +170,7 @@ install_stockfish <- function(
       file.path(target, "INSTALL.dcf")
     )
 
-    say("Installed ", if (is.na(id)) paste("Stockfish", ver) else id, " at ", dest)
+    say("Installed Stockfish ", ver, " (", nm, ") at ", dest)
     warn_if_shadowed(dest, dir, say)
     return(invisible(normalizePath(dest)))
   }
