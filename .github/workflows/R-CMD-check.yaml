@@ -1,13 +1,15 @@
 # R CMD check on every push and pull request.
 #
-# Two runners, chosen to cover both ways engines handle illegal moves:
+# Three runners. Between them they cover both ways engines handle illegal
+# moves, and the two platforms the package is mainly used on:
 #   * Ubuntu installs Stockfish 16 from apt (ignores illegal moves silently)
+#   * Windows downloads the latest official release (exits on them)
 #   * macOS installs current Stockfish from Homebrew (exits on them)
 # The engine is installed only for the tests; it is never part of the
 # package. Tests skip themselves on machines without an engine.
 #
-# Note: on a private repo, macOS minutes count 10x against the free
-# Actions allowance. Drop that matrix entry if it becomes a problem.
+# Note: on a private repo, Windows minutes count 2x and macOS minutes 10x
+# against the free Actions allowance. Drop an entry if that becomes a problem.
 
 on:
   push:
@@ -27,8 +29,9 @@ jobs:
       fail-fast: false
       matrix:
         config:
-          - {os: ubuntu-latest, r: 'release'}
-          - {os: macos-latest,  r: 'release'}
+          - {os: ubuntu-latest,  r: 'release'}
+          - {os: windows-latest, r: 'release'}
+          - {os: macos-latest,   r: 'release'}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -43,6 +46,22 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y stockfish
           echo "STOCKFISH_PATH=/usr/games/stockfish" >> "$GITHUB_ENV"
+
+      - name: Install Stockfish (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The plain x86-64 build runs on any runner CPU (no AVX2 assumed)
+          gh release download --repo official-stockfish/Stockfish `
+            --pattern 'stockfish-windows-x86-64.zip' --dir "$env:RUNNER_TEMP"
+          Expand-Archive "$env:RUNNER_TEMP\stockfish-windows-x86-64.zip" `
+            -DestinationPath "$env:RUNNER_TEMP\stockfish"
+          $exe = Get-ChildItem "$env:RUNNER_TEMP\stockfish" -Recurse `
+            -Filter 'stockfish-windows-*.exe' | Select-Object -First 1
+          if (-not $exe) { throw "No Stockfish executable in the release zip" }
+          "STOCKFISH_PATH=$($exe.FullName)" >> $env:GITHUB_ENV
 
       - name: Install Stockfish (macOS)
         if: runner.os == 'macOS'
