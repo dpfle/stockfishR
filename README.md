@@ -126,6 +126,12 @@ play_engine(you = "white", elo = 1400)   # or play it yourself in the console
   class such as `stockfishR_illegal_move` (see `?stockfishR`), so you can
   `tryCatch()` exactly what you mean.
 
+## Development
+
+`./test_fish.sh` documents, installs and tests the package in one go; run
+`./test_fish.sh help` for the other commands (`test [filter]`, `document`,
+`install`, `check`, `download`).
+
 ## License
 
 MIT for this package. Stockfish itself is GPL-3 and is installed separately.
