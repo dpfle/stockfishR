@@ -25,8 +25,8 @@ Looks for an engine in the following order and returns the first hit:
 \item The \code{STOCKFISH_PATH} environment variable, if set (e.g. in
 \verb{~/.Renviron}).
 \item Engines installed into the package's data directory,
-\code{\link[=stockfish_engines_dir]{stockfish_engines_dir()}}, newest version first. (This is where the
-planned \code{install_stockfish()} will put them.)
+\code{\link[=stockfish_engines_dir]{stockfish_engines_dir()}}, newest version first. (This is where
+\code{\link[=install_stockfish]{install_stockfish()}} puts them.)
 \item A \code{stockfish} executable on the system \code{PATH}, then a few common
 install locations (\verb{/usr/games} for Debian/Ubuntu \code{apt}, Homebrew's
 \code{bin} directories on macOS).
