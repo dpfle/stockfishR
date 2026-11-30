@@ -1,14 +1,20 @@
-# R CMD check. The repository is public, so Actions minutes are free and
-# every operating system can run.
+# R CMD check, kept quick while the package changes fast.
 #
 # Which runners run, and when:
 #
 #   | Event                                        | Runners                  |
 #   |----------------------------------------------|--------------------------|
 #   | push to any branch                           | Ubuntu                   |
-#   | PR into the default branch: opened, new      | Windows, macOS           |
+#   | PR into the default branch: opened, new      | Windows                  |
 #   |   commits, reopened or marked ready          |   (Ubuntu ran on push)   |
 #   | Actions tab > R-CMD-check > Run workflow     | Ubuntu, Windows, macOS   |
+#
+# macOS is manual-only for now, because it is the slowest runner. Before the
+# next release, or once changes slow down, put it back on PRs (see the repo's
+# issue "Re-enable macOS CI on PRs"): add
+#   {"os": "macos-latest", "r": "release"}
+# to the `pull_request` list in the matrix below. Until then, run it by hand
+# with Run workflow before tagging a release.
 #
 # Changes that only touch docs (Markdown, licence, .gitignore) don't trigger
 # a run. A newer push cancels a run still going on the same branch.
@@ -63,7 +69,7 @@ jobs:
         config: >-
           ${{ fromJSON(
             github.event_name == 'push' && '[{"os": "ubuntu-latest", "r": "release"}]' ||
-            github.event_name == 'pull_request' && '[{"os": "windows-latest", "r": "release"}, {"os": "macos-latest", "r": "release"}]' ||
+            github.event_name == 'pull_request' && '[{"os": "windows-latest", "r": "release"}]' ||
             '[{"os": "ubuntu-latest", "r": "release"}, {"os": "windows-latest", "r": "release"}, {"os": "macos-latest", "r": "release"}]'
           ) }}
 
