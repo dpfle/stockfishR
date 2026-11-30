@@ -8,3 +8,6 @@ _legacy/
 engines/
 *.Rcheck/
 stockfishR_*.tar.gz
+
+# Public-domain example games shipped with the package
+!inst/extdata/*.pgn
