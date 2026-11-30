@@ -67,3 +67,14 @@ test_that("san_core disambiguates by file, then rank, then square", {
   b3 <- fen_board("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1")
   expect_identical(san_core("e5d6", "e5d6", b3), "exd6")
 })
+
+test_that("a failing engine argument gives one clean error, no extra warning", {
+  # Stands in for sf_default() on a machine with no engine installed
+  no_engine <- function() sf_abort("No engine.", class = "stockfishR_no_engine")
+  expect_no_warning(
+    expect_error(san_to_uci("e4", engine = no_engine()), class = "stockfishR_no_engine")
+  )
+  expect_no_warning(
+    expect_error(uci_to_san("e2e4", engine = no_engine()), class = "stockfishR_no_engine")
+  )
+})

@@ -31,6 +31,10 @@
 #' `STOCKFISH_PATH` environment variable or `options(stockfishR.path =
 #' ...)`; see [stockfish_path()].
 #'
+#' stockfishR is an independent, unofficial package. It is not affiliated
+#' with, endorsed by or supported by the Stockfish project or its developers.
+#' Report problems with it at <https://github.com/dpfle/stockfishR/issues>.
+#'
 #' @section Errors:
 #' Errors raised by the package carry the class `stockfishR_error` plus a
 #' more specific class, so they can be caught selectively with

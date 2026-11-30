@@ -2,6 +2,13 @@
 
 Drive the [Stockfish](https://stockfishchess.org) chess engine from R.
 
+> **Independent project.** stockfishR is an unofficial, third-party R
+> package. It is not affiliated with, endorsed by or supported by the
+> Stockfish project or its developers. "Stockfish" refers to their engine,
+> which this package talks to but does not include. Please report problems
+> with stockfishR to [this repository's issues](https://github.com/dpfle/stockfishR/issues),
+> not to the Stockfish team.
+
 stockfishR starts a Stockfish process, talks to it over UCI (the Universal
 Chess Interface), and gives you search results as data frames. It also
 converts between SAN (`"Nxe5+"`) and UCI (`"f3e5"`) move notation, using the
@@ -16,9 +23,12 @@ The engine is **not** bundled (it's GPL-3 and platform specific).
 
 ## Installation
 
+Requires R 4.0.0 or later.
+
 ```r
 # install.packages("remotes")
-remotes::install_github("dpfle/stockfishR")
+remotes::install_github("dpfle/stockfishR")           # development version
+remotes::install_github("dpfle/stockfishR@v0.1.0")    # a fixed release
 ```
 
 Then get the engine:
@@ -134,4 +144,9 @@ play_engine(you = "white", elo = 1400)   # or play it yourself in the console
 
 ## License
 
-MIT for this package. Stockfish itself is GPL-3 and is installed separately.
+MIT for this package. Stockfish itself is GPL-3 and is installed separately;
+`install_stockfish()` downloads unmodified official builds and keeps the
+engine's licence file next to the binary.
+
+stockfishR is an independent project and is not affiliated with or endorsed
+by the Stockfish project.
