@@ -1,26 +1,23 @@
-# R CMD check, kept quick while the package changes fast.
+# R CMD check. MANUAL ONLY for now: nothing runs on push or PR, so early,
+# fast-moving development isn't held up by CI. Run it by hand from the
+# Actions tab > R-CMD-check > Run workflow (choose a branch); that runs
+# Ubuntu, Windows and macOS. Do that at least before tagging a release.
 #
-# Which runners run, and when:
+# To restore automatic runs once development settles (see the repo's issue
+# "Restore automatic CI once development settles"), uncomment the `push` and
+# `pull_request` blocks under `on:` below. The matrix already knows what to
+# run for each event:
 #
 #   | Event                                        | Runners                  |
 #   |----------------------------------------------|--------------------------|
 #   | push to any branch                           | Ubuntu                   |
-#   | PR into the default branch: opened, new      | Windows                  |
-#   |   commits, reopened or marked ready          |   (Ubuntu ran on push)   |
-#   | Actions tab > R-CMD-check > Run workflow     | Ubuntu, Windows, macOS   |
+#   | PR into the default branch                   | Windows                  |
+#   | Run workflow (manual)                        | Ubuntu, Windows, macOS   |
 #
-# macOS is manual-only for now, because it is the slowest runner. Before the
-# next release, or once changes slow down, put it back on PRs (see the repo's
-# issue "Re-enable macOS CI on PRs"): add
-#   {"os": "macos-latest", "r": "release"}
-# to the `pull_request` list in the matrix below. Until then, run it by hand
-# with Run workflow before tagging a release.
-#
-# Changes that only touch docs (Markdown, licence, .gitignore) don't trigger
-# a run. A newer push cancels a run still going on the same branch.
-#
-# The default branch is read from the repository, not written here, so
-# renaming it needs no change to this file.
+# To also run macOS on PRs, add {"os": "macos-latest", "r": "release"} to the
+# `pull_request` list in the matrix. Docs-only changes (Markdown, licence,
+# .gitignore) never trigger a run, and a newer run cancels an older one on
+# the same branch.
 #
 # Between them the runners cover both ways engines handle illegal moves:
 #   * Ubuntu installs Stockfish 16 from apt (ignores illegal moves silently)
@@ -30,17 +27,18 @@
 # package. Tests skip themselves on machines without an engine.
 
 on:
-  push:
-    paths-ignore:   # docs-only changes
-      - '**.md'
-      - 'LICENSE*'
-      - '.gitignore'
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore:
-      - '**.md'
-      - 'LICENSE*'
-      - '.gitignore'
+  # Automatic triggers, off for now (see the note at the top):
+  # push:
+  #   paths-ignore:   # docs-only changes
+  #     - '**.md'
+  #     - 'LICENSE*'
+  #     - '.gitignore'
+  # pull_request:
+  #   types: [opened, synchronize, reopened, ready_for_review]
+  #   paths-ignore:
+  #     - '**.md'
+  #     - 'LICENSE*'
+  #     - '.gitignore'
   workflow_dispatch:
 
 name: R-CMD-check
