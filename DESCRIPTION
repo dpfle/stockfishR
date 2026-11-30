@@ -7,20 +7,28 @@ Description: An R6 interface to the 'Stockfish' chess engine over the
     Universal Chess Interface (UCI). Starts and manages a long-running engine
     process, sets options, searches positions, parses the engine's search
     output into data frames, and converts between SAN and UCI move notation
-    using the engine as the move generator. The engine itself is not bundled
-    and must be installed separately.
+    using the engine as the move generator. Builds on that with game review
+    (win probability, accuracy, move classes), scores for every legal move,
+    plots, engine self-play and an installer for official engine builds.
+    The engine itself is not bundled; install_stockfish() downloads it.
 License: MIT + file LICENSE
 URL: https://github.com/dpfle/stockfishR
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.1
 Imports:
     processx (>= 3.8.0),
     R6 (>= 2.4.0),
-    tools
+    stats,
+    tools,
+    utils
 Suggests:
-    testthat (>= 3.0.0),
+    ggplot2 (>= 3.4.0),
+    ggtext,
+    grid,
+    scales,
+    testthat (>= 3.1.7),
     withr
 Config/testthat/edition: 3
 SystemRequirements: Stockfish chess engine (GPL-3; installed separately,
     not bundled), <https://stockfishchess.org>
+Config/roxygen2/version: 8.0.0

@@ -14,11 +14,22 @@
 #' * [sf_default()] / [sf_set_default()] -- a shared engine that functions
 #'   use when you don't pass one explicitly.
 #' * [san_to_uci()], [uci_to_san()], [read_pgn_moves()] -- move notation.
+#' * [analyse()], [best_move()], [evaluate()], [analyse_moves()],
+#'   [legal_moves()], [fen_after()] -- function versions of the methods,
+#'   using the shared engine.
+#' * [analyse_game()], [plot_review()], [game_accuracy()], [win_pct()] --
+#'   game review.
+#' * [analyse_move_scores()], [plot_move_heatmap()] -- every legal move
+#'   scored at every ply.
+#' * [sf_player()], [self_play()], [play_engine()], [as_pgn()],
+#'   [write_pgn()] -- playing games and saving them.
+#' * [install_stockfish()], [stockfish_installed()] -- getting the engine.
 #'
 #' The engine is not bundled with the package (it is GPL-3 licensed and
-#' platform specific). Install it separately and point the package at it
-#' with the `STOCKFISH_PATH` environment variable or
-#' `options(stockfishR.path = ...)`; see [stockfish_path()].
+#' platform specific). [install_stockfish()] downloads an official build,
+#' or install it yourself and point the package at it with the
+#' `STOCKFISH_PATH` environment variable or `options(stockfishR.path =
+#' ...)`; see [stockfish_path()].
 #'
 #' @section Errors:
 #' Errors raised by the package carry the class `stockfishR_error` plus a
@@ -35,8 +46,16 @@
 #' | `stockfishR_unknown_option`  | a UCI option name isn't recognised           |
 #' | `stockfishR_bad_argument`    | an argument has the wrong form               |
 #' | `stockfishR_read_only`       | assigning to a read-only field               |
+#' | `stockfishR_missing_package` | a suggested package (ggplot2) is needed      |
+#' | `stockfishR_no_asset`        | no release build fits this computer          |
+#' | `stockfishR_download_failed` | no release build could be installed          |
+#' | `stockfishR_install_failed`  | the install directory can't be written       |
 #'
 #' @keywords internal
 #' @importFrom R6 R6Class
 #' @importFrom processx process
 "_PACKAGE"
+
+# Column names used inside ggplot2::aes() and after_scale(), which R CMD
+# check would otherwise report as undefined globals.
+utils::globalVariables(c(".data", "colour", "alpha"))

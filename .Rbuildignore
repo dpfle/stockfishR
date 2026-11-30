@@ -5,3 +5,4 @@
 ^\.github$
 ^_legacy$
 ^engines$
+^test_fish\.sh$

@@ -1,0 +1,74 @@
+# Function-style wrappers over the Stockfish methods.
+
+ruy <- c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5")
+
+test_that("analyse() matches the method and sets the engine's position", {
+  sf  <- local_engine()
+  res <- analyse(moves = ruy, depth = 6, engine = sf)
+  expect_s3_class(res, "sf_search")
+  expect_identical(sf$stm, "b")
+  expect_match(sf$fen, "^r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2")
+  expect_error(analyse(engine = sf), class = "stockfishR_bad_argument")   # no limit
+})
+
+test_that("analyse_moves() passes candidates through", {
+  sf  <- local_engine()
+  res <- analyse_moves(san = c("a6", "Nf6"), moves = ruy, depth = 6, engine = sf)
+  expect_setequal(intersect(res$final$san, c("a6", "Nf6")), c("a6", "Nf6"))
+  expect_true(all(c("a7a6", "g8f6") %in% res$final$move[res$final$requested]))
+
+  res2 <- analyse_moves(uci = "a7a6", moves = ruy, include_best = FALSE, depth = 6, engine = sf)
+  expect_identical(res2$final$move, "a7a6")
+})
+
+test_that("best_move() returns UCI or SAN, and NA when the game is over", {
+  sf <- local_engine()
+  # Mate in one: Ra8#
+  fen <- "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1"
+  expect_identical(best_move(fen = fen, depth = 6, engine = sf), "a1a8")
+  expect_identical(best_move(fen = fen, depth = 6, notation = "san", engine = sf), "Ra8#")
+  expect_identical(best_move(fen = fen, moves = "a1a8", depth = 4, engine = sf), NA_character_)
+  expect_error(best_move(depth = 2, notation = "fan", engine = sf), "should be one of")
+})
+
+test_that("evaluate() gives one row with both points of view", {
+  sf <- local_engine()
+  ev <- evaluate(moves = "e2e4", depth = 6, engine = sf)
+  expect_s3_class(ev, "data.frame")
+  expect_equal(nrow(ev), 1)
+  expect_named(ev, c("stm", "score_type", "score", "score_white", "depth", "bestmove", "fen"))
+  expect_identical(ev$stm, "b")
+  expect_equal(ev$score_white, -ev$score)
+
+  # Already mate: score is mate 0
+  mated <- evaluate(moves = c("f2f3", "e7e5", "g2g4", "d8h4"), depth = 3, engine = sf)
+  expect_identical(mated$score_type, "mate")
+  expect_identical(mated$bestmove, "(none)")
+})
+
+test_that("position queries: legal_moves(), in_check(), fen_after(), side_to_move()", {
+  sf <- local_engine()
+  expect_length(legal_moves(engine = sf), 20)
+  expect_true("Nf3" %in% legal_moves(notation = "san", engine = sf))
+  expect_true("e7e5" %in% legal_moves(moves = "e2e4", engine = sf))
+
+  fools <- c("f2f3", "e7e5", "g2g4", "d8h4")
+  expect_true(in_check(moves = fools, engine = sf))
+  expect_identical(legal_moves(moves = fools, engine = sf), character())
+  expect_identical(legal_moves(moves = fools, notation = "san", engine = sf), character())
+  expect_false(in_check(engine = sf))
+
+  expect_identical(
+    fen_after(c("e2e4", "c7c5"), engine = sf),
+    "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+  )
+  expect_identical(side_to_move(moves = "e2e4", engine = sf), "b")
+  expect_error(fen_after(c("e2e4", "e2e4"), engine = sf), class = "stockfishR_error")
+})
+
+test_that("wrappers default to the shared engine", {
+  skip_if_no_engine()
+  withr::defer(sf_set_default(NULL))
+  expect_length(legal_moves(), 20)
+  expect_identical(side_to_move(moves = "e2e4"), "b")
+})
