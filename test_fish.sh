@@ -30,7 +30,7 @@ filter="${2:-}"
 
 case "$cmd" in
   all)
-    r 'devtools::document(); devtools::install(upgrade = "never"); devtools::test()'
+    r 'devtools::document(); devtools::install(upgrade = FALSE); devtools::test()'
     ;;
   test)
     if [[ -n "$filter" ]]; then
@@ -43,7 +43,7 @@ case "$cmd" in
     r 'devtools::document()'
     ;;
   install)
-    r 'devtools::document(); devtools::install(upgrade = "never")'
+    r 'devtools::document(); devtools::install(upgrade = FALSE)'
     ;;
   check)
     r 'devtools::check(document = TRUE, error_on = "warning")'
