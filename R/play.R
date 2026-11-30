@@ -17,8 +17,9 @@
 #' @param you The side you play, `"white"` or `"black"`.
 #' @param elo Engine strength in Elo (see [sf_player()] for the range), or
 #'   `NULL` for full strength.
-#' @param ... Search limits for the engine's moves, passed to `$go()`.
-#'   Defaults to `nodes = 1e5`.
+#' @param ... Search limits for the engine's moves, passed to `$go()`
+#'   (default `nodes = 1e5`), and any engine options for this game, e.g.
+#'   `threads = 2` (see [engine_options()]).
 #' @param fen Starting FEN, or `NULL` for the standard start.
 #' @param input Function that takes a prompt and returns one line of input.
 #'   Defaults to [readline()]; replace it to script a game.
@@ -39,21 +40,20 @@ play_engine <- function(
   engine = sf_default()
 ) {
   you    <- match.arg(you)
-  limits <- list(...)
+  args   <- split_engine_args(engine, list(...))
+  limits <- args$limits
   if (!length(limits)) limits <- list(nodes = 1e5)
 
-  # Weaken the engine for this game only
-  old_limit <- engine$get_option("UCI_LimitStrength")
-  old_elo   <- engine$get_option("UCI_Elo")
-  on.exit(
-    if (engine$is_alive()) {
-      engine$set_option("UCI_LimitStrength", old_limit)
-      engine$set_option("UCI_Elo", old_elo)
-    },
-    add = TRUE
-  )
-  engine$set_option("UCI_LimitStrength", !is.null(elo))
-  if (!is.null(elo)) engine$set_option("UCI_Elo", elo)
+  # Weaken the engine (or not) for this game only. `elo` wins over any
+  # strength options given in `...`; with neither, play at full strength.
+  opts <- args$options
+  if (!is.null(elo)) {
+    opts$UCI_LimitStrength <- TRUE
+    opts$UCI_Elo           <- elo
+  } else if (is.null(opts$UCI_LimitStrength)) {
+    opts$UCI_LimitStrength <- FALSE
+  }
+  local_engine_options(engine, opts)
   engine$new_game()
 
   me     <- substr(you, 1, 1)

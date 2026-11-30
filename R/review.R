@@ -129,7 +129,10 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #'   [read_pgn_moves()]), the list that function returns, or a character
 #'   vector of UCI moves.
 #' @param ... Search limits per position, passed to `$go()`, e.g.
-#'   `depth = 18` (the default if none are given) or `nodes = 1e6`.
+#'   `depth = 18` (the default if no limit is given) or `nodes = 1e6`, and
+#'   any engine options for this run, e.g. `threads = 4, hash = 256` (see
+#'   [engine_options()]). Options are set once, before the first position,
+#'   and restored afterwards.
 #' @param fen Starting FEN. Defaults to the game's own `FEN` tag if it has
 #'   one, else the standard starting position.
 #' @param progress Whether to print progress. Defaults to `TRUE` in
@@ -154,7 +157,8 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #'
 #'   Attributes: `headers` (the PGN tags), `start_eval` (`cp` and `mate` of
 #'   the starting position), `fen` (the starting FEN or `NULL`), `engine`
-#'   (the engine's name) and `limits` (the search limits).
+#'   (the engine's name), `limits` (the search limits) and `options` (the
+#'   engine options given in `...`).
 #'
 #'   Printing shows a move table and each side's accuracy;
 #'   [summary()][summary.sf_review] gives per-side figures, and
@@ -177,7 +181,8 @@ analyse_game <- function(
 ) {
   game   <- as_game(game, fen = fen, engine = engine)
   fen    <- game$fen
-  limits <- list(...)
+  args   <- split_engine_args(engine, list(...))
+  limits <- args$limits
   if (!length(limits)) limits <- list(depth = 18)
 
   uci <- game$uci
@@ -192,6 +197,7 @@ analyse_game <- function(
     stm              = NA_character_,
     stringsAsFactors = FALSE
   )
+  local_engine_options(engine, args$options)
   engine$new_game()
   t0 <- Sys.time()
   for (k in 0:n) {
@@ -260,6 +266,7 @@ analyse_game <- function(
     fen        = fen,
     engine     = engine$id,
     limits     = limits,
+    options    = args$options,
     class      = c("sf_review", "data.frame")
   )
 }

@@ -36,9 +36,16 @@ starting position.}
 \item{moves}{Moves played from \code{fen}, in UCI notation (e.g.
 \code{c("e2e4", "e7e5")}). Convert SAN with \code{\link[=san_to_uci]{san_to_uci()}}.}
 
-\item{...}{Search limits, passed to \verb{$go()}: at least one of \code{depth},
+\item{...}{Search limits and engine options, by name.
+\itemize{
+\item Search limits are passed to \verb{$go()}: at least one of \code{depth},
 \code{nodes}, \code{movetime} (milliseconds) or \code{mate}, and optionally
-\code{searchmoves} and \code{timeout}.}
+\code{searchmoves} and \code{timeout}.
+\item Anything else is a UCI option for this call only, e.g. \code{multipv = 3}
+for three lines, \code{threads = 4} or \code{hash = 256}. See
+\code{\link[=engine_options]{engine_options()}} for the list and how names are matched. The
+engine's previous values are restored when the call returns.
+}}
 
 \item{engine}{A \link{Stockfish} object. Defaults to the shared engine from
 \code{\link[=sf_default]{sf_default()}}.}
@@ -47,7 +54,9 @@ starting position.}
 (give one, not both). Each is an alternative from the same position.}
 
 \item{include_best}{Whether \code{analyse_moves()} adds the engine's own best
-move to the candidates, so \code{score_gap} is measured against it.}
+move to the candidates, so \code{score_gap} is measured against it.
+(\code{analyse_moves()} sets \code{MultiPV} itself, to the number of candidates,
+so a \code{multipv} passed to it is overridden.)}
 
 \item{notation}{\code{"uci"} (the default) or \code{"san"}.}
 }
@@ -77,6 +86,7 @@ candidate moves in one position.
 if (!is.na(stockfish_path(required = FALSE))) {
   ruy <- c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5")
   analyse(moves = ruy, depth = 12)
+  analyse(moves = ruy, depth = 12, multipv = 3)   # top three lines
   best_move(moves = ruy, depth = 12, notation = "san")
   evaluate(moves = ruy, depth = 12)
   analyse_moves(san = c("a6", "Nf6", "f5"), moves = ruy, depth = 10)

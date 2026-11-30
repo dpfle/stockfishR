@@ -18,8 +18,8 @@ analyse_move_scores(
 \code{\link[=read_pgn_moves]{read_pgn_moves()}}), the list that function returns, or a character
 vector of UCI moves.}
 
-\item{...}{Search limits per position, passed to \verb{$go()}, e.g.
-\code{depth = 18} (the default if none are given) or \code{nodes = 1e6}.}
+\item{...}{Search limits per position, passed to \verb{$go()} (at least one,
+e.g. \code{depth = 10}), and any engine options for this run.}
 
 \item{fen}{Starting FEN. Defaults to the game's own \code{FEN} tag if it has
 one, else the standard starting position.}
@@ -27,7 +27,7 @@ one, else the standard starting position.}
 \item{multipv}{Lines per search. The default, 256, is the engine's
 maximum and covers every legal move in any position. Lower values give
 only the top moves (with a warning for each position where moves were
-left out).}
+left out). This takes precedence over a \code{MultiPV} given in \code{...}.}
 
 \item{progress}{Whether to print progress. Defaults to \code{TRUE} in
 interactive sessions.}
@@ -50,8 +50,8 @@ per ply, best move first within each ply:\tabular{ll}{
 }
 
 
-Attributes: \code{headers} (PGN tags), \code{start_fen}, \code{engine} (name) and
-\code{limits} (search limits).
+Attributes: \code{headers} (PGN tags), \code{start_fen}, \code{engine} (name),
+\code{limits} (search limits) and \code{options} (engine options given in \code{...}).
 }
 \description{
 For each ply, sets the position before the move and searches with
@@ -59,10 +59,11 @@ For each ply, sets the position before the move and searches with
 score and which one was played. The result is a tidy data frame with one
 row per legal move per ply.
 
-Search limits (\code{depth}, \code{nodes}, \code{movetime}, ...) are passed to \verb{$go()};
-every other engine setting (\code{Threads}, \code{Hash}, ...) is whatever the
-engine currently has. \code{MultiPV} is raised for the run and restored to its
-previous value afterwards, even on error.
+Search limits (\code{depth}, \code{nodes}, \code{movetime}, ...) are passed to \verb{$go()}.
+Engine options can be given alongside them (\code{threads = 4}, \code{hash = 256};
+see \code{\link[=engine_options]{engine_options()}}); any not given keep the engine's current value.
+\code{MultiPV} is set from \code{multipv}. All of them apply for the run only and
+are restored afterwards, even on error.
 }
 \details{
 \strong{Effort.} With MultiPV every root move is searched to the full depth,

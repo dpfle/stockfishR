@@ -89,6 +89,18 @@ legal_moves(moves = ruy, notation = "san")
 fen_after(ruy)
 ```
 
+Engine options go in the same call as the search limits, and apply to that
+call only. `engine_options()` lists what the engine accepts:
+
+```r
+analyse(moves = ruy, depth = 18, multipv = 3)           # top three lines
+analyse_game("game.pgn", depth = 14, threads = 4, hash = 256)
+engine_options()                                        # names, values, ranges
+```
+
+To change an option for good, set it on the engine:
+`sf_default()$set_option("MultiPV", 3)`.
+
 ## Reviewing games
 
 ```r

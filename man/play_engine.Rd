@@ -19,8 +19,9 @@ play_engine(
 \item{elo}{Engine strength in Elo (see \code{\link[=sf_player]{sf_player()}} for the range), or
 \code{NULL} for full strength.}
 
-\item{...}{Search limits for the engine's moves, passed to \verb{$go()}.
-Defaults to \code{nodes = 1e5}.}
+\item{...}{Search limits for the engine's moves, passed to \verb{$go()}
+(default \code{nodes = 1e5}), and any engine options for this game, e.g.
+\code{threads = 2} (see \code{\link[=engine_options]{engine_options()}}).}
 
 \item{fen}{Starting FEN, or \code{NULL} for the standard start.}
 

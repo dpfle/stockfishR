@@ -18,7 +18,10 @@ analyse_game(
 vector of UCI moves.}
 
 \item{...}{Search limits per position, passed to \verb{$go()}, e.g.
-\code{depth = 18} (the default if none are given) or \code{nodes = 1e6}.}
+\code{depth = 18} (the default if no limit is given) or \code{nodes = 1e6}, and
+any engine options for this run, e.g. \verb{threads = 4, hash = 256} (see
+\code{\link[=engine_options]{engine_options()}}). Options are set once, before the first position,
+and restored afterwards.}
 
 \item{fen}{Starting FEN. Defaults to the game's own \code{FEN} tag if it has
 one, else the standard starting position.}
@@ -48,7 +51,8 @@ A data frame of class \code{sf_review}, one row per move (ply):\tabular{ll}{
 
 Attributes: \code{headers} (the PGN tags), \code{start_eval} (\code{cp} and \code{mate} of
 the starting position), \code{fen} (the starting FEN or \code{NULL}), \code{engine}
-(the engine's name) and \code{limits} (the search limits).
+(the engine's name), \code{limits} (the search limits) and \code{options} (the
+engine options given in \code{...}).
 
 Printing shows a move table and each side's accuracy;
 \link[=summary.sf_review]{summary()} gives per-side figures, and
