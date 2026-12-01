@@ -139,7 +139,6 @@ compare_moves <- function(
   progress     = getOption("stockfishR.progress", TRUE),
   engine       = sf_default()
 ) {
-  if (missing(candidates)) candidates <- character()   # the method says what's wrong
   args <- engine_args(engine, ...)
   local_engine_options(engine, args$options)
   do.call(

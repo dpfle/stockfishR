@@ -109,7 +109,8 @@ test_that("compare_moves() ranks candidates and restores MultiPV", {
   expect_true(all(c("a2a3", "h2h3") %in% res$final$move))
   expect_identical(res$final$requested, res$final$move %in% c("a2a3", "h2h3"))
   expect_identical(sf$get_option("MultiPV"), 1)
-  expect_error(sf$compare_moves(), class = "stockfishR_bad_argument")
+  expect_error(sf$compare_moves(), "candidates")   # required
+  expect_error(sf$compare_moves(character()), class = "stockfishR_bad_argument")
   expect_error(sf$compare_moves("e5"), class = "stockfishR_illegal_move")
 })
 

@@ -40,7 +40,8 @@ test_that("compare_moves() passes candidates through", {
   # SAN and UCI mixed; `moves` is the position, not the candidates
   res3 <- compare_moves(c("a6", "g8f6"), moves = ruy, include_best = FALSE, depth = 6, engine = sf)
   expect_setequal(res3$final$move, c("a7a6", "g8f6"))
-  expect_error(compare_moves(moves = ruy, engine = sf), class = "stockfishR_bad_argument")
+  expect_error(compare_moves(moves = ruy, engine = sf), "candidates")   # required
+  expect_error(compare_moves(character(), moves = ruy, engine = sf), class = "stockfishR_bad_argument")
 })
 
 test_that("best_move() returns UCI or SAN, and NA when the game is over", {

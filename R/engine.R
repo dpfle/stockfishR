@@ -552,7 +552,7 @@ Stockfish <- R6::R6Class(
       ...,
       progress     = getOption("stockfishR.progress", TRUE)
     ) {
-      if (missing(candidates) || !length(candidates)) {
+      if (!length(candidates)) {
         sf_abort(
           "Give at least one candidate move in `candidates`, e.g. `c(\"Nf3\", \"d4\")`.",
           class = "stockfishR_bad_argument"
