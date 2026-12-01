@@ -130,7 +130,8 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #'   vector of UCI moves.
 #' @inheritParams analyse
 #' @param depth,nodes,movetime Search limits per position. With none given
-#'   here or in [sf_options()], `depth = 18`.
+#'   here or in [sf_options()], `r fallback_doc("review")`, the same for
+#'   every move.
 #' @param threads,hash,... Engine options for this run, and any other search
 #'   limits or engine options in `...`, as for [analyse()]. Options are set
 #'   once, before the first position, and restored afterwards.
@@ -188,7 +189,7 @@ analyse_game <- function(
   game   <- as_game(game, fen = fen, engine = engine)
   fen    <- game$fen
   limits <- args$limits
-  if (!any(names(limits) %in% budget_limits)) limits$depth <- 18
+  limits <- use_fallback_limit(limits, "review", "analyse_game")
 
   uci <- game$uci
   n   <- length(uci)

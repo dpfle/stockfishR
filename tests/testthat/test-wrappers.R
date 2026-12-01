@@ -8,7 +8,24 @@ test_that("analyse() matches the method and sets the engine's position", {
   expect_s3_class(res, "sf_search")
   expect_identical(sf$stm, "b")
   expect_match(sf$fen, "^r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2")
-  expect_error(analyse(engine = sf), class = "stockfishR_bad_argument")   # no limit
+})
+
+test_that("with no search limit the wrappers fall back to a short search", {
+  sf <- local_engine()
+  withr::defer(the$fallback_shown <- character())
+  the$fallback_shown <- character()
+
+  expect_message(res <- analyse(moves = ruy, engine = sf), class = "stockfishR_fallback")
+  expect_s3_class(res, "sf_search")
+  expect_message(best_move(moves = ruy, engine = sf), NA)          # shown once per session
+  expect_message(analyse(moves = ruy, depth = 4, engine = sf), NA) # never with a limit
+
+  # A session limit counts as given
+  old <- sf_options(depth = 4, engine = sf)
+  withr::defer(sf_options(old, engine = sf))
+  the$fallback_shown <- character()
+  expect_message(ev <- evaluate(moves = ruy, engine = sf), NA)
+  expect_identical(ev$depth, 4L)
 })
 
 test_that("analyse_moves() passes candidates through", {

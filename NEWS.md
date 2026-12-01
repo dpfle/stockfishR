@@ -13,6 +13,17 @@
   defaults, like base R's `options()`: `old <- sf_options(hash = 512,
   multipv = 5)`, then `sf_options(old)` to undo. A per-call argument still
   wins over a session default.
+* `analyse()`, `analyse_moves()`, `best_move()` and `evaluate()` no longer
+  need a search limit: with none given in the call or in `sf_options()` they
+  search for `movetime = 1000` (one second). The first time a fallback limit
+  is used in a session (this one, `depth = 18` in `analyse_game()` or
+  `nodes = 100000` in `play_engine()`), a message says which, and how to
+  choose your own. The fallbacks are kept in one internal list and the help
+  pages are generated from it.
+* `library(stockfishR)` now prints a startup message when no engine can be
+  found, pointing to `install_stockfish()`.
+* The README installs with `pak::pak("dpfle/stockfishR")`
+  (`devtools::install_github()` is deprecated).
 
 # stockfishR 0.1.0
 

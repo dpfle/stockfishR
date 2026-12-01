@@ -9,7 +9,7 @@
 #      the usage and help pages) or `...` (everything else);
 #   2. session defaults, set with sf_options() and kept in `the$settings`;
 #   3. the engine's own value (for options) or the wrapper's fallback (for
-#      limits, e.g. depth 18 in analyse_game()).
+#      limits, see `fallback_limits` below).
 #
 # This file is the single place that collects all of that, tells limits
 # from options and applies the options:
@@ -39,6 +39,73 @@ engine_formals <- c("depth", "nodes", "movetime", "multipv", "threads", "hash")
 # replaces all of the session's (so a session `movetime` doesn't cap a
 # per-call `depth`); other limits (`timeout`) merge.
 budget_limits <- c("depth", "nodes", "movetime", "mate")
+
+# ---- Fallback search limits -------------------------------------------------
+#
+# An engine search with no bound never returns, so `$go()` insists on one.
+# The function-style wrappers are friendlier: when neither the call nor the
+# session (sf_options()) bounds the search, they use a modest fallback and
+# say so (once per session per kind, see use_fallback_limit()).
+#
+# This list is the single source of truth for those fallbacks. The code
+# reads it through use_fallback_limit(), and the help pages read it through
+# fallback_doc(), called from inline roxygen code (`r fallback_doc("search")`),
+# so the documented value is generated from this list whenever the docs are
+# rebuilt and can't drift from it.
+#
+# Why not put the fallback in the signatures, e.g. `movetime = 1000` or
+# `movetime = default_movetime()`? Because the fallback is a joint default:
+# it applies only when *none* of depth, nodes, movetime and mate is given.
+# A non-NULL default on one formal would always be "given", so
+# `analyse(depth = 20)` would also be capped at one second, and a session
+# `sf_options(depth = 12)` would be overridden by the formal. Keeping the
+# formals NULL ("not given") and resolving the fallback in one place keeps
+# the precedence call > session > fallback intact.
+fallback_limits <- list(
+  search = list(movetime = 1000),   # analyse(), analyse_moves(), best_move(), evaluate()
+  review = list(depth    = 18),     # analyse_game(): same depth for every move
+  play   = list(nodes    = 1e5)     # play_engine(): quick, machine-independent replies
+)
+
+# `limits` (as from engine_args()) with the fallback for `kind` added when it
+# has no bound of its own. The first time each kind of fallback is used in a
+# session, a message of class `stockfishR_fallback` says which limit was used
+# and how to choose one; suppressMessages() silences it.
+use_fallback_limit <- function(limits, kind, fn) {
+  if (any(names(limits) %in% budget_limits)) return(limits)
+  fb <- fallback_limits[[kind]]
+  if (!kind %in% the$fallback_shown) {
+    the$fallback_shown <- c(the$fallback_shown, kind)
+    msg <- paste0(
+      "No search limit given, so ", fn, "() is using ", format_limits(fb), ".\n",
+      "Choose one with `depth`, `nodes`, `movetime` or `mate`, or set a\n",
+      "session default with sf_options(); see ?", fn, ". (Shown once per session.)"
+    )
+    message(structure(
+      class = c("stockfishR_fallback", "message", "condition"),
+      list(message = paste0(msg, "\n"), call = NULL)
+    ))
+  }
+  utils::modifyList(limits, fb)
+}
+
+# "`movetime = 1000` (1 second)": a fallback as R code, for the message and
+# the help pages.
+format_limits <- function(limits) {
+  txt <- paste0(
+    "`", names(limits), " = ",
+    vapply(limits, format, "", scientific = FALSE, USE.NAMES = FALSE), "`",
+    collapse = ", "
+  )
+  if (identical(names(limits), "movetime")) {
+    secs <- limits$movetime / 1000
+    txt  <- paste0(txt, " (", secs, " second", if (secs != 1) "s", ")")
+  }
+  txt
+}
+
+# For inline roxygen code in the help pages: the fallback for `kind`.
+fallback_doc <- function(kind) format_limits(fallback_limits[[kind]])
 
 #' Session defaults for the search functions
 #'
@@ -70,8 +137,11 @@ budget_limits <- c("depth", "nodes", "movetime", "mate")
 #'
 #' Precedence, highest first: an argument of the call itself, then the
 #' session default, then the engine's own value (for options) or the
-#' function's fallback (for limits: `depth = 18` in [analyse_game()],
-#' `nodes = 1e5` in [play_engine()]; the others need a limit).
+#' function's fallback (for limits: `r fallback_doc("search")` in
+#' [analyse()], [analyse_moves()], [best_move()] and [evaluate()];
+#' `r fallback_doc("review")` in [analyse_game()]; `r fallback_doc("play")`
+#' in [play_engine()]; [analyse_move_scores()] needs a limit). The first
+#' time a fallback is used in a session, a message says so.
 #'
 #' @details
 #' **Which engine?** The search functions use the shared engine from

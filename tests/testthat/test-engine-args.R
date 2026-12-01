@@ -113,7 +113,9 @@ test_that("sf_options() sets, reports and undoes session defaults", {
   prev <- sf_options(old, engine = sf)
   expect_identical(prev, list(depth = 5, MultiPV = 2))
   expect_length(the$settings, 0)
-  expect_error(analyse(moves = ruy, engine = sf), class = "stockfishR_bad_argument")
+  # With no limit left anywhere, the wrapper's fallback applies
+  local_quiet_fallbacks()
+  expect_s3_class(analyse(moves = ruy, engine = sf), "sf_search")
 })
 
 test_that("sf_options() checks names and values", {
@@ -173,4 +175,56 @@ test_that("engine_args() merges formals and dots, and catches clashes", {
   expect_identical(f(nodes = 100), list(limits = list(nodes = 100), options = list()))
   expect_error(f(depth = 4, multipv = 2, MultiPV = 3), "more than once")
   expect_error(analyse(moves = ruy, depth = 4, multipv = 2, MultiPV = 3, engine = sf), "more than once")
+})
+
+test_that("use_fallback_limit() adds the fallback only when no bound is given", {
+  withr::defer(the$fallback_shown <- character())
+  the$fallback_shown <- "search"   # already announced: no message
+
+  expect_identical(
+    use_fallback_limit(list(), "search", "analyse"),
+    fallback_limits$search
+  )
+  expect_identical(
+    use_fallback_limit(list(timeout = 60), "search", "analyse"),
+    c(list(timeout = 60), fallback_limits$search)
+  )
+  expect_identical(use_fallback_limit(list(depth = 8), "search", "analyse"), list(depth = 8))
+  expect_identical(use_fallback_limit(list(mate = 2), "review", "analyse_game"), list(mate = 2))
+})
+
+test_that("the fallback message is classed and shown once per session per kind", {
+  withr::defer(the$fallback_shown <- character())
+  the$fallback_shown <- character()
+
+  expect_message(
+    use_fallback_limit(list(), "search", "analyse"),
+    "movetime = 1000",
+    class = "stockfishR_fallback"
+  )
+  expect_message(use_fallback_limit(list(), "search", "best_move"), NA)   # once only
+  expect_message(use_fallback_limit(list(), "play", "play_engine"), "nodes = 100000")
+  expect_message(use_fallback_limit(list(depth = 4), "review", "analyse_game"), NA)
+})
+
+test_that("fallback_doc() gives the fallbacks as R code for the help pages", {
+  expect_identical(fallback_doc("search"), "`movetime = 1000` (1 second)")
+  expect_identical(fallback_doc("review"), "`depth = 18`")
+  expect_identical(fallback_doc("play"), "`nodes = 100000`")
+})
+
+test_that("startup_message() is NULL with an engine and points to install_stockfish() without", {
+  local_mocked_bindings(stockfish_path = function(...) NA_character_)
+  expect_match(startup_message(), "No Stockfish engine found")
+  expect_match(startup_message(), "install_stockfish()", fixed = TRUE)
+
+  local_mocked_bindings(stockfish_path = function(...) {
+    sf_abort("The STOCKFISH_PATH is set to 'nope', but no file exists there.", class = "stockfishR_no_engine")
+  })
+  expect_match(startup_message(), "^The STOCKFISH_PATH is set")
+
+  exe <- withr::local_tempfile()
+  file.create(exe)
+  local_mocked_bindings(stockfish_path = function(...) exe)
+  expect_null(startup_message())
 })

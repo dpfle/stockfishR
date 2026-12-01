@@ -31,8 +31,12 @@
 #'
 #' @details
 #' **Search limits** (`depth`, `nodes`, `movetime`, and `mate`,
-#' `searchmoves`, `timeout` in `...`) are passed to `$go()`; give at least
-#' one, here or as a session default. **Engine options** (`multipv`,
+#' `searchmoves`, `timeout` in `...`) are passed to `$go()`. If none of
+#' `depth`, `nodes`, `movetime` or `mate` is given, here or as a session
+#' default, the search uses `r fallback_doc("search")`, and the first time
+#' that happens in a session a message says so. For reproducible results
+#' give `depth` or `nodes`: a `movetime` search reaches a different depth
+#' on a different (or busier) machine. **Engine options** (`multipv`,
 #' `threads`, `hash`, and any other UCI option in `...`) apply to this call
 #' only: the engine's previous values are restored when it returns, even on
 #' error.
@@ -49,7 +53,8 @@
 #'   `c("e2e4", "e7e5")`). Convert SAN with [san_to_uci()].
 #' @param depth Search depth, in plies.
 #' @param nodes Number of positions to search.
-#' @param movetime Time to search, in milliseconds.
+#' @param movetime Time to search, in milliseconds. If no search limit is
+#'   given (here or in [sf_options()]), `r fallback_doc("search")`.
 #' @param multipv Number of lines (principal variations) to report, best
 #'   first. Engine option `MultiPV`.
 #' @param threads Number of search threads. Engine option `Threads`.
@@ -94,7 +99,7 @@ analyse <- function(
   ...,
   engine   = sf_default()
 ) {
-  search_position(engine, fen, moves, engine_args(engine, ...))
+  search_position(engine, fen, moves, engine_args(engine, ...), "analyse")
 }
 
 #' @rdname analyse
@@ -131,7 +136,7 @@ analyse_moves <- function(
         moves        = moves,
         include_best = include_best
       ),
-      args$limits
+      use_fallback_limit(args$limits, "search", "analyse_moves")
     )
   )
 }
@@ -153,7 +158,7 @@ best_move <- function(
   engine   = sf_default()
 ) {
   notation <- match.arg(notation)
-  res      <- search_position(engine, fen, moves, engine_args(engine, ...))
+  res      <- search_position(engine, fen, moves, engine_args(engine, ...), "best_move")
   if (identical(res$bestmove, "(none)")) return(NA_character_)
   if (notation == "uci") return(res$bestmove)
 
@@ -178,7 +183,7 @@ evaluate <- function(
   ...,
   engine   = sf_default()
 ) {
-  res <- search_position(engine, fen, moves, engine_args(engine, ...))
+  res <- search_position(engine, fen, moves, engine_args(engine, ...), "evaluate")
   top <- res$final[1L, , drop = FALSE]
   data.frame(
     stm              = engine$stm,
@@ -193,11 +198,13 @@ evaluate <- function(
 }
 
 # Set the position and search it with the options in `args` (from
-# engine_args()) for this call only. Shared by analyse(), best_move() and
-# evaluate().
-search_position <- function(engine, fen, moves, args) {
+# engine_args()) for this call only, falling back to the default search
+# limit if there is none. `fn` names the calling wrapper, for the fallback
+# message. Shared by analyse(), best_move() and evaluate().
+search_position <- function(engine, fen, moves, args, fn) {
+  limits <- use_fallback_limit(args$limits, "search", fn)
   local_engine_options(engine, args$options)
-  do.call(engine$analyse, c(list(fen = fen, moves = moves), args$limits))
+  do.call(engine$analyse, c(list(fen = fen, moves = moves), limits))
 }
 
 #' Query a position

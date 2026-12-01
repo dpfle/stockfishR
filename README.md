@@ -26,16 +26,21 @@ The engine is **not** bundled (it's GPL-3 and platform specific).
 Requires R 4.0.0 or later.
 
 ```r
-# install.packages("remotes")
-remotes::install_github("dpfle/stockfishR")           # development version
-remotes::install_github("dpfle/stockfishR@v0.1.0")    # a fixed release
+# install.packages("pak")
+pak::pak("dpfle/stockfishR")           # development version
+pak::pak("dpfle/stockfishR@v0.1.0")    # a fixed release
 ```
+
+`remotes::install_github("dpfle/stockfishR")` works too.
+(`devtools::install_github()` is deprecated in favour of pak.)
 
 Then get the engine:
 
 ```r
 stockfishR::install_stockfish()   # latest official build for this machine
 ```
+
+(`library(stockfishR)` reminds you of this if it can't find an engine.)
 
 or install it yourself, e.g. `sudo apt install stockfish` (Debian/Ubuntu) or
 `brew install stockfish` (macOS). stockfishR looks for an engine in this order

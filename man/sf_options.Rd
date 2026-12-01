@@ -66,8 +66,11 @@ matched ignoring case, spaces, underscores and dots, so \code{MultiPV},
 
 Precedence, highest first: an argument of the call itself, then the
 session default, then the engine's own value (for options) or the
-function's fallback (for limits: \code{depth = 18} in \code{\link[=analyse_game]{analyse_game()}},
-\code{nodes = 1e5} in \code{\link[=play_engine]{play_engine()}}; the others need a limit).
+function's fallback (for limits: \code{movetime = 1000} (1 second) in
+\code{\link[=analyse]{analyse()}}, \code{\link[=analyse_moves]{analyse_moves()}}, \code{\link[=best_move]{best_move()}} and \code{\link[=evaluate]{evaluate()}};
+\code{depth = 18} in \code{\link[=analyse_game]{analyse_game()}}; \code{nodes = 100000}
+in \code{\link[=play_engine]{play_engine()}}; \code{\link[=analyse_move_scores]{analyse_move_scores()}} needs a limit). The first
+time a fallback is used in a session, a message says so.
 }
 \details{
 \strong{Which engine?} The search functions use the shared engine from

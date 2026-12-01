@@ -73,7 +73,8 @@ starting position.}
 
 \item{nodes}{Number of positions to search.}
 
-\item{movetime}{Time to search, in milliseconds.}
+\item{movetime}{Time to search, in milliseconds. If no search limit is
+given (here or in \code{\link[=sf_options]{sf_options()}}), \code{movetime = 1000} (1 second).}
 
 \item{multipv}{Number of lines (principal variations) to report, best
 first. Engine option \code{MultiPV}.}
@@ -126,8 +127,12 @@ candidate moves in one position.
 }
 \details{
 \strong{Search limits} (\code{depth}, \code{nodes}, \code{movetime}, and \code{mate},
-\code{searchmoves}, \code{timeout} in \code{...}) are passed to \verb{$go()}; give at least
-one, here or as a session default. \strong{Engine options} (\code{multipv},
+\code{searchmoves}, \code{timeout} in \code{...}) are passed to \verb{$go()}. If none of
+\code{depth}, \code{nodes}, \code{movetime} or \code{mate} is given, here or as a session
+default, the search uses \code{movetime = 1000} (1 second), and the first time
+that happens in a session a message says so. For reproducible results
+give \code{depth} or \code{nodes}: a \code{movetime} search reaches a different depth
+on a different (or busier) machine. \strong{Engine options} (\code{multipv},
 \code{threads}, \code{hash}, and any other UCI option in \code{...}) apply to this call
 only: the engine's previous values are restored when it returns, even on
 error.

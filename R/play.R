@@ -18,7 +18,7 @@
 #' @param elo Engine strength in Elo (see [sf_player()] for the range), or
 #'   `NULL` for full strength.
 #' @param depth,nodes,movetime Search limits for the engine's moves. With
-#'   none given here or in [sf_options()], `nodes = 1e5`.
+#'   none given here or in [sf_options()], `r fallback_doc("play")`.
 #' @param threads,hash,... Engine options for this game, and any other
 #'   search limits or engine options in `...`, as for [analyse()].
 #' @param fen Starting FEN, or `NULL` for the standard start.
@@ -48,7 +48,7 @@ play_engine <- function(
   you    <- match.arg(you)
   args   <- engine_args(engine, ...)
   limits <- args$limits
-  if (!any(names(limits) %in% budget_limits)) limits$nodes <- 1e5
+  limits <- use_fallback_limit(limits, "play", "play_engine")
 
   # Weaken the engine (or not) for this game only. `elo` wins over any
   # strength options given in `...`; with neither, play at full strength.
