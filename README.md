@@ -89,6 +89,32 @@ legal_moves(moves = ruy, notation = "san")
 fen_after(ruy)
 ```
 
+Engine options go in the same call as the search limits, and apply to that
+call only. The common ones (`multipv`, `threads`, `hash`) are named
+arguments; any other goes in `...`:
+
+```r
+analyse(moves = ruy, depth = 18, multipv = 3)           # top three lines
+analyse_game("game.pgn", depth = 14, threads = 4, hash = 256)
+analyse(moves = ruy, depth = 18, skill_level = 5)       # any other option
+```
+
+`sf_options()` lists every argument (our search limits and the binary's
+own options) with its default, and sets defaults for the rest of the
+session, like base R's `options()`:
+
+```r
+sf_options()                                            # names, defaults, ranges
+old <- sf_options(hash = 512, multipv = 5, movetime = 10000)
+analyse(moves = ruy)                                    # uses those
+analyse(moves = ruy, multipv = 1)                       # one-off override
+sf_options(old)                                         # undo
+```
+
+The functions use the shared engine, `sf_default()`. An engine you start
+with `Stockfish$new()` is only used where you pass it as `engine =`, or
+everywhere after `sf_set_default(sf)`.
+
 ## Reviewing games
 
 ```r

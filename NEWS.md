@@ -1,5 +1,19 @@
 # stockfishR (development version)
 
+* The search functions (`analyse()`, `best_move()`, `evaluate()`,
+  `analyse_moves()`, `analyse_game()`, `analyse_move_scores()`,
+  `play_engine()`) now take engine options for a single call. The common
+  ones are named arguments: `depth`, `nodes`, `movetime`, `multipv`,
+  `threads` and `hash`, default `NULL` (not given). Any other search limit
+  or UCI option goes in `...`, e.g. `skill_level = 5`. Option names are
+  matched ignoring case, spaces and underscores, and the engine's previous
+  values are restored when the call returns.
+* New `sf_options()` lists every argument the search functions accept (search
+  limits and the engine's UCI options) with its default, and sets session
+  defaults, like base R's `options()`: `old <- sf_options(hash = 512,
+  multipv = 5)`, then `sf_options(old)` to undo. A per-call argument still
+  wins over a session default.
+
 # stockfishR 0.1.0
 
 First tagged release.

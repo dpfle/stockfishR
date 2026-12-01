@@ -7,6 +7,11 @@
 play_engine(
   you = c("white", "black"),
   elo = NULL,
+  depth = NULL,
+  nodes = NULL,
+  movetime = NULL,
+  threads = NULL,
+  hash = NULL,
   ...,
   fen = NULL,
   input = readline,
@@ -19,8 +24,11 @@ play_engine(
 \item{elo}{Engine strength in Elo (see \code{\link[=sf_player]{sf_player()}} for the range), or
 \code{NULL} for full strength.}
 
-\item{...}{Search limits for the engine's moves, passed to \verb{$go()}.
-Defaults to \code{nodes = 1e5}.}
+\item{depth, nodes, movetime}{Search limits for the engine's moves. With
+none given here or in \code{\link[=sf_options]{sf_options()}}, \code{nodes = 1e5}.}
+
+\item{threads, hash, ...}{Engine options for this game, and any other
+search limits or engine options in \code{...}, as for \code{\link[=analyse]{analyse()}}.}
 
 \item{fen}{Starting FEN, or \code{NULL} for the standard start.}
 

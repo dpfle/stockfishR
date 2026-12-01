@@ -13,10 +13,11 @@
 #' score and which one was played. The result is a tidy data frame with one
 #' row per legal move per ply.
 #'
-#' Search limits (`depth`, `nodes`, `movetime`, ...) are passed to `$go()`;
-#' every other engine setting (`Threads`, `Hash`, ...) is whatever the
-#' engine currently has. `MultiPV` is raised for the run and restored to its
-#' previous value afterwards, even on error.
+#' Search limits (`depth`, `nodes`, `movetime`, ...) are passed to `$go()`.
+#' Engine options (`multipv`, `threads`, `hash`, others in `...`) apply for
+#' the run only and are restored afterwards, even on error; any not given
+#' fall back to the session defaults from [sf_options()], then to the
+#' engine's current value.
 #'
 #' @details
 #' **Effort.** With MultiPV every root move is searched to the full depth,
@@ -33,6 +34,8 @@
 #' negative when being mated); [score_to_cp()] puts them on one scale.
 #'
 #' @inheritParams analyse_game
+#' @param depth,nodes,movetime Search limits per position. Give at least
+#'   one, e.g. `depth = 10`, here or in [sf_options()].
 #' @param multipv Lines per search. The default, 256, is the engine's
 #'   maximum and covers every legal move in any position. Lower values give
 #'   only the top moves (with a warning for each position where moves were
@@ -52,8 +55,8 @@
 #'   | `score_white` | the same score, White's view |
 #'   | `depth`, `seldepth`, `nodes` | of the search as a whole |
 #'
-#'   Attributes: `headers` (PGN tags), `start_fen`, `engine` (name) and
-#'   `limits` (search limits).
+#'   Attributes: `headers` (PGN tags), `start_fen`, `engine` (name),
+#'   `limits` (search limits) and `options` (engine options given).
 #' @seealso [plot_move_heatmap()] to draw it; [analyse_game()] for a
 #'   best-move-only review.
 #' @export
@@ -65,15 +68,21 @@
 #' }
 analyse_move_scores <- function(
   game,
+  depth    = NULL,
+  nodes    = NULL,
+  movetime = NULL,
+  multipv  = 256,
+  threads  = NULL,
+  hash     = NULL,
   ...,
   fen      = NULL,
-  multipv  = 256,
   progress = interactive(),
   engine   = sf_default()
 ) {
+  args   <- engine_args(engine, ...)   # includes MultiPV = multipv
   game   <- as_game(game, fen = fen, engine = engine)
-  limits <- list(...)
-  if (!length(limits)) {
+  limits <- args$limits
+  if (!any(names(limits) %in% budget_limits)) {
     sf_abort(
       "Give at least one search limit, e.g. `depth = 10`.",
       class = "stockfishR_bad_argument"
@@ -81,10 +90,8 @@ analyse_move_scores <- function(
   }
   n <- length(game$uci)
 
+  local_engine_options(engine, args$options)
   engine$new_game()
-  old_mpv <- engine$get_option("MultiPV")
-  engine$set_option("MultiPV", multipv)
-  on.exit(if (engine$is_alive()) engine$set_option("MultiPV", old_mpv), add = TRUE)
 
   out <- vector("list", n)
   t0  <- Sys.time()
@@ -135,6 +142,7 @@ analyse_move_scores <- function(
     start_fen = game$fen,
     engine    = engine$id,
     limits    = limits,
+    options   = args$options,
     class     = c("sf_move_scores", "data.frame")
   )
 }

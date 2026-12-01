@@ -6,6 +6,11 @@
 \usage{
 analyse_game(
   game,
+  depth = NULL,
+  nodes = NULL,
+  movetime = NULL,
+  threads = NULL,
+  hash = NULL,
   ...,
   fen = NULL,
   progress = interactive(),
@@ -17,8 +22,12 @@ analyse_game(
 \code{\link[=read_pgn_moves]{read_pgn_moves()}}), the list that function returns, or a character
 vector of UCI moves.}
 
-\item{...}{Search limits per position, passed to \verb{$go()}, e.g.
-\code{depth = 18} (the default if none are given) or \code{nodes = 1e6}.}
+\item{depth, nodes, movetime}{Search limits per position. With none given
+here or in \code{\link[=sf_options]{sf_options()}}, \code{depth = 18}.}
+
+\item{threads, hash, ...}{Engine options for this run, and any other search
+limits or engine options in \code{...}, as for \code{\link[=analyse]{analyse()}}. Options are set
+once, before the first position, and restored afterwards.}
 
 \item{fen}{Starting FEN. Defaults to the game's own \code{FEN} tag if it has
 one, else the standard starting position.}
@@ -26,7 +35,8 @@ one, else the standard starting position.}
 \item{progress}{Whether to print progress. Defaults to \code{TRUE} in
 interactive sessions.}
 
-\item{engine}{A \link{Stockfish} object. Defaults to \code{\link[=sf_default]{sf_default()}}.}
+\item{engine}{A \link{Stockfish} object. Defaults to the shared engine from
+\code{\link[=sf_default]{sf_default()}}.}
 }
 \value{
 A data frame of class \code{sf_review}, one row per move (ply):\tabular{ll}{
@@ -48,7 +58,8 @@ A data frame of class \code{sf_review}, one row per move (ply):\tabular{ll}{
 
 Attributes: \code{headers} (the PGN tags), \code{start_eval} (\code{cp} and \code{mate} of
 the starting position), \code{fen} (the starting FEN or \code{NULL}), \code{engine}
-(the engine's name) and \code{limits} (the search limits).
+(the engine's name), \code{limits} (the search limits) and \code{options} (the
+engine options given).
 
 Printing shows a move table and each side's accuracy;
 \link[=summary.sf_review]{summary()} gives per-side figures, and
