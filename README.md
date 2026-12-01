@@ -116,7 +116,10 @@ read_pgn_moves(pgn)
 
 Engine options go in the same call as the search limits, and apply to that
 call only. The common ones (`multipv`, `threads`, `hash`) are named
-arguments; any other goes in `...`:
+arguments; any other goes in `...`. Their names are Stockfish's own UCI
+option names, snake_cased (`UCI_LimitStrength` becomes `uci_limitstrength`),
+so the clunky ones are the engine's, not ours. See "Engine strength" in
+`?sf_options` for the ones that weaken it.
 
 ```r
 analyse_position(moves = ruy, depth = 18, multipv = 3)       # top three lines

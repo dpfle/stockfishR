@@ -61,7 +61,9 @@ a session \code{movetime} doesn't also cap a call's \code{depth}.
 \item \strong{Engine options}: any UCI option the engine advertises, e.g.
 \code{multipv}, \code{threads}, \code{hash}, \code{skill_level}, \code{uci_showwdl}. Names are
 matched ignoring case, spaces, underscores and dots, so \code{MultiPV},
-\code{multipv}, \code{`Skill Level`} and \code{skill_level} all work.
+\code{multipv}, \code{`Skill Level`} and \code{skill_level} all work. The names
+are Stockfish's, not ours (we only lower-case and snake_case them), so
+blame the engine for \code{uci_limitstrength}.
 }
 
 Precedence, highest first: an argument of the call itself, then the
@@ -86,6 +88,25 @@ returns the shared engine to the engine's own default.
 The \code{stockfishR.default_options} R option (see \code{\link[=sf_default]{sf_default()}}) is
 different: it gives the options the shared engine \emph{starts} with.
 }
+\section{Engine strength}{
+
+Three engine options weaken Stockfish, e.g. for practice games or for
+modelling weaker play:
+\itemize{
+\item \code{skill_level} (\verb{Skill Level}, 0 to 20): 20 is full strength; lower
+levels deliberately pick weaker moves.
+\item \code{uci_limitstrength} (\code{UCI_LimitStrength}, \code{TRUE}/\code{FALSE}): switches
+Elo-based weakening on.
+\item \code{uci_elo} (\code{UCI_Elo}): the target strength in Elo, within the range
+that \code{\link[=sf_options]{sf_options()}} lists for the engine.
+}
+
+\code{uci_elo} only applies when \code{uci_limitstrength = TRUE}, and then it
+overrides \code{skill_level}. How these map to playing strength is the
+engine's business; see the Stockfish documentation,
+\url{https://github.com/official-stockfish/Stockfish/wiki/UCI-&-Commands}.
+}
+
 \examples{
 if (!is.na(stockfish_path(required = FALSE))) {
   sf_options()

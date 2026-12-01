@@ -27,6 +27,7 @@
 #' @param engine A [Stockfish] object. Defaults to [sf_default()].
 #' @return An `sf_game`-like list, invisibly: `san`, `uci`, `result` and
 #'   `pgn` (see [as_pgn()]).
+#' @inheritSection sf_options Engine strength
 #' @export
 #' @examples
 #' if (interactive() && !is.na(stockfish_path(required = FALSE))) {

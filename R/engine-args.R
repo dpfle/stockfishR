@@ -133,7 +133,9 @@ fallback_doc <- function(kind) format_limits(fallback_limits[[kind]])
 #' * **Engine options**: any UCI option the engine advertises, e.g.
 #'   `multipv`, `threads`, `hash`, `skill_level`, `uci_showwdl`. Names are
 #'   matched ignoring case, spaces, underscores and dots, so `MultiPV`,
-#'   `multipv`, `` `Skill Level` `` and `skill_level` all work.
+#'   `multipv`, `` `Skill Level` `` and `skill_level` all work. The names
+#'   are Stockfish's, not ours (we only lower-case and snake_case them), so
+#'   blame the engine for `uci_limitstrength`.
 #'
 #' Precedence, highest first: an argument of the call itself, then the
 #' session default, then the engine's own value (for options) or the
@@ -184,6 +186,22 @@ fallback_doc <- function(kind) format_limits(fallback_limits[[kind]])
 #'   With settings given, the previous values of those settings, invisibly,
 #'   as a named list (`NULL` for one that wasn't set), so that
 #'   `sf_options(old)` undoes the change.
+#' @section Engine strength:
+#' Three engine options weaken Stockfish, e.g. for practice games or for
+#' modelling weaker play:
+#'
+#' * `skill_level` (`Skill Level`, 0 to 20): 20 is full strength; lower
+#'   levels deliberately pick weaker moves.
+#' * `uci_limitstrength` (`UCI_LimitStrength`, `TRUE`/`FALSE`): switches
+#'   Elo-based weakening on.
+#' * `uci_elo` (`UCI_Elo`): the target strength in Elo, within the range
+#'   that [sf_options()] lists for the engine.
+#'
+#' `uci_elo` only applies when `uci_limitstrength = TRUE`, and then it
+#' overrides `skill_level`. How these map to playing strength is the
+#' engine's business; see the Stockfish documentation,
+#' <https://github.com/official-stockfish/Stockfish/wiki/UCI-&-Commands>.
+#'
 #' @seealso [sf_default()] for the shared engine; [Stockfish] for the
 #'   engine object and `$set_option()`.
 #' @export

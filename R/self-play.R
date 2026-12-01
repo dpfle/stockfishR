@@ -36,6 +36,7 @@
 #' @param options Further UCI options, as a named list.
 #' @return An object of class `sf_player`: a list with `engine` (a running
 #'   [Stockfish]), `name`, `elo`, `skill`, `limits`, `threads` and `hash`.
+#' @inheritSection sf_options Engine strength
 #' @seealso [self_play()].
 #' @export
 #' @examples
