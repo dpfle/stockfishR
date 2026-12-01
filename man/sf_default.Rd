@@ -29,6 +29,12 @@ one on first use (or if the previous one has exited). Functions such as
 \code{sf_set_default()} replaces the default with an engine of your own, e.g.
 one with particular options, or clears it with \code{NULL}.
 
+The search functions (\code{\link[=analyse]{analyse()}}, \code{\link[=analyse_game]{analyse_game()}}, ...) use this
+engine unless given \verb{engine = }. An engine created with \code{Stockfish$new()}
+is independent of it: pass it explicitly, or make it the default with
+\code{sf_set_default()}. To change settings such as \code{Hash} or \code{MultiPV} for
+the rest of the session, whichever engine is used, see \code{\link[=sf_options]{sf_options()}}.
+
 The engine started by \code{sf_default()} uses \code{\link[=stockfish_path]{stockfish_path()}} and the
 options in \code{getOption("stockfishR.default_options")}, which defaults to
 \code{list(Threads = 1)} so results are reproducible.

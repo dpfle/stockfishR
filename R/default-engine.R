@@ -14,7 +14,8 @@
 # it from a function changes it for everyone, unlike assigning to a
 # variable in the package namespace (which is locked after loading).
 the <- new.env(parent = emptyenv())
-the$engine <- NULL
+the$engine   <- NULL
+the$settings <- list()   # session defaults, see sf_options()
 
 #' The shared default engine
 #'
@@ -25,6 +26,12 @@ the$engine <- NULL
 #'
 #' `sf_set_default()` replaces the default with an engine of your own, e.g.
 #' one with particular options, or clears it with `NULL`.
+#'
+#' The search functions ([analyse()], [analyse_game()], ...) use this
+#' engine unless given `engine = `. An engine created with `Stockfish$new()`
+#' is independent of it: pass it explicitly, or make it the default with
+#' `sf_set_default()`. To change settings such as `Hash` or `MultiPV` for
+#' the rest of the session, whichever engine is used, see [sf_options()].
 #'
 #' The engine started by `sf_default()` uses [stockfish_path()] and the
 #' options in `getOption("stockfishR.default_options")`, which defaults to

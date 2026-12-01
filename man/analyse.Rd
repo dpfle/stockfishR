@@ -7,7 +7,18 @@
 \alias{evaluate}
 \title{Search a position}
 \usage{
-analyse(fen = NULL, moves = character(), ..., engine = sf_default())
+analyse(
+  fen = NULL,
+  moves = character(),
+  depth = NULL,
+  nodes = NULL,
+  movetime = NULL,
+  multipv = NULL,
+  threads = NULL,
+  hash = NULL,
+  ...,
+  engine = sf_default()
+)
 
 analyse_moves(
   san = NULL,
@@ -15,6 +26,11 @@ analyse_moves(
   fen = NULL,
   moves = character(),
   include_best = TRUE,
+  depth = NULL,
+  nodes = NULL,
+  movetime = NULL,
+  threads = NULL,
+  hash = NULL,
   ...,
   engine = sf_default()
 )
@@ -22,12 +38,29 @@ analyse_moves(
 best_move(
   fen = NULL,
   moves = character(),
+  depth = NULL,
+  nodes = NULL,
+  movetime = NULL,
+  multipv = NULL,
+  threads = NULL,
+  hash = NULL,
   ...,
   notation = c("uci", "san"),
   engine = sf_default()
 )
 
-evaluate(fen = NULL, moves = character(), ..., engine = sf_default())
+evaluate(
+  fen = NULL,
+  moves = character(),
+  depth = NULL,
+  nodes = NULL,
+  movetime = NULL,
+  multipv = NULL,
+  threads = NULL,
+  hash = NULL,
+  ...,
+  engine = sf_default()
+)
 }
 \arguments{
 \item{fen}{FEN of the starting position, or \code{NULL} for the standard
@@ -36,9 +69,25 @@ starting position.}
 \item{moves}{Moves played from \code{fen}, in UCI notation (e.g.
 \code{c("e2e4", "e7e5")}). Convert SAN with \code{\link[=san_to_uci]{san_to_uci()}}.}
 
-\item{...}{Search limits, passed to \verb{$go()}: at least one of \code{depth},
-\code{nodes}, \code{movetime} (milliseconds) or \code{mate}, and optionally
-\code{searchmoves} and \code{timeout}.}
+\item{depth}{Search depth, in plies.}
+
+\item{nodes}{Number of positions to search.}
+
+\item{movetime}{Time to search, in milliseconds.}
+
+\item{multipv}{Number of lines (principal variations) to report, best
+first. Engine option \code{MultiPV}.}
+
+\item{threads}{Number of search threads. Engine option \code{Threads}.
+Results are reproducible only with 1.}
+
+\item{hash}{Hash table size in MB. Engine option \code{Hash}. Changing it
+clears the table.}
+
+\item{...}{Other search limits (\code{mate}, \code{searchmoves}, \code{timeout}; see
+\verb{$go()} in \link{Stockfish}) and other engine options by name, e.g.
+\code{skill_level = 5} or \code{uci_showwdl = TRUE}. Names are matched ignoring
+case, spaces and underscores; see \code{\link[=sf_options]{sf_options()}}.}
 
 \item{engine}{A \link{Stockfish} object. Defaults to the shared engine from
 \code{\link[=sf_default]{sf_default()}}.}
@@ -47,7 +96,9 @@ starting position.}
 (give one, not both). Each is an alternative from the same position.}
 
 \item{include_best}{Whether \code{analyse_moves()} adds the engine's own best
-move to the candidates, so \code{score_gap} is measured against it.}
+move to the candidates, so \code{score_gap} is measured against it.
+(\code{analyse_moves()} sets \code{MultiPV} itself, to the number of candidates,
+so it has no \code{multipv} argument.)}
 
 \item{notation}{\code{"uci"} (the default) or \code{"san"}.}
 }
@@ -73,15 +124,31 @@ candidate moves in one position.
 \item \code{evaluate()} returns the score of the position as a one-row data frame.
 }
 }
+\details{
+\strong{Search limits} (\code{depth}, \code{nodes}, \code{movetime}, and \code{mate},
+\code{searchmoves}, \code{timeout} in \code{...}) are passed to \verb{$go()}; give at least
+one, here or as a session default. \strong{Engine options} (\code{multipv},
+\code{threads}, \code{hash}, and any other UCI option in \code{...}) apply to this call
+only: the engine's previous values are restored when it returns, even on
+error.
+
+An argument left \code{NULL} falls back to the session default set with
+\code{\link[=sf_options]{sf_options()}}, if there is one, and otherwise to the engine's current
+value. \code{\link[=sf_options]{sf_options()}} also lists every argument the engine accepts. The
+engine used is the shared one from \code{\link[=sf_default]{sf_default()}} unless \code{engine} is
+given.
+}
 \examples{
 if (!is.na(stockfish_path(required = FALSE))) {
   ruy <- c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5")
   analyse(moves = ruy, depth = 12)
+  analyse(moves = ruy, depth = 12, multipv = 3)   # top three lines
   best_move(moves = ruy, depth = 12, notation = "san")
   evaluate(moves = ruy, depth = 12)
   analyse_moves(san = c("a6", "Nf6", "f5"), moves = ruy, depth = 10)
 }
 }
 \seealso{
-\code{\link[=legal_moves]{legal_moves()}} and \code{\link[=fen_after]{fen_after()}} for position queries.
+\code{\link[=legal_moves]{legal_moves()}} and \code{\link[=fen_after]{fen_after()}} for position queries;
+\code{\link[=sf_options]{sf_options()}} to list arguments and set session defaults.
 }

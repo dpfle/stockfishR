@@ -531,11 +531,9 @@ Stockfish <- R6::R6Class(
         uci <- union(uci, best)
       }
 
-      # One line per candidate, for this search only. on.exit() restores
-      # the old MultiPV even if the search errors or is interrupted.
-      old_mpv <- self$get_option("MultiPV")
-      self$set_option("MultiPV", length(uci))
-      on.exit(if (self$is_alive()) self$set_option("MultiPV", old_mpv), add = TRUE)
+      # One line per candidate, for this search only: the old MultiPV is
+      # restored on return, even if the search errors or is interrupted.
+      local_engine_options(self, list(MultiPV = length(uci)))
 
       res <- self$go(searchmoves = uci, ...)
       res$final$requested <- res$final$move %in% requested
