@@ -17,7 +17,6 @@
 #' @param you The side you play, `"white"` or `"black"`.
 #' @param elo Engine strength in Elo (see [sf_player()] for the range), or
 #'   `NULL` for full strength.
-#' @inheritParams analyse
 #' @param depth,nodes,movetime Search limits for the engine's moves. With
 #'   none given here or in [sf_options()], `nodes = 1e5`.
 #' @param threads,hash,... Engine options for this game, and any other
