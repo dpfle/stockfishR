@@ -45,8 +45,8 @@ budget_limits <- c("depth", "nodes", "movetime", "mate")
 #' @description
 #' `sf_options()` lists, and sets, the defaults that the search functions
 #' ([analyse()], [best_move()], [evaluate()], [analyse_moves()],
-#' [analyse_game()], [analyse_move_scores()], [play_engine()]) use for the
-#' rest of the session. It works like base R's [options()]:
+#' [analyse_game()], [analyse_move_scores()], [play_engine()], [threats()])
+#' use for the rest of the session. It works like base R's [options()]:
 #'
 #' ```r
 #' sf_options()                                  # list everything

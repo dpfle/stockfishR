@@ -18,6 +18,10 @@
   and whether the side to move is in check). `flip = TRUE` shows Black's
   side and `pieces = "unicode"` uses chess symbols; `as.matrix()` gives the
   board as an 8 x 8 matrix.
+* New `threats()` shows what the opponent threatens: it lets the side to
+  move pass (a null move) and searches the position from the opponent's
+  side. Takes the same arguments as `analyse()`, e.g. `multipv = 3` for the
+  top three threats.
 
 # stockfishR 0.1.0
 
