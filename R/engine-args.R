@@ -317,8 +317,9 @@ check_option_value <- function(engine, name, value) {
 }
 
 # Search limits `$go()` accepts: its formal arguments. Read from the method
-# so this can't drift from it.
-search_limit_names <- function() names(formals(Stockfish$public_methods$go))
+# so this can't drift from it. `progress` is a display setting rather than
+# a limit (it has its own argument in the wrappers), so it's left out.
+search_limit_names <- function() setdiff(names(formals(Stockfish$public_methods$go)), "progress")
 
 # The key two names are compared on: lower case, without spaces,
 # underscores or dots. "Skill Level", "skill_level" and "skill.level" all

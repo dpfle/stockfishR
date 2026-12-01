@@ -46,6 +46,7 @@ threats <- function(
   threads  = NULL,
   hash     = NULL,
   ...,
+  progress = getOption("stockfishR.progress", TRUE),
   engine   = sf_default()
 ) {
   args <- engine_args(engine, ...)
@@ -57,7 +58,7 @@ threats <- function(
       class = "stockfishR_bad_argument"
     )
   }
-  search_position(engine, pass_move(engine$fen), character(), args, "threats")
+  search_position(engine, pass_move(engine$fen), character(), args, "threats", progress)
 }
 
 # The FEN after the side to move passes: the other side to move, no en

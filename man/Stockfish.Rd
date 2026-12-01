@@ -403,6 +403,11 @@ at whichever is reached first. For reproducible results use
 
 Pressing Esc / Ctrl-C during a long search stops the engine cleanly
 and raises a \code{stockfishR_interrupted} error; the engine stays usable.
+
+In interactive sessions a search that runs for more than a couple of
+seconds shows a progress bar, filled in the units of its limit;
+see \link{stockfishR-progress}. \code{options(stockfishR.progress = FALSE)}
+turns it off.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Stockfish$go(
@@ -411,7 +416,8 @@ and raises a \code{stockfishR_interrupted} error; the engine stays usable.
   movetime = NULL,
   mate = NULL,
   searchmoves = NULL,
-  timeout = 3600
+  timeout = 3600,
+  progress = getOption("stockfishR.progress", TRUE)
 )}
     \if{html}{\out{</div>}}
   }
@@ -426,6 +432,9 @@ and raises a \code{stockfishR_interrupted} error; the engine stays usable.
 only these moves are searched at the root. Each must be legal in the
 current position.}
       \item{\code{timeout}}{Seconds R waits for \code{bestmove} before giving up.}
+      \item{\code{progress}}{Whether to show a progress bar if the search runs
+long (interactive sessions only; see \link{stockfishR-progress}).
+Defaults to the \code{stockfishR.progress} option, \code{TRUE} if unset.}
     }
     \if{html}{\out{</div>}}
   }
@@ -451,7 +460,12 @@ doesn't use session defaults from \code{\link[=sf_options]{sf_options()}} and ha
 search limit.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$analyse(fen = NULL, moves = character(), ...)}
+    \preformatted{Stockfish$analyse(
+  fen = NULL,
+  moves = character(),
+  ...,
+  progress = getOption("stockfishR.progress", TRUE)
+)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -462,6 +476,7 @@ search limit.
 \code{movetime}, ...), and UCI options for this search only, by name.
 Option names are matched ignoring case, spaces and underscores, so
 \code{multipv}, \code{MultiPV} and \code{skill_level} all work.}
+      \item{\code{progress}}{Whether to show a progress bar, as for \verb{$go()}.}
     }
     \if{html}{\out{</div>}}
   }
@@ -491,7 +506,8 @@ best move in the position rather than the best of the candidates.
   fen = NULL,
   moves = character(),
   include_best = TRUE,
-  ...
+  ...,
+  progress = getOption("stockfishR.progress", TRUE)
 )}
     \if{html}{\out{</div>}}
   }
@@ -509,6 +525,7 @@ candidates. Costs one extra search, with the same limits.}
       \item{\code{...}}{Search limits, passed to \verb{$go()}, and UCI options for this
 call only, as for \verb{$analyse()} (except \code{MultiPV}, which this method
 sets itself).}
+      \item{\code{progress}}{Whether to show a progress bar, as for \verb{$go()}.}
     }
     \if{html}{\out{</div>}}
   }

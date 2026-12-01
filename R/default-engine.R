@@ -17,6 +17,7 @@ the <- new.env(parent = emptyenv())
 the$engine         <- NULL
 the$settings       <- list()        # session defaults, see sf_options()
 the$fallback_shown <- character()   # fallbacks already announced, see use_fallback_limit()
+the$batch_progress <- FALSE         # a batch bar is showing, see batch_progress()
 
 #' The shared default engine
 #'

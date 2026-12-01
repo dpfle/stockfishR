@@ -66,6 +66,10 @@
 #'   `$go()` in [Stockfish]) and other engine options by name, e.g.
 #'   `skill_level = 5` or `uci_showwdl = TRUE`. Names are matched ignoring
 #'   case, spaces and underscores; see [sf_options()].
+#' @param progress Whether to show a progress bar if the search runs for
+#'   more than a couple of seconds (interactive sessions only). Defaults to
+#'   the `stockfishR.progress` option, `TRUE` if unset; see
+#'   [stockfishR-progress].
 #' @param engine A [Stockfish] object. Defaults to the shared engine from
 #'   [sf_default()].
 #' @return
@@ -98,10 +102,11 @@ analyse_position <- function(
   threads  = NULL,
   hash     = NULL,
   ...,
+  progress = getOption("stockfishR.progress", TRUE),
   engine   = sf_default()
 ) {
   fn <- caller_name(sys.call(), "analyse_position")
-  search_position(engine, fen, moves, engine_args(engine, ...), fn)
+  search_position(engine, fen, moves, engine_args(engine, ...), fn, progress)
 }
 
 #' @rdname analyse_position
@@ -128,6 +133,7 @@ analyse_moves <- function(
   threads      = NULL,
   hash         = NULL,
   ...,
+  progress     = getOption("stockfishR.progress", TRUE),
   engine       = sf_default()
 ) {
   args <- engine_args(engine, ...)
@@ -140,7 +146,8 @@ analyse_moves <- function(
         uci          = uci,
         fen          = fen,
         moves        = moves,
-        include_best = include_best
+        include_best = include_best,
+        progress     = progress
       ),
       use_fallback_limit(args$limits, "search", "analyse_moves")
     )
@@ -161,10 +168,18 @@ best_move <- function(
   hash     = NULL,
   ...,
   notation = c("uci", "san"),
+  progress = getOption("stockfishR.progress", TRUE),
   engine   = sf_default()
 ) {
   notation <- match.arg(notation)
-  res      <- search_position(engine, fen, moves, engine_args(engine, ...), "best_move")
+  res      <- search_position(
+    engine,
+    fen,
+    moves,
+    engine_args(engine, ...),
+    "best_move",
+    progress
+  )
   if (identical(res$bestmove, "(none)")) return(NA_character_)
   if (notation == "uci") return(res$bestmove)
 
@@ -187,9 +202,10 @@ evaluate <- function(
   threads  = NULL,
   hash     = NULL,
   ...,
+  progress = getOption("stockfishR.progress", TRUE),
   engine   = sf_default()
 ) {
-  res <- search_position(engine, fen, moves, engine_args(engine, ...), "evaluate")
+  res <- search_position(engine, fen, moves, engine_args(engine, ...), "evaluate", progress)
   top <- res$final[1L, , drop = FALSE]
   data.frame(
     stm              = engine$stm,
@@ -214,11 +230,14 @@ caller_name <- function(call, default) {
 # Set the position and search it with the options in `args` (from
 # engine_args()) for this call only, falling back to the default search
 # limit if there is none. `fn` names the calling wrapper, for the fallback
-# message. Shared by analyse(), best_move() and evaluate().
-search_position <- function(engine, fen, moves, args, fn) {
+# message. Shared by analyse(), best_move(), evaluate() and threats().
+search_position <- function(engine, fen, moves, args, fn, progress) {
   limits <- use_fallback_limit(args$limits, "search", fn)
   local_engine_options(engine, args$options)
-  do.call(engine$analyse, c(list(fen = fen, moves = moves), limits))
+  do.call(
+    engine$analyse,
+    c(list(fen = fen, moves = moves), limits, list(progress = progress))
+  )
 }
 
 #' Query a position

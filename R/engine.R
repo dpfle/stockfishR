@@ -383,6 +383,11 @@ Stockfish <- R6::R6Class(
     #' Pressing Esc / Ctrl-C during a long search stops the engine cleanly
     #' and raises a `stockfishR_interrupted` error; the engine stays usable.
     #'
+    #' In interactive sessions a search that runs for more than a couple of
+    #' seconds shows a progress bar, filled in the units of its limit;
+    #' see [stockfishR-progress]. `options(stockfishR.progress = FALSE)`
+    #' turns it off.
+    #'
     #' @param depth Search depth in plies.
     #' @param nodes Number of positions to search.
     #' @param movetime Time to search, in milliseconds.
@@ -391,6 +396,9 @@ Stockfish <- R6::R6Class(
     #'   only these moves are searched at the root. Each must be legal in the
     #'   current position.
     #' @param timeout Seconds R waits for `bestmove` before giving up.
+    #' @param progress Whether to show a progress bar if the search runs
+    #'   long (interactive sessions only; see [stockfishR-progress]).
+    #'   Defaults to the `stockfishR.progress` option, `TRUE` if unset.
     #' @return An `sf_search` object (see [sf_search]): a list with
     #'   `bestmove`, `ponder` (the expected reply), `final` (one row per
     #'   principal variation, with its first move as `move` in UCI and `san`
@@ -401,7 +409,8 @@ Stockfish <- R6::R6Class(
       movetime    = NULL,
       mate        = NULL,
       searchmoves = NULL,
-      timeout     = 3600
+      timeout     = 3600,
+      progress    = getOption("stockfishR.progress", TRUE)
     ) {
       # c() drops NULLs, so this keeps only the limits that were given
       limits <- c(depth = depth, nodes = nodes, movetime = movetime, mate = mate)
@@ -432,8 +441,23 @@ Stockfish <- R6::R6Class(
       # engine is still searching and will print a `bestmove` later. Stop it
       # and swallow that output now, or it would be read as the answer to
       # the *next* command.
+      #
+      # In interactive sessions a progress bar follows the engine's info
+      # lines (see ?stockfishR-progress). It's fed from the read loop, so
+      # the search itself is unaffected; the bar closes when go() returns.
+      tick <- NULL
+      if (show_progress(progress)) {
+        tick <- search_progress(
+          limits = as.list(limits),
+          fen    = private$.fen,
+          legal  = self$legal_moves()   # cached; for the live move's SAN
+        )
+      }
       out <- tryCatch(
-        self$send(paste("go", args), until = "^bestmove", timeout = timeout),
+        {
+          self$send(paste("go", args))
+          private$read_until("^bestmove", timeout = timeout, tick = tick)
+        },
         interrupt = function(e) {
           private$abandon_search()
           sf_abort(
@@ -480,12 +504,18 @@ Stockfish <- R6::R6Class(
     #'   `movetime`, ...), and UCI options for this search only, by name.
     #'   Option names are matched ignoring case, spaces and underscores, so
     #'   `multipv`, `MultiPV` and `skill_level` all work.
+    #' @param progress Whether to show a progress bar, as for `$go()`.
     #' @return An `sf_search` object, as from `$go()`.
-    analyse = function(fen = NULL, moves = character(), ...) {
+    analyse = function(
+      fen      = NULL,
+      moves    = character(),
+      ...,
+      progress = getOption("stockfishR.progress", TRUE)
+    ) {
       args <- split_engine_args(self, list(...))
       local_engine_options(self, args$options)   # restored on return
       self$position(fen = fen, moves = moves)
-      do.call(self$go, args$limits)
+      do.call(self$go, c(args$limits, list(progress = progress)))
     },
 
     #' @description
@@ -510,6 +540,7 @@ Stockfish <- R6::R6Class(
     #' @param ... Search limits, passed to `$go()`, and UCI options for this
     #'   call only, as for `$analyse()` (except `MultiPV`, which this method
     #'   sets itself).
+    #' @param progress Whether to show a progress bar, as for `$go()`.
     #' @return An `sf_search` object, as from `$go()`, with one row of
     #'   `final` per candidate, best first. `final$requested` is `FALSE` for
     #'   the engine's best move when it wasn't one of the candidates given.
@@ -519,7 +550,8 @@ Stockfish <- R6::R6Class(
       fen          = NULL,
       moves        = character(),
       include_best = TRUE,
-      ...
+      ...,
+      progress     = getOption("stockfishR.progress", TRUE)
     ) {
       if (!is.null(san) && !is.null(uci)) {
         sf_abort(
@@ -549,7 +581,7 @@ Stockfish <- R6::R6Class(
       requested <- uci
 
       if (include_best) {
-        best <- do.call(self$go, args$limits)$bestmove
+        best <- do.call(self$go, c(args$limits, list(progress = progress)))$bestmove
         if (identical(best, "(none)")) {
           sf_abort("No legal moves in this position.", class = "stockfishR_illegal_move")
         }
@@ -560,7 +592,10 @@ Stockfish <- R6::R6Class(
       # restored on return, even if the search errors or is interrupted.
       local_engine_options(self, list(MultiPV = length(uci)))
 
-      res <- do.call(self$go, c(list(searchmoves = uci), args$limits))
+      res <- do.call(
+        self$go,
+        c(list(searchmoves = uci), args$limits, list(progress = progress))
+      )
       res$final$requested <- res$final$move %in% requested
       res
     },
@@ -689,10 +724,15 @@ Stockfish <- R6::R6Class(
     #
     # @param pattern Regex to wait for.
     # @param timeout Seconds before giving up.
+    # @param tick    Optional function called with each batch of lines read
+    #   (an empty batch when the engine was quiet), to drive a progress
+    #   bar. With one, the poll slice is shortened so a time-based bar
+    #   moves smoothly.
     # @return Every line read up to and including the match.
-    read_until = function(pattern, timeout) {
+    read_until = function(pattern, timeout, tick = NULL) {
       deadline <- Sys.time() + timeout
       out      <- character()
+      slice    <- if (is.null(tick)) 1 else 0.25   # seconds per poll
       repeat {
         if (length(private$buffer)) {
           # Leftovers from the previous read come first
@@ -706,9 +746,10 @@ Stockfish <- R6::R6Class(
               class = "stockfishR_timeout"
             )
           }
-          wait_ms <- as.integer(ceiling(min(remaining, 1) * 1000))
+          wait_ms <- as.integer(ceiling(min(remaining, slice) * 1000))
           status  <- private$proc$poll_io(wait_ms)[["output"]]
           lines   <- sub("\r$", "", private$proc$read_output_lines())   # CRLF
+          if (!is.null(tick)) tick(lines)
           if (!length(lines)) {
             if (identical(status, "closed") || !private$proc$is_alive()) {
               private$died(out)

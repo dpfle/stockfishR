@@ -14,7 +14,7 @@ analyse_move_scores(
   hash = NULL,
   ...,
   fen = NULL,
-  progress = interactive(),
+  progress = getOption("stockfishR.progress", TRUE),
   engine = sf_default()
 )
 }
@@ -38,8 +38,10 @@ once, before the first position, and restored afterwards.}
 \item{fen}{Starting FEN. Defaults to the game's own \code{FEN} tag if it has
 one, else the standard starting position.}
 
-\item{progress}{Whether to print progress. Defaults to \code{TRUE} in
-interactive sessions.}
+\item{progress}{Whether to show a progress bar over the game's
+positions. Defaults to the \code{stockfishR.progress} option (\code{TRUE} if
+unset). Bars only appear in interactive sessions, once the work has run
+for a couple of seconds; see \link{stockfishR-progress}.}
 
 \item{engine}{A \link{Stockfish} object. Defaults to the shared engine from
 \code{\link[=sf_default]{sf_default()}}.}

@@ -76,7 +76,7 @@ analyse_move_scores <- function(
   hash     = NULL,
   ...,
   fen      = NULL,
-  progress = interactive(),
+  progress = getOption("stockfishR.progress", TRUE),
   engine   = sf_default()
 ) {
   args   <- engine_args(engine, ...)   # includes MultiPV = multipv
@@ -94,7 +94,7 @@ analyse_move_scores <- function(
   engine$new_game()
 
   out <- vector("list", n)
-  t0  <- Sys.time()
+  bar <- batch_progress(n, "plies", progress)
   for (k in seq_len(n)) {
     engine$position(fen = game$fen, moves = game$uci[seq_len(k - 1L)])
     fen_k   <- engine$fen
@@ -129,9 +129,8 @@ analyse_move_scores <- function(
       nodes            = max(f$nodes),
       stringsAsFactors = FALSE
     )
-    if (progress) progress_line(k, n, t0, "ply")
+    if (!is.null(bar)) cli::cli_progress_update(id = bar)
   }
-  if (progress) cat("\n")
 
   res <- do.call(rbind, out)
   if (is.null(res)) res <- empty_move_scores()

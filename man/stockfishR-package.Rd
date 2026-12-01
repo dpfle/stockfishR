@@ -29,6 +29,8 @@ scored at every ply.
 \item \code{\link[=sf_player]{sf_player()}}, \code{\link[=self_play]{self_play()}}, \code{\link[=play_engine]{play_engine()}}, \code{\link[=as_pgn]{as_pgn()}},
 \code{\link[=write_pgn]{write_pgn()}} -- playing games and saving them.
 \item \code{\link[=install_stockfish]{install_stockfish()}}, \code{\link[=stockfish_installed]{stockfish_installed()}} -- getting the engine.
+\item \link{stockfishR-progress} -- progress bars for long searches, and the
+\code{stockfishR.progress} option that turns them off.
 }
 
 The engine is not bundled with the package (it is GPL-3 licensed and

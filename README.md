@@ -139,6 +139,20 @@ analyse_position(moves = ruy, multipv = 1)              # one-off override
 sf_options(old)                                         # undo
 ```
 
+### Progress bars
+
+In an interactive session, a search that runs for more than a couple of
+seconds shows a progress bar, so a deep search doesn't look hung. It fills
+in the units of the limit you gave (depth like Lichess shows it, nodes, or
+time), next to the live evaluation and best move:
+
+```
+⠙ depth 24/30 ■■■■■■■■■■■■■■■■■■■■■■■■■         80% | +0.31 Nf3 | 14s
+```
+
+`analyse_game()` shows one bar over the whole game instead. Turn them off
+with `options(stockfishR.progress = FALSE)`; see `?stockfishR-progress`.
+
 ## Reviewing games
 
 ```r

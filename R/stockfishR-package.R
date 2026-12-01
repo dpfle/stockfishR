@@ -24,6 +24,8 @@
 #' * [sf_player()], [self_play()], [play_engine()], [as_pgn()],
 #'   [write_pgn()] -- playing games and saving them.
 #' * [install_stockfish()], [stockfish_installed()] -- getting the engine.
+#' * [stockfishR-progress] -- progress bars for long searches, and the
+#'   `stockfishR.progress` option that turns them off.
 #'
 #' The engine is not bundled with the package (it is GPL-3 licensed and
 #' platform specific). [install_stockfish()] downloads an official build,

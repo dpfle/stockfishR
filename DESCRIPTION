@@ -21,6 +21,7 @@ Depends:
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Imports:
+    cli (>= 3.1.0),
     processx (>= 3.8.0),
     R6 (>= 2.4.0),
     stats,

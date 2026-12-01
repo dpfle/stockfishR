@@ -18,6 +18,7 @@ analyse_position(
   threads = NULL,
   hash = NULL,
   ...,
+  progress = getOption("stockfishR.progress", TRUE),
   engine = sf_default()
 )
 
@@ -31,6 +32,7 @@ analyse(
   threads = NULL,
   hash = NULL,
   ...,
+  progress = getOption("stockfishR.progress", TRUE),
   engine = sf_default()
 )
 
@@ -46,6 +48,7 @@ analyse_moves(
   threads = NULL,
   hash = NULL,
   ...,
+  progress = getOption("stockfishR.progress", TRUE),
   engine = sf_default()
 )
 
@@ -60,6 +63,7 @@ best_move(
   hash = NULL,
   ...,
   notation = c("uci", "san"),
+  progress = getOption("stockfishR.progress", TRUE),
   engine = sf_default()
 )
 
@@ -73,6 +77,7 @@ evaluate(
   threads = NULL,
   hash = NULL,
   ...,
+  progress = getOption("stockfishR.progress", TRUE),
   engine = sf_default()
 )
 }
@@ -103,6 +108,11 @@ clears the table.}
 \verb{$go()} in \link{Stockfish}) and other engine options by name, e.g.
 \code{skill_level = 5} or \code{uci_showwdl = TRUE}. Names are matched ignoring
 case, spaces and underscores; see \code{\link[=sf_options]{sf_options()}}.}
+
+\item{progress}{Whether to show a progress bar if the search runs for
+more than a couple of seconds (interactive sessions only). Defaults to
+the \code{stockfishR.progress} option, \code{TRUE} if unset; see
+\link{stockfishR-progress}.}
 
 \item{engine}{A \link{Stockfish} object. Defaults to the shared engine from
 \code{\link[=sf_default]{sf_default()}}.}

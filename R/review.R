@@ -137,8 +137,10 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #'   once, before the first position, and restored afterwards.
 #' @param fen Starting FEN. Defaults to the game's own `FEN` tag if it has
 #'   one, else the standard starting position.
-#' @param progress Whether to print progress. Defaults to `TRUE` in
-#'   interactive sessions.
+#' @param progress Whether to show a progress bar over the game's
+#'   positions. Defaults to the `stockfishR.progress` option (`TRUE` if
+#'   unset). Bars only appear in interactive sessions, once the work has run
+#'   for a couple of seconds; see [stockfishR-progress].
 #' @return A data frame of class `sf_review`, one row per move (ply):
 #'
 #'   | Column      | Meaning |
@@ -182,7 +184,7 @@ analyse_game <- function(
   hash     = NULL,
   ...,
   fen      = NULL,
-  progress = interactive(),
+  progress = getOption("stockfishR.progress", TRUE),
   engine   = sf_default()
 ) {
   args   <- engine_args(engine, ...)
@@ -205,7 +207,7 @@ analyse_game <- function(
   )
   local_engine_options(engine, args$options)
   engine$new_game()
-  t0 <- Sys.time()
+  bar <- batch_progress(n + 1, "positions", progress)
   for (k in 0:n) {
     res <- do.call(engine$analyse, c(list(fen = fen, moves = uci[seq_len(k)]), limits))
     top <- res$final[1L, , drop = FALSE]
@@ -218,9 +220,8 @@ analyse_game <- function(
     } else {
       pos$cp[k + 1] <- top$score_white
     }
-    if (progress) progress_line(k + 1, n + 1, t0, "position")
+    if (!is.null(bar)) cli::cli_progress_update(id = bar)
   }
-  if (progress) cat("\n")
 
   # A mate score of 0 has no sign: the side to move is the one mated
   mated <- ifelse(!is.na(pos$mate) & pos$mate == 0, pos$stm, NA)
@@ -490,11 +491,4 @@ format_eval <- function(eval, mate) {
 side_mean <- function(review, side, col) {
   v <- review[[col]][review$side == side]
   if (length(v)) mean(v) else NaN
-}
-
-# One-line progress report, rewritten in place: "position 12/41  9s  ETA 22s".
-progress_line <- function(i, n, t0, what) {
-  el <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
-  cat(sprintf("\r%s %d/%d  %.0fs  ETA %.0fs   ", what, i, n, el, el / i * (n - i)))
-  utils::flush.console()
 }
