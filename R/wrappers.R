@@ -23,7 +23,8 @@
 #' Function-style versions of the [Stockfish] search methods, using the
 #' shared engine from [sf_default()] unless another is passed:
 #'
-#' * `analyse()` calls `engine$analyse()`: set a position and search it.
+#' * `analyse_position()` calls `engine$analyse()`: set a position and
+#'   search it. `analyse()` is a shorter name for the same function.
 #' * `analyse_moves()` calls `engine$analyse_moves()`: score a set of
 #'   candidate moves in one position.
 #' * `best_move()` returns just the engine's chosen move.
@@ -81,13 +82,13 @@
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE))) {
 #'   ruy <- c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5")
-#'   analyse(moves = ruy, depth = 12)
-#'   analyse(moves = ruy, depth = 12, multipv = 3)   # top three lines
+#'   analyse_position(moves = ruy, depth = 12)
+#'   analyse(moves = ruy, depth = 12, multipv = 3)   # same function; top three lines
 #'   best_move(moves = ruy, depth = 12, notation = "san")
 #'   evaluate(moves = ruy, depth = 12)
 #'   analyse_moves(san = c("a6", "Nf6", "f5"), moves = ruy, depth = 10)
 #' }
-analyse <- function(
+analyse_position <- function(
   fen      = NULL,
   moves    = character(),
   depth    = NULL,
@@ -99,10 +100,15 @@ analyse <- function(
   ...,
   engine   = sf_default()
 ) {
-  search_position(engine, fen, moves, engine_args(engine, ...), "analyse")
+  fn <- caller_name(sys.call(), "analyse_position")
+  search_position(engine, fen, moves, engine_args(engine, ...), fn)
 }
 
-#' @rdname analyse
+#' @rdname analyse_position
+#' @export
+analyse <- analyse_position
+
+#' @rdname analyse_position
 #' @param san,uci Candidate moves for `analyse_moves()`, as SAN or as UCI
 #'   (give one, not both). Each is an alternative from the same position.
 #' @param include_best Whether `analyse_moves()` adds the engine's own best
@@ -141,7 +147,7 @@ analyse_moves <- function(
   )
 }
 
-#' @rdname analyse
+#' @rdname analyse_position
 #' @param notation `"uci"` (the default) or `"san"`.
 #' @export
 best_move <- function(
@@ -169,7 +175,7 @@ best_move <- function(
   uci_to_san(res$bestmove, fen = fen, moves = moves, engine = engine)
 }
 
-#' @rdname analyse
+#' @rdname analyse_position
 #' @export
 evaluate <- function(
   fen      = NULL,
@@ -197,6 +203,14 @@ evaluate <- function(
   )
 }
 
+# The name a wrapper was called by, e.g. "analyse" or "stockfishR::analyse"
+# for analyse_position(), so that messages use the name the user typed.
+# `default` when called some other way (e.g. through do.call()).
+caller_name <- function(call, default) {
+  f <- call[[1L]]
+  if (is.name(f) || (is.call(f) && identical(f[[1L]], as.name("::")))) deparse(f) else default
+}
+
 # Set the position and search it with the options in `args` (from
 # engine_args()) for this call only, falling back to the default search
 # limit if there is none. `fn` names the calling wrapper, for the fallback
@@ -221,7 +235,7 @@ search_position <- function(engine, fen, moves, args, fn) {
 #'
 #' Each sets the engine's position to `fen` + `moves`.
 #'
-#' @inheritParams analyse
+#' @inheritParams analyse_position
 #' @param notation `"uci"` (the default) or `"san"`, for `legal_moves()`.
 #' @return `legal_moves()`: a character vector (empty at checkmate or
 #'   stalemate). `in_check()`: `TRUE` or `FALSE`. `fen_after()`: a FEN

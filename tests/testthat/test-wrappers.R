@@ -89,3 +89,11 @@ test_that("wrappers default to the shared engine", {
   expect_length(legal_moves(), 20)
   expect_identical(side_to_move(moves = "e2e4"), "b")
 })
+
+test_that("analyse() is the same function as analyse_position()", {
+  expect_identical(analyse, analyse_position)
+  expect_identical(caller_name(quote(analyse(fen)), "x"), "analyse")
+  expect_identical(caller_name(quote(stockfishR::analyse(fen)), "x"), "stockfishR::analyse")
+  expect_identical(caller_name(quote(analyse_position()), "x"), "analyse_position")
+  expect_identical(caller_name(as.call(list(function() 1)), "analyse_position"), "analyse_position")
+})

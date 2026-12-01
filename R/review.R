@@ -128,7 +128,7 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #' @param game The game: a PGN file path or PGN text (read with
 #'   [read_pgn_moves()]), the list that function returns, or a character
 #'   vector of UCI moves.
-#' @inheritParams analyse
+#' @inheritParams analyse_position
 #' @param depth,nodes,movetime Search limits per position. With none given
 #'   here or in [sf_options()], `r fallback_doc("review")`, the same for
 #'   every move.

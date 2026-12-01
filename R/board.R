@@ -1,20 +1,25 @@
-# Text diagrams of a position: the `sf_board` object returned by sf_board().
+# Text diagrams of a position: print_board() and the `sf_board` object it
+# returns.
 #
 # The engine's own `d` command ($board()) prints a board too, but only for
-# the engine's current position and in its own boxed format. sf_board()
+# the engine's current position and in its own boxed format. print_board()
 # draws any FEN in the console, the way a chess book prints a diagram:
 # White at the bottom (or Black with `flip = TRUE`), letters or Unicode
 # piece symbols, and a footer with the side to move and the last move.
 #
-# Reading a FEN needs no engine, so `sf_board(fen)` works without one. The
-# engine is only used when `moves` are given, to play them and to say
+# Drawing a board isn't specific to Stockfish, so this is a free function,
+# not a method. Printing a Stockfish object draws its current position with
+# the same code (see `$print()` in engine.R).
+#
+# Reading a FEN needs no engine, so `print_board(fen)` works without one.
+# The engine is only used when `moves` are given, to play them and to say
 # whether the side to move is in check.
 
-#' Draw a position as a text diagram
+#' Print a position as a text diagram
 #'
 #' @description
-#' `sf_board()` returns the position after playing `moves` from `fen` as an
-#' `sf_board` object, which prints as a diagram in the console:
+#' `print_board()` prints the position after playing `moves` from `fen` as a
+#' diagram in the console:
 #'
 #' ```
 #' 8  r . b q k b n r
@@ -38,33 +43,54 @@
 #' symbols can look like the black ones, which is why letters are the
 #' default. Outside a UTF-8 locale, letters are used with a warning.
 #'
-#' `as.matrix()` gives the board as an 8 x 8 character matrix, rank 8 first,
-#' with `""` for an empty square.
+#' Printing a [Stockfish] object also draws its current position.
+#'
+#' The board is returned invisibly as an `sf_board` object, which prints the
+#' same way again; `as.matrix()` gives it as an 8 x 8 character matrix, rank
+#' 8 first, with `""` for an empty square.
 #'
 #' @param fen FEN of the position, or `NULL` for the standard starting
 #'   position.
 #' @param moves Moves played from `fen`, in UCI notation. When given, the
 #'   engine plays them (checking that they are legal), and the diagram also
 #'   shows the last move in SAN and whether the side to move is in check.
+#' @param flip If `TRUE`, draw the board from Black's side (rank 1 at the
+#'   top, files h to a).
+#' @param pieces `"letters"` (`K Q R B N P`, Black in lower case) or
+#'   `"unicode"` (chess symbols). The default can be set with
+#'   `options(stockfishR.board_pieces = "unicode")`.
 #' @param engine A [Stockfish] object, only used when `moves` are given.
 #'   Defaults to [sf_default()].
-#' @return An object of class `sf_board`: a list with `fen`, `last_move`
-#'   (UCI, or `NA`), `last_san` (SAN, or `NA`) and `check` (`TRUE`/`FALSE`,
-#'   or `NA` when no engine was used).
+#' @return Invisibly, an object of class `sf_board`: a list with `fen`,
+#'   `last_move` (UCI, or `NA`), `last_san` (SAN, or `NA`) and `check`
+#'   (`TRUE`/`FALSE`, or `NA` when no engine was used).
 #' @seealso [fen_after()] for just the FEN; `$board()` in [Stockfish] for
 #'   the engine's own display.
 #' @export
 #' @examples
-#' sf_board()                                    # the starting position
-#' print(sf_board(), flip = TRUE)                # from Black's side
-#' print(sf_board(), pieces = "unicode")
-#' as.matrix(sf_board())["1", ]                  # White's back rank
+#' print_board()                                 # the starting position
+#' print_board(flip = TRUE)                      # from Black's side
+#' print_board(pieces = "unicode")
+#' b <- print_board("8/8/8/4k3/8/8/4P3/4K3 w - - 0 1")
+#' as.matrix(b)["2", ]                           # White's second rank
 #'
 #' if (!is.na(stockfish_path(required = FALSE))) {
-#'   sf_board(moves = c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5"))
-#'   sf_board(moves = c("f2f3", "e7e5", "g2g4", "d8h4"))   # mate
+#'   print_board(moves = c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5"))
+#'   print_board(moves = c("f2f3", "e7e5", "g2g4", "d8h4"))   # mate
 #' }
-sf_board <- function(fen = NULL, moves = character(), engine = sf_default()) {
+print_board <- function(
+  fen    = NULL,
+  moves  = character(),
+  flip   = FALSE,
+  pieces = getOption("stockfishR.board_pieces", "letters"),
+  engine = sf_default()
+) {
+  b <- as_board(fen, moves, engine)
+  print(b, flip = flip, pieces = pieces)
+}
+
+# The `sf_board` object for `fen` + `moves`, without printing it.
+as_board <- function(fen = NULL, moves = character(), engine = sf_default()) {
   moves <- as.character(moves)
   if (!length(moves)) {
     fen <- fen %||% start_fen
@@ -98,14 +124,10 @@ new_sf_board <- function(fen, check = NA, last_move = NA_character_, last_san = 
   )
 }
 
-#' @rdname sf_board
+#' @rdname print_board
 #' @param x An `sf_board` object.
-#' @param flip If `TRUE`, draw the board from Black's side (rank 1 at the
-#'   top, files h to a).
-#' @param pieces `"letters"` (`K Q R B N P`, Black in lower case) or
-#'   `"unicode"` (chess symbols). The default can be set with
-#'   `options(stockfishR.board_pieces = "unicode")`.
-#' @param ... Ignored.
+#' @param ... Passed on: `flip` and `pieces` for `print()`; ignored by
+#'   `as.matrix()`.
 #' @export
 format.sf_board <- function(
   x,
@@ -136,14 +158,14 @@ format.sf_board <- function(
   )
 }
 
-#' @rdname sf_board
+#' @rdname print_board
 #' @export
 print.sf_board <- function(x, ...) {
   cat(format(x, ...), sep = "\n")
   invisible(x)
 }
 
-#' @rdname sf_board
+#' @rdname print_board
 #' @export
 as.matrix.sf_board <- function(x, ...) {
   m <- matrix(fen_board(x$fen), 8, 8, byrow = TRUE)

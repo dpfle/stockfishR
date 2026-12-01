@@ -86,13 +86,13 @@ Every search method has a function version that uses the shared engine, with
 
 ```r
 ruy <- c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5")
-analyse(moves = ruy, depth = 18)
+analyse_position(moves = ruy, depth = 18)               # analyse() for short
 best_move(moves = ruy, depth = 18, notation = "san")
 evaluate(moves = ruy, depth = 18)                       # one-row data frame
 analyse_moves(san = c("a6", "Nf6"), moves = ruy, depth = 14)
 legal_moves(moves = ruy, notation = "san")
 fen_after(ruy)
-sf_board(moves = ruy)                                   # text diagram
+print_board(moves = ruy)                                # text diagram
 threats(moves = ruy, depth = 18)                        # what White threatens
 ```
 

@@ -28,7 +28,8 @@ starting position.}
 
 \item{nodes}{Number of positions to search.}
 
-\item{movetime}{Time to search, in milliseconds.}
+\item{movetime}{Time to search, in milliseconds. If no search limit is
+given (here or in \code{\link[=sf_options]{sf_options()}}), \code{movetime = 1000} (1 second).}
 
 \item{multipv}{Number of lines (principal variations) to report, best
 first. Engine option \code{MultiPV}.}

@@ -24,11 +24,17 @@
   found, pointing to `install_stockfish()`.
 * The README installs with `pak::pak("dpfle/stockfishR")`
   (`devtools::install_github()` is deprecated).
-* New `sf_board()` draws a position as a text diagram in the console, from
+* New `print_board()` draws a position as a text diagram in the console, from
   a FEN (no engine needed) or after a list of moves (showing the last move
   and whether the side to move is in check). `flip = TRUE` shows Black's
   side and `pieces = "unicode"` uses chess symbols; `as.matrix()` gives the
   board as an 8 x 8 matrix.
+* Printing a `Stockfish` object now also draws its current position.
+* `analyse_position()` is the main name for searching a position;
+  `analyse()` stays as a shorter name for the same function.
+* `$analyse()` and `$analyse_moves()` accept UCI options for one call, like
+  the function versions: `sf$analyse(depth = 12, multipv = 3)`. The engine's
+  previous values are restored when the call returns.
 * New `threats()` shows what the opponent threatens: it lets the side to
   move pass (a null move) and searches the position from the opponent's
   side. Takes the same arguments as `analyse()`, e.g. `multipv = 3` for the

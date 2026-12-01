@@ -153,3 +153,40 @@ test_that("quit() stops the engine and restart() brings it back with its options
 test_that("a missing binary is a clear error", {
   expect_error(Stockfish$new(path = tempfile()), class = "stockfishR_no_engine")
 })
+
+test_that("$analyse() and $analyse_moves() take one-off UCI options", {
+  sf <- local_engine()
+  expect_identical(sf$get_option("MultiPV"), 1)
+
+  res <- sf$analyse(moves = "e2e4", depth = 6, multipv = 3)
+  expect_equal(nrow(res$final), 3)
+  expect_identical(sf$get_option("MultiPV"), 1)        # put back
+
+  res <- sf$analyse(depth = 4, `Skill Level` = 3, hash = 32)
+  expect_identical(sf$get_option("Skill Level"), 20)
+  expect_identical(sf$get_option("Hash"), 16)
+
+  # ... also after an error
+  expect_error(sf$analyse(multipv = 2), class = "stockfishR_bad_argument")   # no limit
+  expect_identical(sf$get_option("MultiPV"), 1)
+
+  res <- sf$analyse_moves(san = c("e4", "d4"), depth = 4, threads = 1, skill_level = 5)
+  expect_true(all(c("e2e4", "d2d4") %in% res$final$move))
+  expect_identical(sf$get_option("Skill Level"), 20)
+  expect_error(sf$analyse_moves(san = "e4", depth = 4, multipv = 3), "MultiPV")
+  expect_error(sf$analyse(depth = 4, depht = 5), "depht", class = "stockfishR_bad_argument")
+})
+
+test_that("printing the engine draws its position", {
+  sf <- local_engine()
+  sf$position(moves = c("f2f3", "e7e5", "g2g4", "d8h4"))
+  out <- capture.output(print(sf))
+  expect_match(out[1], "^<Stockfish> ")
+  expect_true(any(grepl("^  fen:  rnb1kbnr/", out)))
+  expect_true("  8  r n b . k b n r" %in% out)
+  expect_true("     a b c d e f g h" %in% out)
+  expect_true(any(grepl("White to move, in check", out)))
+  expect_true("  1  R N B Q K B N R" %in% out)
+  flipped <- capture.output(print(sf, flip = TRUE))
+  expect_identical(flipped[5], "  1  R N B K Q B N R")
+})

@@ -22,7 +22,7 @@
 #' cleared, since it lapses when a move is passed. Afterwards the engine is
 #' in the passed position.
 #'
-#' @inheritParams analyse
+#' @inheritParams analyse_position
 #' @return An [sf_search] object for the position after the pass. Its
 #'   `final` lines are the opponent's threats: `san` is the threatening
 #'   move, `pv` the line, and `score` is from the opponent's point of view
@@ -57,7 +57,7 @@ threats <- function(
       class = "stockfishR_bad_argument"
     )
   }
-  search_position(engine, pass_move(engine$fen), character(), args)
+  search_position(engine, pass_move(engine$fen), character(), args, "threats")
 }
 
 # The FEN after the side to move passes: the other side to move, no en

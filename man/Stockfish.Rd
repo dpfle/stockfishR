@@ -440,6 +440,13 @@ in SAN) and \code{info} (every scored info line the engine printed).
 \if{latex}{\out{\hypertarget{method-Stockfish-analyse}{}}}
 \subsection{\code{Stockfish$analyse()}}{
   Set a position and search it: \verb{$position()} followed by \verb{$go()}.
+
+UCI options given here (e.g. \code{multipv = 3}, \code{hash = 256}) apply to
+this search only: the engine's previous values are put back when it
+returns, even on error or interrupt. To change an option for good,
+use \verb{$set_option()}. Unlike the function \code{\link[=analyse]{analyse()}}, the method
+doesn't use session defaults from \code{\link[=sf_options]{sf_options()}} and has no fallback
+search limit.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Stockfish$analyse(fen = NULL, moves = character(), ...)}
@@ -449,7 +456,10 @@ in SAN) and \code{info} (every scored info line the engine printed).
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{fen, moves}}{The position, as for \verb{$position()}.}
-      \item{\code{...}}{Search limits, passed to \verb{$go()}.}
+      \item{\code{...}}{Search limits, passed to \verb{$go()} (\code{depth}, \code{nodes},
+\code{movetime}, ...), and UCI options for this search only, by name.
+Option names are matched ignoring case, spaces and underscores, so
+\code{multipv}, \code{MultiPV} and \code{skill_level} all work.}
     }
     \if{html}{\out{</div>}}
   }
@@ -494,7 +504,9 @@ position, not a sequence.}
       \item{\code{fen, moves}}{The position, as for \verb{$position()}.}
       \item{\code{include_best}}{Whether to add the engine's best move to the
 candidates. Costs one extra search, with the same limits.}
-      \item{\code{...}}{Search limits, passed to \verb{$go()}.}
+      \item{\code{...}}{Search limits, passed to \verb{$go()}, and UCI options for this
+call only, as for \verb{$analyse()} (except \code{MultiPV}, which this method
+sets itself).}
     }
     \if{html}{\out{</div>}}
   }
@@ -526,7 +538,8 @@ command).
 \if{latex}{\out{\hypertarget{method-Stockfish-print}{}}}
 \subsection{\code{Stockfish$print()}}{
   Print a short summary: the engine name, whether it's running, and the
-current position.
+current position as its FEN and as a text diagram (drawn by
+\code{\link[=print_board]{print_board()}}).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Stockfish$print(...)}
@@ -535,7 +548,8 @@ current position.
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{...}}{Ignored.}
+      \item{\code{...}}{Passed to \code{\link[=print_board]{print_board()}}'s print method: \code{flip} and
+\code{pieces}.}
     }
     \if{html}{\out{</div>}}
   }
