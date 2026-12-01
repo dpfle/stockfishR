@@ -53,7 +53,7 @@ test_that("wrappers take engine options per call", {
   expect_equal(nrow(res$final), 3)
   expect_identical(sf$get_option("MultiPV"), 1)   # not sticky
 
-  ev <- evaluate(moves = ruy, depth = 6, multipv = 2, engine = sf)
+  ev <- position_eval(moves = ruy, depth = 6, multipv = 2, engine = sf)
   expect_equal(nrow(ev), 1)
   expect_type(best_move(moves = ruy, depth = 6, multipv = 2, engine = sf), "character")
 
@@ -157,7 +157,7 @@ test_that("analyse_game() and rank_moves() take engine options", {
 })
 
 test_that("wrappers list the common engine arguments as NULL formals", {
-  wrappers <- list(analyse, compare_moves, best_move, evaluate, analyse_game, rank_moves, play_engine)
+  wrappers <- list(analyse, compare_moves, best_move, position_eval, analyse_game, rank_moves, play_engine)
   for (f in wrappers) {
     fm <- formals(f)
     expect_true(all(c("depth", "nodes", "movetime", "threads", "hash", "...") %in% names(fm)))

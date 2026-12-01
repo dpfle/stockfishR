@@ -66,7 +66,7 @@ resulting position, so the lines it returns are what the \emph{opponent}
 would play if it were their turn: their threats. With \code{multipv} > 1 you
 get the top few threats, best first.
 
-Compare the score with \code{\link[=evaluate]{evaluate()}} on the real position to see how
+Compare the score with \code{\link[=position_eval]{position_eval()}} on the real position to see how
 much a threat matters: a threat that wins material or mates shows up as
 a large score for the opponent, while a quiet position gives a score
 close to the real evaluation.
@@ -85,5 +85,5 @@ if (!is.na(stockfish_path(required = FALSE))) {
 }
 }
 \seealso{
-\code{\link[=evaluate]{evaluate()}} for the position as it stands.
+\code{\link[=position_eval]{position_eval()}} for the position as it stands.
 }

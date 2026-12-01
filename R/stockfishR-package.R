@@ -14,7 +14,7 @@
 #' * [sf_default()] / [sf_set_default()] -- a shared engine that functions
 #'   use when you don't pass one explicitly.
 #' * [san_to_uci()], [uci_to_san()], [read_pgn_moves()] -- move notation.
-#' * [analyse()], [best_move()], [evaluate()], [compare_moves()],
+#' * [analyse()], [best_move()], [position_eval()], [compare_moves()],
 #'   [legal_moves()], [fen_after()] -- function versions of the methods,
 #'   using the shared engine.
 #' * [analyse_game()], [plot_review()], [game_accuracy()], [win_pct()] --

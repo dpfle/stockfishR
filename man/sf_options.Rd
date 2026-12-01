@@ -40,7 +40,7 @@ as a named list (\code{NULL} for one that wasn't set), so that
 }
 \description{
 \code{sf_options()} lists, and sets, the defaults that the search functions
-(\code{\link[=analyse]{analyse()}}, \code{\link[=best_move]{best_move()}}, \code{\link[=evaluate]{evaluate()}}, \code{\link[=compare_moves]{compare_moves()}},
+(\code{\link[=analyse]{analyse()}}, \code{\link[=best_move]{best_move()}}, \code{\link[=position_eval]{position_eval()}}, \code{\link[=compare_moves]{compare_moves()}},
 \code{\link[=analyse_game]{analyse_game()}}, \code{\link[=rank_moves]{rank_moves()}}, \code{\link[=play_engine]{play_engine()}}, \code{\link[=threats]{threats()}})
 use for the rest of the session. It works like base R's \code{\link[=options]{options()}}:
 
@@ -69,7 +69,7 @@ blame the engine for \code{uci_limitstrength}.
 Precedence, highest first: an argument of the call itself, then the
 session default, then the engine's own value (for options) or the
 function's fallback (for limits: \code{movetime = 1000} (1 second) in
-\code{\link[=analyse]{analyse()}}, \code{\link[=compare_moves]{compare_moves()}}, \code{\link[=best_move]{best_move()}} and \code{\link[=evaluate]{evaluate()}};
+\code{\link[=analyse]{analyse()}}, \code{\link[=compare_moves]{compare_moves()}}, \code{\link[=best_move]{best_move()}} and \code{\link[=position_eval]{position_eval()}};
 \code{depth = 18} in \code{\link[=analyse_game]{analyse_game()}}; \code{nodes = 100000}
 in \code{\link[=play_engine]{play_engine()}}; \code{\link[=rank_moves]{rank_moves()}} needs a limit). The first
 time a fallback is used in a session, a message says so.

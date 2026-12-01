@@ -12,7 +12,7 @@
 #' would play if it were their turn: their threats. With `multipv` > 1 you
 #' get the top few threats, best first.
 #'
-#' Compare the score with [evaluate()] on the real position to see how
+#' Compare the score with [position_eval()] on the real position to see how
 #' much a threat matters: a threat that wins material or mates shows up as
 #' a large score for the opponent, while a quiet position gives a score
 #' close to the real evaluation.
@@ -27,7 +27,7 @@
 #'   `final` lines are the opponent's threats: `san` is the threatening
 #'   move, `pv` the line, and `score` is from the opponent's point of view
 #'   (`score_white` from White's, as usual).
-#' @seealso [evaluate()] for the position as it stands.
+#' @seealso [position_eval()] for the position as it stands.
 #' @export
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE))) {

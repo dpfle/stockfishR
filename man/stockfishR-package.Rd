@@ -19,7 +19,7 @@ A quick tour:
 \item \code{\link[=sf_default]{sf_default()}} / \code{\link[=sf_set_default]{sf_set_default()}} -- a shared engine that functions
 use when you don't pass one explicitly.
 \item \code{\link[=san_to_uci]{san_to_uci()}}, \code{\link[=uci_to_san]{uci_to_san()}}, \code{\link[=read_pgn_moves]{read_pgn_moves()}} -- move notation.
-\item \code{\link[=analyse]{analyse()}}, \code{\link[=best_move]{best_move()}}, \code{\link[=evaluate]{evaluate()}}, \code{\link[=compare_moves]{compare_moves()}},
+\item \code{\link[=analyse]{analyse()}}, \code{\link[=best_move]{best_move()}}, \code{\link[=position_eval]{position_eval()}}, \code{\link[=compare_moves]{compare_moves()}},
 \code{\link[=legal_moves]{legal_moves()}}, \code{\link[=fen_after]{fen_after()}} -- function versions of the methods,
 using the shared engine.
 \item \code{\link[=analyse_game]{analyse_game()}}, \code{\link[=plot_review]{plot_review()}}, \code{\link[=game_accuracy]{game_accuracy()}}, \code{\link[=win_pct]{win_pct()}} --

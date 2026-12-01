@@ -24,7 +24,7 @@ test_that("with no search limit the wrappers fall back to a short search", {
   old <- sf_options(depth = 4, engine = sf)
   withr::defer(sf_options(old, engine = sf))
   the$fallback_shown <- character()
-  expect_message(ev <- evaluate(moves = ruy, engine = sf), NA)
+  expect_message(ev <- position_eval(moves = ruy, engine = sf), NA)
   expect_identical(ev$depth, 4L)
 })
 
@@ -48,15 +48,15 @@ test_that("best_move() returns UCI or SAN, and NA when the game is over", {
   sf <- local_engine()
   # Mate in one: Ra8#
   fen <- "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1"
-  expect_identical(best_move(fen = fen, depth = 6, engine = sf), "a1a8")
-  expect_identical(best_move(fen = fen, depth = 6, notation = "san", engine = sf), "Ra8#")
+  expect_identical(best_move(fen = fen, depth = 6, engine = sf), "Ra8#")   # SAN by default
+  expect_identical(best_move(fen = fen, depth = 6, notation = "uci", engine = sf), "a1a8")
   expect_identical(best_move(fen = fen, moves = "a1a8", depth = 4, engine = sf), NA_character_)
   expect_error(best_move(depth = 2, notation = "fan", engine = sf), "should be one of")
 })
 
-test_that("evaluate() gives one row with both points of view", {
+test_that("position_eval() gives one row with both points of view", {
   sf <- local_engine()
-  ev <- evaluate(moves = "e2e4", depth = 6, engine = sf)
+  ev <- position_eval(moves = "e2e4", depth = 6, engine = sf)
   expect_s3_class(ev, "data.frame")
   expect_equal(nrow(ev), 1)
   expect_named(ev, c("stm", "score_type", "score", "score_white", "depth", "bestmove", "fen"))
@@ -64,7 +64,7 @@ test_that("evaluate() gives one row with both points of view", {
   expect_equal(ev$score_white, -ev$score)
 
   # Already mate: score is mate 0
-  mated <- evaluate(moves = c("f2f3", "e7e5", "g2g4", "d8h4"), depth = 3, engine = sf)
+  mated <- position_eval(moves = c("f2f3", "e7e5", "g2g4", "d8h4"), depth = 3, engine = sf)
   expect_identical(mated$score_type, "mate")
   expect_identical(mated$bestmove, "(none)")
 })

@@ -6,12 +6,16 @@
   candidate moves as one `candidates` argument, in SAN or UCI (mixed is
   fine), instead of separate `san` and `uci` arguments; `fen` and `moves`
   still give the position, as in `analyse_position()`.
+* `evaluate()` is now `position_eval()`, a getter named for what it returns
+  (pairs with `best_move()`). No alias.
+* `best_move()` returns SAN by default (`notation = "uci"` for UCI). It still
+  returns a plain string, so it works in `sapply()`.
 * Long searches show a progress bar in interactive sessions, filled in the
   units of the limit (depth, nodes or time) with the live evaluation and
   best move; `analyse_game()` and `rank_moves()` show one bar per game. Turn
   bars off with `progress = FALSE` or `options(stockfishR.progress = FALSE)`
   (see `?stockfishR-progress`).
-* The search functions (`analyse()`, `best_move()`, `evaluate()`,
+* The search functions (`analyse()`, `best_move()`, `position_eval()`,
   `compare_moves()`, `analyse_game()`, `rank_moves()`,
   `play_engine()`) now take engine options for a single call. The common
   ones are named arguments: `depth`, `nodes`, `movetime`, `multipv`,
@@ -24,7 +28,7 @@
   defaults, like base R's `options()`: `old <- sf_options(hash = 512,
   multipv = 5)`, then `sf_options(old)` to undo. A per-call argument still
   wins over a session default.
-* `analyse()`, `compare_moves()`, `best_move()` and `evaluate()` no longer
+* `analyse()`, `compare_moves()`, `best_move()` and `position_eval()` no longer
   need a search limit: with none given in the call or in `sf_options()` they
   search for `movetime = 1000` (one second). The first time a fallback limit
   is used in a session (this one, `depth = 18` in `analyse_game()` or

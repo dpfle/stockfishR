@@ -62,7 +62,7 @@ budget_limits <- c("depth", "nodes", "movetime", "mate")
 # formals NULL ("not given") and resolving the fallback in one place keeps
 # the precedence call > session > fallback intact.
 fallback_limits <- list(
-  search = list(movetime = 1000),   # analyse(), compare_moves(), best_move(), evaluate()
+  search = list(movetime = 1000),   # analyse(), compare_moves(), best_move(), position_eval()
   review = list(depth    = 18),     # analyse_game(): same depth for every move
   play   = list(nodes    = 1e5)     # play_engine(): quick, machine-independent replies
 )
@@ -111,7 +111,7 @@ fallback_doc <- function(kind) format_limits(fallback_limits[[kind]])
 #'
 #' @description
 #' `sf_options()` lists, and sets, the defaults that the search functions
-#' ([analyse()], [best_move()], [evaluate()], [compare_moves()],
+#' ([analyse()], [best_move()], [position_eval()], [compare_moves()],
 #' [analyse_game()], [rank_moves()], [play_engine()], [threats()])
 #' use for the rest of the session. It works like base R's [options()]:
 #'
@@ -140,7 +140,7 @@ fallback_doc <- function(kind) format_limits(fallback_limits[[kind]])
 #' Precedence, highest first: an argument of the call itself, then the
 #' session default, then the engine's own value (for options) or the
 #' function's fallback (for limits: `r fallback_doc("search")` in
-#' [analyse()], [compare_moves()], [best_move()] and [evaluate()];
+#' [analyse()], [compare_moves()], [best_move()] and [position_eval()];
 #' `r fallback_doc("review")` in [analyse_game()]; `r fallback_doc("play")`
 #' in [play_engine()]; [rank_moves()] needs a limit). The first
 #' time a fallback is used in a session, a message says so.

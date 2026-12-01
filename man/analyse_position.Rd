@@ -5,7 +5,7 @@
 \alias{analyse}
 \alias{compare_moves}
 \alias{best_move}
-\alias{evaluate}
+\alias{position_eval}
 \title{Search a position}
 \usage{
 analyse_position(
@@ -61,12 +61,12 @@ best_move(
   threads = NULL,
   hash = NULL,
   ...,
-  notation = c("uci", "san"),
+  notation = c("san", "uci"),
   progress = getOption("stockfishR.progress", TRUE),
   engine = sf_default()
 )
 
-evaluate(
+position_eval(
   fen = NULL,
   moves = character(),
   depth = NULL,
@@ -127,14 +127,16 @@ move to the candidates, so \code{score_gap} is measured against it.
 (\code{compare_moves()} sets \code{MultiPV} itself, to the number of candidates,
 so it has no \code{multipv} argument.)}
 
-\item{notation}{\code{"uci"} (the default) or \code{"san"}.}
+\item{notation}{\code{"san"} (the default) or \code{"uci"}, for \code{best_move()}.
+Code that works with the engine should take \code{res$bestmove} (UCI) from
+\code{\link[=analyse]{analyse()}} rather than convert SAN back.}
 }
 \value{
 \itemize{
 \item \code{analyse()}, \code{compare_moves()}: an \link{sf_search} object.
-\item \code{best_move()}: a single string, the best move in UCI or SAN, or \code{NA}
+\item \code{best_move()}: a single string, the best move in SAN (or UCI), or \code{NA}
 when there is none (checkmate or stalemate).
-\item \code{evaluate()}: a one-row data frame with the side to move (\code{stm}), the
+\item \code{position_eval()}: a one-row data frame with the side to move (\code{stm}), the
 score from the side to move's view (\code{score_type}, \code{score}), the same
 score from White's view (\code{score_white}), the search \code{depth}, the best
 move (\code{bestmove}, UCI) and the position's \code{fen}.
@@ -150,7 +152,7 @@ search it. \code{analyse()} is a shorter name for the same function.
 candidate moves in one position against each other (and the engine's
 best move).
 \item \code{best_move()} returns just the engine's chosen move.
-\item \code{evaluate()} returns the score of the position as a one-row data frame.
+\item \code{position_eval()} returns the score of the position as a one-row data frame.
 }
 }
 \details{
@@ -176,8 +178,9 @@ if (!is.na(stockfish_path(required = FALSE))) {
   ruy <- c("e4", "e5", "Nf3", "Nc6", "Bb5")   # or UCI: c("e2e4", "e7e5", ...)
   analyse_position(moves = ruy, depth = 12)
   analyse(moves = ruy, depth = 12, multipv = 3)   # same function; top three lines
-  best_move(moves = ruy, depth = 12, notation = "san")
-  evaluate(moves = ruy, depth = 12)
+  best_move(moves = ruy, depth = 12)                    # SAN, e.g. "a6"
+  best_move(moves = ruy, depth = 12, notation = "uci")   # e.g. "a7a6"
+  position_eval(moves = ruy, depth = 12)
   compare_moves(c("a6", "Nf6", "f5"), moves = ruy, depth = 10)
 }
 }

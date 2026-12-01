@@ -101,8 +101,8 @@ summary(rv)                                             # accuracy per side
 ## More search functions
 
 ```r
-best_move(moves = ruy, depth = 18, notation = "san")   # e.g. "a6"
-evaluate(moves = ruy, depth = 18)                       # one-row data frame
+best_move(moves = ruy, depth = 18)                      # e.g. "a6" (notation = "uci" for "a7a6")
+position_eval(moves = ruy, depth = 18)                  # one-row data frame
 compare_moves(c("a6", "Nf6"), moves = ruy, depth = 14)  # compare candidates
 threats(moves = ruy, depth = 18)                        # what White threatens
 legal_moves(moves = ruy, notation = "san")
