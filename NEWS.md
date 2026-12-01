@@ -13,6 +13,11 @@
   defaults, like base R's `options()`: `old <- sf_options(hash = 512,
   multipv = 5)`, then `sf_options(old)` to undo. A per-call argument still
   wins over a session default.
+* New `sf_board()` draws a position as a text diagram in the console, from
+  a FEN (no engine needed) or after a list of moves (showing the last move
+  and whether the side to move is in check). `flip = TRUE` shows Black's
+  side and `pieces = "unicode"` uses chess symbols; `as.matrix()` gives the
+  board as an 8 x 8 matrix.
 
 # stockfishR 0.1.0
 
