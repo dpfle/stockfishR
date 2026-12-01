@@ -41,8 +41,8 @@ as a named list (\code{NULL} for one that wasn't set), so that
 \description{
 \code{sf_options()} lists, and sets, the defaults that the search functions
 (\code{\link[=analyse]{analyse()}}, \code{\link[=best_move]{best_move()}}, \code{\link[=evaluate]{evaluate()}}, \code{\link[=analyse_moves]{analyse_moves()}},
-\code{\link[=analyse_game]{analyse_game()}}, \code{\link[=analyse_move_scores]{analyse_move_scores()}}, \code{\link[=play_engine]{play_engine()}}) use for the
-rest of the session. It works like base R's \code{\link[=options]{options()}}:
+\code{\link[=analyse_game]{analyse_game()}}, \code{\link[=analyse_move_scores]{analyse_move_scores()}}, \code{\link[=play_engine]{play_engine()}}, \code{\link[=threats]{threats()}})
+use for the rest of the session. It works like base R's \code{\link[=options]{options()}}:
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{sf_options()                                  # list everything
 old <- sf_options(hash = 512, multipv = 5, movetime = 10000)

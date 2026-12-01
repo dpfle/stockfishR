@@ -92,6 +92,8 @@ evaluate(moves = ruy, depth = 18)                       # one-row data frame
 analyse_moves(san = c("a6", "Nf6"), moves = ruy, depth = 14)
 legal_moves(moves = ruy, notation = "san")
 fen_after(ruy)
+sf_board(moves = ruy)                                   # text diagram
+threats(moves = ruy, depth = 18)                        # what White threatens
 ```
 
 Engine options go in the same call as the search limits, and apply to that
