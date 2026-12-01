@@ -118,8 +118,8 @@ fallback_doc <- function(kind) format_limits(fallback_limits[[kind]])
 #' ```r
 #' sf_options()                                  # list everything
 #' old <- sf_options(hash = 512, multipv = 5, movetime = 10000)
-#' analyse(moves = "e2e4")                       # hash 512, 5 lines, 10 s
-#' analyse(moves = "e2e4", multipv = 1)          # one line, this call only
+#' analyse(moves = "e4")                       # hash 512, 5 lines, 10 s
+#' analyse(moves = "e4", multipv = 1)          # one line, this call only
 #' sf_options(old)                               # back to how it was
 #' sf_options(hash = NULL)                       # unset one default
 #' ```
@@ -191,8 +191,8 @@ fallback_doc <- function(kind) format_limits(fallback_limits[[kind]])
 #' if (!is.na(stockfish_path(required = FALSE))) {
 #'   sf_options()
 #'   old <- sf_options(depth = 10, multipv = 3)
-#'   analyse(moves = "e2e4")              # depth 10, three lines
-#'   analyse(moves = "e2e4", nodes = 1e4) # nodes instead of depth, three lines
+#'   analyse(moves = "e4")              # depth 10, three lines
+#'   analyse(moves = "e4", nodes = 1e4) # nodes instead of depth, three lines
 #'   sf_options(old)
 #' }
 sf_options <- function(..., engine = sf_default()) {

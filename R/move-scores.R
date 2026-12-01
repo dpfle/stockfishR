@@ -62,7 +62,7 @@
 #' @export
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE))) {
-#'   ms <- analyse_move_scores(c("e2e4", "e7e5", "g1f3"), depth = 6)
+#'   ms <- analyse_move_scores(c("e4", "e5", "Nf3"), depth = 6)
 #'   head(ms)
 #'   ms[ms$played, c("ply", "san", "rank", "n_legal", "score")]
 #' }

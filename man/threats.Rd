@@ -21,8 +21,8 @@ threats(
 \item{fen}{FEN of the starting position, or \code{NULL} for the standard
 starting position.}
 
-\item{moves}{Moves played from \code{fen}, in UCI notation (e.g.
-\code{c("e2e4", "e7e5")}). Convert SAN with \code{\link[=san_to_uci]{san_to_uci()}}.}
+\item{moves}{Moves played from \code{fen}, in SAN (e.g. \code{c("e4", "e5")})
+or UCI (e.g. \code{c("e2e4", "e7e5")}).}
 
 \item{depth}{Search depth, in plies.}
 
@@ -73,7 +73,7 @@ in the passed position.
 \examples{
 if (!is.na(stockfish_path(required = FALSE))) {
   # 1. e4 e5 2. Bc4 Nc6 3. Qh5: White threatens Qxf7#
-  scholar <- c("e2e4", "e7e5", "f1c4", "b8c6", "d1h5")
+  scholar <- c("e4", "e5", "Bc4", "Nc6", "Qh5")
   threats(moves = scholar, depth = 10)
   threats(moves = scholar, depth = 10, multipv = 3)$final[c("san", "score_type", "score")]
 }

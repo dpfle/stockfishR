@@ -80,8 +80,8 @@ evaluate(
 \item{fen}{FEN of the starting position, or \code{NULL} for the standard
 starting position.}
 
-\item{moves}{Moves played from \code{fen}, in UCI notation (e.g.
-\code{c("e2e4", "e7e5")}). Convert SAN with \code{\link[=san_to_uci]{san_to_uci()}}.}
+\item{moves}{Moves played from \code{fen}, in SAN (e.g. \code{c("e4", "e5")})
+or UCI (e.g. \code{c("e2e4", "e7e5")}).}
 
 \item{depth}{Search depth, in plies.}
 
@@ -160,7 +160,7 @@ given.
 }
 \examples{
 if (!is.na(stockfish_path(required = FALSE))) {
-  ruy <- c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5")
+  ruy <- c("e4", "e5", "Nf3", "Nc6", "Bb5")   # or UCI: c("e2e4", "e7e5", ...)
   analyse_position(moves = ruy, depth = 12)
   analyse(moves = ruy, depth = 12, multipv = 3)   # same function; top three lines
   best_move(moves = ruy, depth = 12, notation = "san")

@@ -97,3 +97,22 @@ test_that("analyse() is the same function as analyse_position()", {
   expect_identical(caller_name(quote(analyse_position()), "x"), "analyse_position")
   expect_identical(caller_name(as.call(list(function() 1)), "analyse_position"), "analyse_position")
 })
+
+test_that("moves can be SAN, UCI or a mix", {
+  sf  <- local_engine()
+  san <- c("e4", "e5", "Nf3", "Nc6", "Bb5")
+  uci <- c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5")
+  expect_identical(as_uci_moves(san, engine = sf), uci)
+  expect_identical(as_uci_moves(uci, engine = sf), uci)
+  expect_identical(as_uci_moves(c("e2e4", "e5", "g1f3", "Nc6", "Bb5"), engine = sf), uci)
+  expect_identical(as_uci_moves(character(), engine = sf), character())
+
+  expect_identical(fen_after(san, engine = sf), fen_after(uci, engine = sf))
+  sf$position(moves = san)
+  expect_identical(sf$stm, "b")
+  expect_identical(legal_moves(moves = c("f3", "e5", "g4", "Qh4#"), engine = sf), character())
+  expect_error(fen_after(c("e4", "e4"), engine = sf), "illegal", class = "stockfishR_illegal_move")
+
+  fen <- "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1"
+  expect_identical(fen_after("Ra8#", fen = fen, engine = sf), fen_after("a1a8", fen = fen, engine = sf))
+})

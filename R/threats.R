@@ -32,7 +32,7 @@
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE))) {
 #'   # 1. e4 e5 2. Bc4 Nc6 3. Qh5: White threatens Qxf7#
-#'   scholar <- c("e2e4", "e7e5", "f1c4", "b8c6", "d1h5")
+#'   scholar <- c("e4", "e5", "Bc4", "Nc6", "Qh5")
 #'   threats(moves = scholar, depth = 10)
 #'   threats(moves = scholar, depth = 10, multipv = 3)$final[c("san", "score_type", "score")]
 #' }

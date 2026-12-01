@@ -290,6 +290,13 @@ test_that("install_stockfish() picks, verifies and installs a build", {
   expect_identical(basename(uninstall_stockfish("99")), "stockfish-99")
   expect_identical(nrow(stockfish_installed()), 0L)
   expect_error(uninstall_stockfish("99"), class = "stockfishR_no_engine")
+
+  # No version: nothing is deleted, and the error lists what there is
+  expect_error(uninstall_stockfish(), "None are installed", class = "stockfishR_bad_argument")
+  dir.create(file.path(stockfish_engines_dir(), "stockfish-98"), recursive = TRUE)
+  file.create(file.path(stockfish_engines_dir(), "stockfish-98", engine_exe_name()))
+  expect_error(uninstall_stockfish(), "Installed: 98", class = "stockfishR_bad_argument")
+  expect_true(dir.exists(file.path(stockfish_engines_dir(), "stockfish-98")))
 })
 
 test_that("a build that won't run or download is skipped for the next", {
@@ -405,6 +412,44 @@ test_that("versions older than 16, or not versions at all, are refused before an
   expect_error(install_stockfish("15", quiet = TRUE), "16 or later", class = "stockfishR_no_asset")
   expect_error(install_stockfish("sf_11", quiet = TRUE), "Stockfish\\$new\\(path", class = "stockfishR_no_asset")
   expect_error(install_stockfish("seventeen", quiet = TRUE), class = "stockfishR_bad_argument")
+
+  # NULL, NA and "" mean "latest": they get as far as asking for the latest release
+  for (v in list(NULL, NA, "")) {
+    expect_error(install_stockfish(v, quiet = TRUE), "no network in this test")
+  }
+  # Numbers work as versions; below 16 they're refused like strings
+  expect_error(install_stockfish(15, quiet = TRUE), "16 or later")
+  expect_error(install_stockfish(19L, quiet = TRUE), "no network in this test")
+})
+
+test_that("19, 19L, 19.0, \"19\" and \"19.0\" all ask for release 19; 17.1 for 17.1", {
+  local_install_dir()
+  asked <- character()
+  local_mocked_bindings(
+    release_assets = function(version) {
+      asked <<- c(asked, version)
+      stop("no network in this test")
+    }
+  )
+  for (v in list(19, 19L, 19.0, "19", "19.0", " 19 ", 17.1, "17.1")) {
+    expect_error(install_stockfish(v, quiet = TRUE), "no network in this test")
+  }
+  expect_identical(asked, c(rep("19", 6), "17.1", "17.1"))
+})
+
+test_that("a version that doesn't exist is an error listing the ones that do", {
+  local_install_dir()
+  local_mocked_bindings(
+    release_assets = function(version) NULL,   # 404
+    release_tags   = function() c("sf_19", "sf_17.1", "sf_17", "sf_16", "sf_15", "sf_11"),
+    sf_download    = function(...) stop("should not download")
+  )
+  expect_error(
+    install_stockfish("18.5", quiet = TRUE),
+    "no Stockfish 18.5 release. Versions install_stockfish\\(\\) can install: 19, 17.1, 17, 16\\.",
+    class = "stockfishR_no_asset"
+  )
+  expect_identical(installable_versions(c("sf_10", "sf_16.1", "sf_16", "nightly", "sf_17")), c("17", "16.1", "16"))
 })
 
 test_that("verify_engine() returns the id, or NA for a binary that fails", {

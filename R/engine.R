@@ -58,14 +58,14 @@
 #'   sf
 #'
 #'   # Search the position after 1. e4 e5 2. Nf3
-#'   res <- sf$analyse(moves = c("e2e4", "e7e5", "g1f3"), depth = 12)
+#'   res <- sf$analyse(moves = c("e4", "e5", "Nf3"), depth = 12)
 #'   res$bestmove
 #'   res$final
 #'
 #'   # Compare a few candidate moves for Black
 #'   sf$analyse_moves(
 #'     san   = c("Nc6", "d6", "f6"),
-#'     moves = c("e2e4", "e7e5", "g1f3"),
+#'     moves = c("e4", "e5", "Nf3"),
 #'     depth = 10
 #'   )
 #'
@@ -305,15 +305,16 @@ Stockfish <- R6::R6Class(
     #' position.
     #'
     #' @param fen FEN string, or `NULL` for the standard starting position.
-    #' @param moves Moves to play from that position, in UCI coordinate
-    #'   notation, e.g. `c("e2e4", "e7e5")`. (To start from SAN, convert
-    #'   with [san_to_uci()].)
+    #' @param moves Moves to play from that position, in SAN, e.g.
+    #'   `c("e4", "e5", "Nf3")`, or UCI, e.g. `c("e2e4", "e7e5", "g1f3")`.
+    #'   SAN is converted to UCI first (with [san_to_uci()]); the engine
+    #'   only understands UCI.
     #' @return The object, invisibly, for chaining.
     position = function(fen = NULL, moves = character()) {
       if (!is.null(fen) && (!is.character(fen) || length(fen) != 1L)) {
         sf_abort("`fen` must be a single string or NULL.", class = "stockfishR_bad_argument")
       }
-      moves <- as.character(moves)
+      moves <- as_uci_moves(moves, fen = fen, engine = self)
       cmd   <- if (is.null(fen)) "position startpos" else paste("position fen", trimws(fen))
       if (length(moves)) cmd <- paste(cmd, "moves", paste(moves, collapse = " "))
 

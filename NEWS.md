@@ -35,6 +35,12 @@
   latest (19) side by side. Older engines and forks (tested: Stockfish 11,
   Fairy-Stockfish) work when given by path; see "Other engines" in
   `?stockfish_path` and the README.
+* `moves` arguments accept SAN as well as UCI: `analyse_position(moves =
+  c("e4", "e5", "Nf3"))`, `sf$position(moves = ...)` and so every function
+  built on it. UCI-shaped moves are used as they are; the rest are read as
+  SAN. Examples and the README now lead with SAN.
+* `uninstall_stockfish()` with no version deletes nothing and lists the
+  installed versions; `install_stockfish(NULL)` means the latest release.
 * `analyse_position()` is the main name for searching a position;
   `analyse()` stays as a shorter name for the same function.
 * `$analyse()` and `$analyse_moves()` accept UCI options for one call, like

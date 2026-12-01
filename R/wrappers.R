@@ -50,8 +50,8 @@
 #'
 #' @param fen FEN of the starting position, or `NULL` for the standard
 #'   starting position.
-#' @param moves Moves played from `fen`, in UCI notation (e.g.
-#'   `c("e2e4", "e7e5")`). Convert SAN with [san_to_uci()].
+#' @param moves Moves played from `fen`, in SAN (e.g. `c("e4", "e5")`)
+#'   or UCI (e.g. `c("e2e4", "e7e5")`).
 #' @param depth Search depth, in plies.
 #' @param nodes Number of positions to search.
 #' @param movetime Time to search, in milliseconds. If no search limit is
@@ -81,7 +81,7 @@
 #' @export
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE))) {
-#'   ruy <- c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5")
+#'   ruy <- c("e4", "e5", "Nf3", "Nc6", "Bb5")   # or UCI: c("e2e4", "e7e5", ...)
 #'   analyse_position(moves = ruy, depth = 12)
 #'   analyse(moves = ruy, depth = 12, multipv = 3)   # same function; top three lines
 #'   best_move(moves = ruy, depth = 12, notation = "san")
@@ -244,11 +244,11 @@ search_position <- function(engine, fen, moves, args, fn) {
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE))) {
 #'   legal_moves()                              # the 20 first moves
-#'   legal_moves(moves = "e2e4", notation = "san")
-#'   fools_mate <- c("f2f3", "e7e5", "g2g4", "d8h4")
+#'   legal_moves(moves = "e4", notation = "san")
+#'   fools_mate <- c("f3", "e5", "g4", "Qh4#")
 #'   in_check(moves = fools_mate)               # TRUE
 #'   legal_moves(moves = fools_mate)            # none: it's mate
-#'   fen_after(c("e2e4", "c7c5"))
+#'   fen_after(c("e4", "c5"))
 #' }
 legal_moves <- function(
   fen      = NULL,

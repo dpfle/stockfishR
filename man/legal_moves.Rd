@@ -24,8 +24,8 @@ side_to_move(fen = NULL, moves = character(), engine = sf_default())
 \item{fen}{FEN of the starting position, or \code{NULL} for the standard
 starting position.}
 
-\item{moves}{Moves played from \code{fen}, in UCI notation (e.g.
-\code{c("e2e4", "e7e5")}). Convert SAN with \code{\link[=san_to_uci]{san_to_uci()}}.}
+\item{moves}{Moves played from \code{fen}, in SAN (e.g. \code{c("e4", "e5")})
+or UCI (e.g. \code{c("e2e4", "e7e5")}).}
 
 \item{notation}{\code{"uci"} (the default) or \code{"san"}, for \code{legal_moves()}.}
 
@@ -53,10 +53,10 @@ Each sets the engine's position to \code{fen} + \code{moves}.
 \examples{
 if (!is.na(stockfish_path(required = FALSE))) {
   legal_moves()                              # the 20 first moves
-  legal_moves(moves = "e2e4", notation = "san")
-  fools_mate <- c("f2f3", "e7e5", "g2g4", "d8h4")
+  legal_moves(moves = "e4", notation = "san")
+  fools_mate <- c("f3", "e5", "g4", "Qh4#")
   in_check(moves = fools_mate)               # TRUE
   legal_moves(moves = fools_mate)            # none: it's mate
-  fen_after(c("e2e4", "c7c5"))
+  fen_after(c("e4", "c5"))
 }
 }

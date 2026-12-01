@@ -57,11 +57,12 @@ min_install_version <- "16"
 #' allow those hosts. If only the API is blocked, known asset names are
 #' tried instead.
 #'
-#' @param version `"latest"` (the default), or a release such as `"16"`,
-#'   `"17.1"` (the tag `sf_17.1`) or `"sf_17"`. Each version is installed in
-#'   its own directory, so several can be kept side by side. Official
-#'   builds are on GitHub from Stockfish 16 on; for an older engine, see
-#'   "Other engines" in [stockfish_path()].
+#' @param version `"latest"` (the default; `NULL`, `NA` and `""` mean the
+#'   same), or a release such as `"17.1"` or `16`. Each version is
+#'   installed in its own directory, so several can be kept side by side.
+#'   A version that doesn't exist is an error listing the ones that do.
+#'   Official builds are on GitHub from Stockfish 16 on; for an older
+#'   engine, see "Other engines" in [stockfish_path()].
 #' @param dir Directory to install into. Defaults to
 #'   [stockfish_engines_dir()], the only place [stockfish_path()] searches.
 #' @param asset Name of a specific release asset to install (e.g.
@@ -76,7 +77,7 @@ min_install_version <- "16"
 #' \dontrun{
 #' install_stockfish()              # latest release
 #' install_stockfish("17.1")        # a specific one, kept alongside
-#' install_stockfish("16")
+#' install_stockfish(16)
 #' Stockfish$new(path = stockfish_path(version = "16"))
 #' stockfish_installed()
 #' sf <- Stockfish$new()            # uses the newest installed engine
@@ -90,10 +91,16 @@ install_stockfish <- function(
   quiet   = FALSE
 ) {
   say <- function(...) if (!quiet) message(...)
+  # Nothing usable (NULL, NA, "") means the latest release
+  if (is.null(version) || (length(version) == 1L && (is.na(version) || !nzchar(trimws(version))))) {
+    version <- "latest"
+  }
+  if (is.numeric(version)) version <- as.character(version)   # 19, 19L, 19.0, 17.1
   if (!is.character(version) || length(version) != 1L || is.na(version)) {
     sf_abort("`version` must be \"latest\" or a version such as \"17.1\".", class = "stockfishR_bad_argument")
   }
-  version <- sub("^sf_", "", version)
+  version <- sub("^sf_", "", trimws(version))
+  version <- sub("^([0-9]+)(\\.0+)+$", "\\1", version)   # "19.0" is release 19
   latest  <- identical(version, "latest")
   if (!latest) {
     v <- numeric_version(version, strict = FALSE)
@@ -117,7 +124,18 @@ install_stockfish <- function(
   }
 
   # ---- Which release, and which assets does it have? ---------------------
-  release <- release_assets(version)          # NULL if the API is unreachable
+  release <- release_assets(version)          # NULL if unreachable or no such release
+  if (is.null(release) && !latest) {
+    # Tell "no such release" apart from "no API", if the list is reachable
+    tags <- release_tags()
+    if (length(tags) && !paste0("sf_", version) %in% tags) {
+      sf_abort(
+        "There is no Stockfish ", version, " release. Versions install_stockfish() can install: ",
+        paste(installable_versions(tags), collapse = ", "), ".",
+        class = "stockfishR_no_asset"
+      )
+    }
+  }
   tag     <- release$tag %||% if (latest) sf_latest_tag() else paste0("sf_", version)
   if (is.na(tag)) {
     sf_abort(
@@ -206,6 +224,9 @@ install_stockfish <- function(
   sf_abort(
     "Could not install Stockfish ", ver, ". Tried:\n",
     paste0("  * ", tried, collapse = "\n"),
+    if (!latest && is.null(release)) paste0(
+      "\nCheck that the version exists: https://github.com/", stockfish_repo, "/releases"
+    ),
     class = "stockfishR_download_failed"
   )
 }
@@ -249,9 +270,27 @@ stockfish_installed <- function() {
 }
 
 #' @rdname stockfish_installed
-#' @param version The version to remove, e.g. `"17.1"`.
+#' @param version The version to remove, e.g. `"17.1"`. There is no
+#'   default: with `NULL` nothing is removed, and the error lists the
+#'   installed versions to choose from.
 #' @export
-uninstall_stockfish <- function(version) {
+uninstall_stockfish <- function(version = NULL) {
+  # Deleting needs an explicit choice, so NULL only says what there is
+  if (is.null(version)) {
+    have <- stockfish_installed()$version
+    sf_abort(
+      "Say which version to remove, e.g. uninstall_stockfish(\"", if (length(have)) have[1] else "17.1", "\"). ",
+      if (length(have)) {
+        paste0("Installed: ", paste(have, collapse = ", "), ".")
+      } else {
+        paste0("None are installed under '", stockfish_engines_dir(), "'.")
+      },
+      class = "stockfishR_bad_argument"
+    )
+  }
+  if (!is.character(version) || length(version) != 1L || is.na(version)) {
+    sf_abort("`version` must be a single version such as \"17.1\".", class = "stockfishR_bad_argument")
+  }
   target <- file.path(stockfish_engines_dir(), paste0("stockfish-", sub("^sf_", "", version)))
   if (!dir.exists(target)) {
     sf_abort("Stockfish ", version, " is not installed.", class = "stockfishR_no_engine")
@@ -491,6 +530,23 @@ release_assets <- function(version) {
     tag    = sub("^.*\"([^\"]+)\"$", "\\1", tag),
     assets = basename(sub("^.*\"([^\"]+)\"$", "\\1", urls))
   )
+}
+
+# Tags of all Stockfish releases (e.g. "sf_17.1"), newest first, from the
+# GitHub API; character() if it can't be reached.
+release_tags <- function() {
+  json <- sf_fetch_text(paste0("https://api.github.com/repos/", stockfish_repo, "/releases?per_page=100"))
+  if (is.null(json)) return(character())
+  json <- paste(json, collapse = "\n")
+  tags <- regmatches(json, gregexpr("\"tag_name\"\\s*:\\s*\"[^\"]+\"", json))[[1]]
+  sub("^.*\"([^\"]+)\"$", "\\1", tags)
+}
+
+# The versions in `tags` that install_stockfish() can install, newest first.
+installable_versions <- function(tags) {
+  v <- sub("^sf_", "", grep("^sf_[0-9]+(\\.[0-9]+)*$", tags, value = TRUE))
+  v <- v[numeric_version(v) >= min_install_version]
+  v[order(numeric_version(v), decreasing = TRUE)]
 }
 
 release_url <- function(tag, asset) {

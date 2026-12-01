@@ -62,7 +62,7 @@ Point the package at it by path:
 
 ```r
 options(stockfishR.path = "~/engines/stockfish-11/stockfish")   # or STOCKFISH_PATH
-analyse_position(moves = "e2e4", depth = 20)
+analyse_position(moves = "e4", depth = 20)
 ```
 
 or run it alongside your usual engine with `Stockfish$new(path = ...)` (see
@@ -83,7 +83,8 @@ nothing to set up beyond installing the engine once:
 library(stockfishR)
 install_stockfish()                                     # once per machine
 
-ruy <- c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5")        # moves in UCI
+ruy <- c("e4", "e5", "Nf3", "Nc6", "Bb5")               # moves in SAN
+# ruy <- c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5")      # UCI works too
 print_board(moves = ruy)                                # text diagram
 
 analyse_position(moves = ruy, depth = 18)               # lines, best move, scores
@@ -100,7 +101,7 @@ summary(rv)                                             # accuracy per side
 ## More search functions
 
 ```r
-best_move(moves = ruy, depth = 18, notation = "san")
+best_move(moves = ruy, depth = 18, notation = "san")   # e.g. "a6"
 evaluate(moves = ruy, depth = 18)                       # one-row data frame
 analyse_moves(san = c("a6", "Nf6"), moves = ruy, depth = 14)   # compare candidates
 threats(moves = ruy, depth = 18)                        # what White threatens
@@ -108,8 +109,8 @@ legal_moves(moves = ruy, notation = "san")
 fen_after(ruy)
 
 # Notation
-san_to_uci(c("e4", "e5", "Nf3"))
-uci_to_san(ruy)
+san_to_uci(ruy)                                         # "e2e4" "e7e5" ...
+uci_to_san(c("e2e4", "e7e5", "g1f3"))                   # "e4" "e5" "Nf3"
 read_pgn_moves(pgn)
 ```
 

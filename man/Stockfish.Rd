@@ -41,14 +41,14 @@ if (!is.na(stockfish_path(required = FALSE))) {
   sf
 
   # Search the position after 1. e4 e5 2. Nf3
-  res <- sf$analyse(moves = c("e2e4", "e7e5", "g1f3"), depth = 12)
+  res <- sf$analyse(moves = c("e4", "e5", "Nf3"), depth = 12)
   res$bestmove
   res$final
 
   # Compare a few candidate moves for Black
   sf$analyse_moves(
     san   = c("Nc6", "d6", "f6"),
-    moves = c("e2e4", "e7e5", "g1f3"),
+    moves = c("e4", "e5", "Nf3"),
     depth = 10
   )
 
@@ -347,9 +347,10 @@ position.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{fen}}{FEN string, or \code{NULL} for the standard starting position.}
-      \item{\code{moves}}{Moves to play from that position, in UCI coordinate
-notation, e.g. \code{c("e2e4", "e7e5")}. (To start from SAN, convert
-with \code{\link[=san_to_uci]{san_to_uci()}}.)}
+      \item{\code{moves}}{Moves to play from that position, in SAN, e.g.
+\code{c("e4", "e5", "Nf3")}, or UCI, e.g. \code{c("e2e4", "e7e5", "g1f3")}.
+SAN is converted to UCI first (with \code{\link[=san_to_uci]{san_to_uci()}}); the engine
+only understands UCI.}
     }
     \if{html}{\out{</div>}}
   }

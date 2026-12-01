@@ -453,6 +453,23 @@ as_game <- function(game, fen = NULL, engine) {
 # Whether strings are UCI moves (e2e4, e7e8q).
 is_uci <- function(x) grepl("^[a-h][1-8][a-h][1-8][qrbn]?$", x)
 
+# Moves given as SAN or UCI, as UCI. UCI-shaped strings are kept (no SAN
+# move looks like "e2e4"); each run of other moves is read as SAN, played
+# after the moves before it. The moves passed to san_to_uci() (and so back
+# to `$position()`) are then all UCI, so this never recurses more than once.
+as_uci_moves <- function(moves, fen = NULL, engine) {
+  moves <- as.character(moves)
+  san   <- !is_uci(moves)
+  while (any(san)) {
+    from <- which(san)[1]
+    to   <- if (any(!san[from:length(san)])) from + which(!san[from:length(san)])[1] - 2L else length(san)
+    run  <- from:to
+    moves[run] <- san_to_uci(moves[run], fen = fen, moves = moves[seq_len(from - 1L)], engine = engine)
+    san[run]   <- FALSE
+  }
+  moves
+}
+
 # Full-move numbers of n plies played from a FEN (or the start).
 fen_move_numbers <- function(fen, n) {
   start <- if (is.null(fen)) 0L else fen_ply(fen)

@@ -30,7 +30,7 @@ print_board(
 \item{fen}{FEN of the position, or \code{NULL} for the standard starting
 position.}
 
-\item{moves}{Moves played from \code{fen}, in UCI notation. When given, the
+\item{moves}{Moves played from \code{fen}, in SAN or UCI. When given, the
 engine plays them (checking that they are legal), and the diagram also
 shows the last move in SAN and whether the side to move is in check.}
 
@@ -93,8 +93,8 @@ b <- print_board("8/8/8/4k3/8/8/4P3/4K3 w - - 0 1")
 as.matrix(b)["2", ]                           # White's second rank
 
 if (!is.na(stockfish_path(required = FALSE))) {
-  print_board(moves = c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5"))
-  print_board(moves = c("f2f3", "e7e5", "g2g4", "d8h4"))   # mate
+  print_board(moves = c("e4", "e5", "Nf3", "Nc6", "Bb5"))
+  print_board(moves = c("f3", "e5", "g4", "Qh4#"))   # mate
 }
 }
 \seealso{

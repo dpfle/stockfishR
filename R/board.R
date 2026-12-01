@@ -51,7 +51,7 @@
 #'
 #' @param fen FEN of the position, or `NULL` for the standard starting
 #'   position.
-#' @param moves Moves played from `fen`, in UCI notation. When given, the
+#' @param moves Moves played from `fen`, in SAN or UCI. When given, the
 #'   engine plays them (checking that they are legal), and the diagram also
 #'   shows the last move in SAN and whether the side to move is in check.
 #' @param flip If `TRUE`, draw the board from Black's side (rank 1 at the
@@ -75,8 +75,8 @@
 #' as.matrix(b)["2", ]                           # White's second rank
 #'
 #' if (!is.na(stockfish_path(required = FALSE))) {
-#'   print_board(moves = c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5"))
-#'   print_board(moves = c("f2f3", "e7e5", "g2g4", "d8h4"))   # mate
+#'   print_board(moves = c("e4", "e5", "Nf3", "Nc6", "Bb5"))
+#'   print_board(moves = c("f3", "e5", "g4", "Qh4#"))   # mate
 #' }
 print_board <- function(
   fen    = NULL,
@@ -100,6 +100,7 @@ as_board <- function(fen = NULL, moves = character(), engine = sf_default()) {
 
   # Read the position before converting the last move: uci_to_san() leaves
   # the engine one move earlier.
+  moves <- as_uci_moves(moves, fen = fen, engine = engine)
   engine$position(fen = fen, moves = moves)
   n     <- length(moves)
   final <- engine$fen
