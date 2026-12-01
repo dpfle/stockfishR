@@ -4,7 +4,7 @@
 #' Search results
 #'
 #' @description
-#' `Stockfish$go()`, `$analyse()` and `$analyse_moves()` return an object of
+#' `Stockfish$go()`, `$analyse()` and `$compare_moves()` return an object of
 #' class `sf_search`, a list with:
 #'
 #' * `bestmove` -- the engine's chosen move, in UCI (`"(none)"` at
@@ -27,7 +27,7 @@
 #' `final` adds `move` (the first move of the line, UCI), `san` (the same
 #' move in SAN), and `score_gap` (centipawns relative to the best line: 0
 #' for the best, negative for worse; `NA` when either score is a mate).
-#' After `$analyse_moves()` it also has `requested`.
+#' After `$compare_moves()` it also has `requested`.
 #'
 #' `as.data.frame()` returns `final`.
 #'

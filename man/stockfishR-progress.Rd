@@ -16,7 +16,7 @@ done, since that one ends the search. Alongside it are the elapsed time
 and the live depth, evaluation (White's point of view) and best move.
 A search limited only by \code{mate} has no end point to measure, so it
 shows a spinner instead of a bar.
-\item \code{\link[=analyse_game]{analyse_game()}} and \code{\link[=analyse_move_scores]{analyse_move_scores()}} show one bar for the whole
+\item \code{\link[=analyse_game]{analyse_game()}} and \code{\link[=rank_moves]{rank_moves()}} show one bar for the whole
 game (positions done out of total, with an estimate of the time left)
 instead of one per search.
 }
@@ -41,7 +41,7 @@ turns the bar off for that call. Its default is the \code{stockfishR.progress}
 option, so \code{options(stockfishR.progress = FALSE)} turns bars off for the
 session (for example in an \code{.Rprofile}), and \code{progress = TRUE} still
 shows one for a single call. For \code{\link[=analyse_game]{analyse_game()}} and
-\code{\link[=analyse_move_scores]{analyse_move_scores()}}, \code{progress = FALSE} also hides the bars of the
+\code{\link[=rank_moves]{rank_moves()}}, \code{progress = FALSE} also hides the bars of the
 searches inside them. Bars never show in non-interactive sessions
 (\code{Rscript}, knitr, tests).
 

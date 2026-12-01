@@ -1,5 +1,5 @@
 # Heatmap of every legal move's score over a game, with the played move
-# marked. Draws the output of analyse_move_scores().
+# marked. Draws the output of rank_moves().
 #
 # Ported from the dev/heatmap prototype. The drawing is unchanged; what
 # changed is the input (a tidy data frame rather than a list per ply), and
@@ -22,7 +22,7 @@
 #' own legend. With `fill = "loss"`, a non-mating move in a position where
 #' mate was available counts as the maximum loss.
 #'
-#' @param x An `sf_move_scores` data frame from [analyse_move_scores()].
+#' @param x An `sf_move_scores` data frame from [rank_moves()].
 #' @param fill What the tile colour shows:
 #'   * `"loss"` (the default): centipawns lost against the position's best
 #'     move, linear from 0 to `clamp`, with larger losses as one solid band.
@@ -62,7 +62,7 @@
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE)) && requireNamespace("ggplot2", quietly = TRUE)) {
 #'   pgn <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
-#'   ms  <- analyse_move_scores(pgn, depth = 6)
+#'   ms  <- rank_moves(pgn, depth = 6)
 #'   plot_move_heatmap(ms)
 #'   plot_move_heatmap(ms, fill = "win", side = "w")
 #' }
@@ -87,7 +87,7 @@ plot_move_heatmap <- function(
   need_ggplot2()
   if (!inherits(x, "sf_move_scores")) {
     sf_abort(
-      "`x` must be the output of analyse_move_scores().",
+      "`x` must be the output of rank_moves().",
       class = "stockfishR_bad_argument"
     )
   }
@@ -365,7 +365,7 @@ plot_move_heatmap <- function(
 #' with neither, the current time keeps the name unique.
 #'
 #' @param x An object with a `headers` attribute (from
-#'   [analyse_move_scores()] or [analyse_game()]), or a named character
+#'   [rank_moves()] or [analyse_game()]), or a named character
 #'   vector of PGN tags.
 #' @param dir Directory for the file.
 #' @param prefix,sep,ext File name prefix, separator between the date and

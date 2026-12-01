@@ -127,7 +127,8 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #'
 #' @param game The game: a PGN file path or PGN text (read with
 #'   [read_pgn_moves()]), the list that function returns, or a character
-#'   vector of UCI moves.
+#'   vector of moves, one per element, in SAN (e.g. `c("e4", "e5", "Nf3")`)
+#'   or UCI (e.g. `c("e2e4", "e7e5")`), mixed if you like.
 #' @inheritParams analyse_position
 #' @param depth,nodes,movetime Search limits per position. With none given
 #'   here or in [sf_options()], `r fallback_doc("review")`, the same for
@@ -422,6 +423,13 @@ print.sf_review <- function(x, ...) {
 
 # Normalise the `game` argument of analyse_game() and friends to the list
 # read_pgn_moves() returns: san, uci, fen, headers.
+#
+# A character vector is moves when every element is one move token, in SAN
+# or UCI (mixed is fine), e.g. c("e4", "e7e5", "Nf3"). Anything else (a
+# file path, PGN text as one string or as lines) is read as PGN. A move
+# token can't be mistaken for PGN: PGN text has spaces, tags or move
+# numbers, and a lone token like "e4" is read as a move even if a file of
+# that name happens to exist.
 as_game <- function(game, fen = NULL, engine) {
   if (is.list(game)) {
     if (!all(c("san", "uci") %in% names(game))) {
@@ -430,25 +438,33 @@ as_game <- function(game, fen = NULL, engine) {
         class = "stockfishR_bad_argument"
       )
     }
-  } else if (is.character(game) && length(game) && all(is_uci(game))) {
-    # A bare vector of UCI moves
+  } else if (is.character(game) && length(game) && all(is_move_token(game))) {
+    # A bare vector of moves, SAN or UCI
+    uci  <- as_uci_moves(game, fen = fen, engine = engine)
     game <- list(
-      san     = uci_to_san(game, fen = fen, engine = engine),
-      uci     = game,
+      san     = uci_to_san(uci, fen = fen, engine = engine),
+      uci     = uci,
       fen     = fen,
       headers = character()
     )
-  } else if (is.character(game)) {
+  } else if (is.character(game) && length(game)) {
     game <- read_pgn_moves(game, engine = engine)
   } else {
     sf_abort(
-      "`game` must be a PGN path or text, a read_pgn_moves() list, or UCI moves.",
+      "`game` must be a PGN path or text, a read_pgn_moves() list, or a vector of moves.",
       class = "stockfishR_bad_argument"
     )
   }
   if (!is.null(fen)) game$fen <- fen
   if (is.null(game$headers)) game$headers <- character()
   game
+}
+
+# Whether strings are single moves in UCI or SAN ("e2e4", "Nf3", "exd5",
+# "O-O", "e8=Q+", "Qh4#", "Nf3!?"), as opposed to PGN text or a path.
+is_move_token <- function(x) {
+  san <- "^([NBRQK]?[a-h]?[1-8]?x?[a-h][1-8](=?[NBRQ])?|[O0]-[O0](-[O0])?)[+#]?[!?]*$"
+  !is.na(x) & (is_uci(x) | grepl(san, x))
 }
 
 # Whether strings are UCI moves (e2e4, e7e8q).

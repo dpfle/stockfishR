@@ -25,8 +25,9 @@
 #'
 #' * `analyse_position()` calls `engine$analyse()`: set a position and
 #'   search it. `analyse()` is a shorter name for the same function.
-#' * `analyse_moves()` calls `engine$analyse_moves()`: score a set of
-#'   candidate moves in one position.
+#' * `compare_moves()` calls `engine$compare_moves()`: score a set of
+#'   candidate moves in one position against each other (and the engine's
+#'   best move).
 #' * `best_move()` returns just the engine's chosen move.
 #' * `evaluate()` returns the score of the position as a one-row data frame.
 #'
@@ -73,7 +74,7 @@
 #' @param engine A [Stockfish] object. Defaults to the shared engine from
 #'   [sf_default()].
 #' @return
-#' * `analyse()`, `analyse_moves()`: an [sf_search] object.
+#' * `analyse()`, `compare_moves()`: an [sf_search] object.
 #' * `best_move()`: a single string, the best move in UCI or SAN, or `NA`
 #'   when there is none (checkmate or stalemate).
 #' * `evaluate()`: a one-row data frame with the side to move (`stm`), the
@@ -90,7 +91,7 @@
 #'   analyse(moves = ruy, depth = 12, multipv = 3)   # same function; top three lines
 #'   best_move(moves = ruy, depth = 12, notation = "san")
 #'   evaluate(moves = ruy, depth = 12)
-#'   analyse_moves(san = c("a6", "Nf6", "f5"), moves = ruy, depth = 10)
+#'   compare_moves(c("a6", "Nf6", "f5"), moves = ruy, depth = 10)
 #' }
 analyse_position <- function(
   fen      = NULL,
@@ -114,16 +115,18 @@ analyse_position <- function(
 analyse <- analyse_position
 
 #' @rdname analyse_position
-#' @param san,uci Candidate moves for `analyse_moves()`, as SAN or as UCI
-#'   (give one, not both). Each is an alternative from the same position.
-#' @param include_best Whether `analyse_moves()` adds the engine's own best
+#' @param candidates Candidate moves for `compare_moves()`: each an
+#'   alternative from the same position (not a sequence), in SAN (e.g.
+#'   `c("a6", "Nf6")`) or UCI (e.g. `c("a7a6", "g8f6")`), mixed if you
+#'   like. The position itself is `fen` plus `moves`, as for the other
+#'   functions here.
+#' @param include_best Whether `compare_moves()` adds the engine's own best
 #'   move to the candidates, so `score_gap` is measured against it.
-#'   (`analyse_moves()` sets `MultiPV` itself, to the number of candidates,
+#'   (`compare_moves()` sets `MultiPV` itself, to the number of candidates,
 #'   so it has no `multipv` argument.)
 #' @export
-analyse_moves <- function(
-  san          = NULL,
-  uci          = NULL,
+compare_moves <- function(
+  candidates,
   fen          = NULL,
   moves        = character(),
   include_best = TRUE,
@@ -136,20 +139,20 @@ analyse_moves <- function(
   progress     = getOption("stockfishR.progress", TRUE),
   engine       = sf_default()
 ) {
+  if (missing(candidates)) candidates <- character()   # the method says what's wrong
   args <- engine_args(engine, ...)
   local_engine_options(engine, args$options)
   do.call(
-    engine$analyse_moves,
+    engine$compare_moves,
     c(
       list(
-        san          = san,
-        uci          = uci,
+        candidates   = candidates,
         fen          = fen,
         moves        = moves,
         include_best = include_best,
         progress     = progress
       ),
-      use_fallback_limit(args$limits, "search", "analyse_moves")
+      use_fallback_limit(args$limits, "search", "compare_moves")
     )
   )
 }

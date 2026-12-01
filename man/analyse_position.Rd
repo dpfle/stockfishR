@@ -3,7 +3,7 @@
 \name{analyse_position}
 \alias{analyse_position}
 \alias{analyse}
-\alias{analyse_moves}
+\alias{compare_moves}
 \alias{best_move}
 \alias{evaluate}
 \title{Search a position}
@@ -36,9 +36,8 @@ analyse(
   engine = sf_default()
 )
 
-analyse_moves(
-  san = NULL,
-  uci = NULL,
+compare_moves(
+  candidates,
   fen = NULL,
   moves = character(),
   include_best = TRUE,
@@ -117,19 +116,22 @@ the \code{stockfishR.progress} option, \code{TRUE} if unset; see
 \item{engine}{A \link{Stockfish} object. Defaults to the shared engine from
 \code{\link[=sf_default]{sf_default()}}.}
 
-\item{san, uci}{Candidate moves for \code{analyse_moves()}, as SAN or as UCI
-(give one, not both). Each is an alternative from the same position.}
+\item{candidates}{Candidate moves for \code{compare_moves()}: each an
+alternative from the same position (not a sequence), in SAN (e.g.
+\code{c("a6", "Nf6")}) or UCI (e.g. \code{c("a7a6", "g8f6")}), mixed if you
+like. The position itself is \code{fen} plus \code{moves}, as for the other
+functions here.}
 
-\item{include_best}{Whether \code{analyse_moves()} adds the engine's own best
+\item{include_best}{Whether \code{compare_moves()} adds the engine's own best
 move to the candidates, so \code{score_gap} is measured against it.
-(\code{analyse_moves()} sets \code{MultiPV} itself, to the number of candidates,
+(\code{compare_moves()} sets \code{MultiPV} itself, to the number of candidates,
 so it has no \code{multipv} argument.)}
 
 \item{notation}{\code{"uci"} (the default) or \code{"san"}.}
 }
 \value{
 \itemize{
-\item \code{analyse()}, \code{analyse_moves()}: an \link{sf_search} object.
+\item \code{analyse()}, \code{compare_moves()}: an \link{sf_search} object.
 \item \code{best_move()}: a single string, the best move in UCI or SAN, or \code{NA}
 when there is none (checkmate or stalemate).
 \item \code{evaluate()}: a one-row data frame with the side to move (\code{stm}), the
@@ -144,8 +146,9 @@ shared engine from \code{\link[=sf_default]{sf_default()}} unless another is pas
 \itemize{
 \item \code{analyse_position()} calls \code{engine$analyse()}: set a position and
 search it. \code{analyse()} is a shorter name for the same function.
-\item \code{analyse_moves()} calls \code{engine$analyse_moves()}: score a set of
-candidate moves in one position.
+\item \code{compare_moves()} calls \code{engine$compare_moves()}: score a set of
+candidate moves in one position against each other (and the engine's
+best move).
 \item \code{best_move()} returns just the engine's chosen move.
 \item \code{evaluate()} returns the score of the position as a one-row data frame.
 }
@@ -175,7 +178,7 @@ if (!is.na(stockfish_path(required = FALSE))) {
   analyse(moves = ruy, depth = 12, multipv = 3)   # same function; top three lines
   best_move(moves = ruy, depth = 12, notation = "san")
   evaluate(moves = ruy, depth = 12)
-  analyse_moves(san = c("a6", "Nf6", "f5"), moves = ruy, depth = 10)
+  compare_moves(c("a6", "Nf6", "f5"), moves = ruy, depth = 10)
 }
 }
 \seealso{

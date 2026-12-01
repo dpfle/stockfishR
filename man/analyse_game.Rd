@@ -20,7 +20,8 @@ analyse_game(
 \arguments{
 \item{game}{The game: a PGN file path or PGN text (read with
 \code{\link[=read_pgn_moves]{read_pgn_moves()}}), the list that function returns, or a character
-vector of UCI moves.}
+vector of moves, one per element, in SAN (e.g. \code{c("e4", "e5", "Nf3")})
+or UCI (e.g. \code{c("e2e4", "e7e5")}), mixed if you like.}
 
 \item{depth, nodes, movetime}{Search limits per position. With none given
 here or in \code{\link[=sf_options]{sf_options()}}, \code{depth = 18}, the same for

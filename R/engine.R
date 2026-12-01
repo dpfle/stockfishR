@@ -63,10 +63,10 @@
 #'   res$final
 #'
 #'   # Compare a few candidate moves for Black
-#'   sf$analyse_moves(
-#'     san   = c("Nc6", "d6", "f6"),
-#'     moves = c("e4", "e5", "Nf3"),
-#'     depth = 10
+#'   sf$compare_moves(
+#'     candidates = c("Nc6", "d6", "f6"),
+#'     moves      = c("e4", "e5", "Nf3"),
+#'     depth      = 10
 #'   )
 #'
 #'   sf$quit()
@@ -260,7 +260,7 @@ Stockfish <- R6::R6Class(
       self$send(cmd)
       self$sync()
       # Remember what we set, so get_option() can report it and restart()
-      # and analyse_moves() can restore it. Buttons have no value to keep.
+      # and compare_moves() can restore it. Buttons have no value to keep.
       if (!is.null(value)) private$values[[name]] <- value
       invisible(self)
     },
@@ -519,8 +519,7 @@ Stockfish <- R6::R6Class(
     },
 
     #' @description
-    #' Score a set of candidate moves in one position. Give the candidates as
-    #' either `san` or `uci`, not both.
+    #' Score a set of candidate moves in one position.
     #'
     #' All candidates are ranked in a single search restricted to them
     #' (`go ... searchmoves`), with `MultiPV` raised to the number of
@@ -529,12 +528,13 @@ Stockfish <- R6::R6Class(
     #' added to the candidates, so that `score_gap` is measured against the
     #' best move in the position rather than the best of the candidates.
     #'
-    #' @param san Character vector of candidate moves in SAN, e.g.
-    #'   `c("a4", "Nf3", "O-O")`. Each is a separate alternative from the
-    #'   position, not a sequence.
-    #' @param uci Character vector of candidate moves in UCI, e.g.
-    #'   `c("a2a4", "g1f3")`.
-    #' @param fen,moves The position, as for `$position()`.
+    #' @param candidates Character vector of candidate moves, each a
+    #'   separate alternative from the position (not a sequence), in SAN,
+    #'   e.g. `c("a4", "Nf3", "O-O")`, or UCI, e.g. `c("a2a4", "g1f3")`.
+    #'   The two can be mixed: UCI-shaped strings are read as UCI, the rest
+    #'   as SAN.
+    #' @param fen,moves The position, as for `$position()`: `moves` are the
+    #'   moves played to reach it, not the candidates.
     #' @param include_best Whether to add the engine's best move to the
     #'   candidates. Costs one extra search, with the same limits.
     #' @param ... Search limits, passed to `$go()`, and UCI options for this
@@ -544,24 +544,17 @@ Stockfish <- R6::R6Class(
     #' @return An `sf_search` object, as from `$go()`, with one row of
     #'   `final` per candidate, best first. `final$requested` is `FALSE` for
     #'   the engine's best move when it wasn't one of the candidates given.
-    analyse_moves = function(
-      san          = NULL,
-      uci          = NULL,
+    compare_moves = function(
+      candidates,
       fen          = NULL,
       moves        = character(),
       include_best = TRUE,
       ...,
       progress     = getOption("stockfishR.progress", TRUE)
     ) {
-      if (!is.null(san) && !is.null(uci)) {
+      if (missing(candidates) || !length(candidates)) {
         sf_abort(
-          "Give the candidate moves as either `san` or `uci`, not both.",
-          class = "stockfishR_bad_argument"
-        )
-      }
-      if (!length(san) && !length(uci)) {
-        sf_abort(
-          "Give at least one candidate move, as `san` or `uci`.",
+          "Give at least one candidate move in `candidates`, e.g. `c(\"Nf3\", \"d4\")`.",
           class = "stockfishR_bad_argument"
         )
       }
@@ -569,15 +562,14 @@ Stockfish <- R6::R6Class(
       args <- split_engine_args(self, list(...))
       if ("MultiPV" %in% names(args$options)) {
         sf_abort(
-          "`$analyse_moves()` sets `MultiPV` itself, to the number of candidates.",
+          "`$compare_moves()` sets `MultiPV` itself, to the number of candidates.",
           class = "stockfishR_bad_argument"
         )
       }
       local_engine_options(self, args$options)   # restored on return
 
       self$position(fen = fen, moves = moves)
-      if (length(san)) uci <- san_to_uci_here(san, engine = self)
-      uci       <- unique(uci)
+      uci       <- unique(candidates_to_uci(candidates, engine = self))
       requested <- uci
 
       if (include_best) {

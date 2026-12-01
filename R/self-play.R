@@ -141,8 +141,9 @@ print.sf_player <- function(x, ...) {
 #'
 #' @param white,black [sf_player()] objects.
 #' @param fen Starting FEN, or `NULL` for the standard start.
-#' @param opening UCI moves to play first (e.g. a fixed opening), before any
-#'   random or engine moves.
+#' @param opening Moves to play first (e.g. a fixed opening), before any
+#'   random or engine moves, in SAN (e.g. `c("e4", "c5")`) or UCI (e.g.
+#'   `c("e2e4", "c7c5")`).
 #' @param random_plies Number of uniformly random legal moves to play after
 #'   `opening`, for variety between games. Uses R's RNG, so `set.seed()`
 #'   makes them reproducible. (Engine moves are only reproducible at full
@@ -180,6 +181,8 @@ self_play <- function(
       class = "stockfishR_bad_argument"
     )
   }
+  # The opening may be SAN, UCI or both; the game loop works in UCI
+  opening <- as_uci_moves(opening, fen = fen, engine = white$engine)
   started <- Sys.time()
   players <- list(w = white, b = black)
   for (p in unique(list(white$engine, black$engine))) p$new_game()

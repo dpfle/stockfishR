@@ -8,7 +8,7 @@ plot_filename(x, dir = ".", prefix = "heatmap", sep = "", ext = "png")
 }
 \arguments{
 \item{x}{An object with a \code{headers} attribute (from
-\code{\link[=analyse_move_scores]{analyse_move_scores()}} or \code{\link[=analyse_game]{analyse_game()}}), or a named character
+\code{\link[=rank_moves]{rank_moves()}} or \code{\link[=analyse_game]{analyse_game()}}), or a named character
 vector of PGN tags.}
 
 \item{dir}{Directory for the file.}

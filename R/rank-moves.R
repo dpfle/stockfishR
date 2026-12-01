@@ -1,11 +1,11 @@
-# Scores for every legal move at every position of a game.
+# Scores and ranks for every legal move at every position of a game.
 #
 # analyse_game() compares each move with the engine's best move only. This
 # scores *all* the moves available at each ply, so the move played can be
 # placed within the full distribution of what the player could have done.
 # plot_move_heatmap() (in move-heatmap.R) draws the result.
 
-#' Score every legal move at each position of a game
+#' Rank every legal move at each position of a game
 #'
 #' @description
 #' For each ply, sets the position before the move and searches with
@@ -62,11 +62,11 @@
 #' @export
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE))) {
-#'   ms <- analyse_move_scores(c("e4", "e5", "Nf3"), depth = 6)
+#'   ms <- rank_moves(c("e4", "e5", "Nf3"), depth = 6)
 #'   head(ms)
 #'   ms[ms$played, c("ply", "san", "rank", "n_legal", "score")]
 #' }
-analyse_move_scores <- function(
+rank_moves <- function(
   game,
   depth    = NULL,
   nodes    = NULL,

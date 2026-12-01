@@ -29,7 +29,7 @@
 #'   and the live depth, evaluation (White's point of view) and best move.
 #'   A search limited only by `mate` has no end point to measure, so it
 #'   shows a spinner instead of a bar.
-#' * [analyse_game()] and [analyse_move_scores()] show one bar for the whole
+#' * [analyse_game()] and [rank_moves()] show one bar for the whole
 #'   game (positions done out of total, with an estimate of the time left)
 #'   instead of one per search.
 #'
@@ -52,7 +52,7 @@
 #' option, so `options(stockfishR.progress = FALSE)` turns bars off for the
 #' session (for example in an `.Rprofile`), and `progress = TRUE` still
 #' shows one for a single call. For [analyse_game()] and
-#' [analyse_move_scores()], `progress = FALSE` also hides the bars of the
+#' [rank_moves()], `progress = FALSE` also hides the bars of the
 #' searches inside them. Bars never show in non-interactive sessions
 #' (`Rscript`, knitr, tests).
 #'

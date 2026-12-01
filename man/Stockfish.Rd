@@ -46,10 +46,10 @@ if (!is.na(stockfish_path(required = FALSE))) {
   res$final
 
   # Compare a few candidate moves for Black
-  sf$analyse_moves(
-    san   = c("Nc6", "d6", "f6"),
-    moves = c("e4", "e5", "Nf3"),
-    depth = 10
+  sf$compare_moves(
+    candidates = c("Nc6", "d6", "f6"),
+    moves      = c("e4", "e5", "Nf3"),
+    depth      = 10
   )
 
   sf$quit()
@@ -95,7 +95,7 @@ allowed values of a \code{combo}, separated by \code{|}). Read-only; use
     \item \href{#method-Stockfish-in_check}{\code{Stockfish$in_check()}}
     \item \href{#method-Stockfish-go}{\code{Stockfish$go()}}
     \item \href{#method-Stockfish-analyse}{\code{Stockfish$analyse()}}
-    \item \href{#method-Stockfish-analyse_moves}{\code{Stockfish$analyse_moves()}}
+    \item \href{#method-Stockfish-compare_moves}{\code{Stockfish$compare_moves()}}
     \item \href{#method-Stockfish-board}{\code{Stockfish$board()}}
     \item \href{#method-Stockfish-print}{\code{Stockfish$print()}}
   }
@@ -486,11 +486,10 @@ Option names are matched ignoring case, spaces and underscores, so
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Stockfish-analyse_moves"></a>}}
-\if{latex}{\out{\hypertarget{method-Stockfish-analyse_moves}{}}}
-\subsection{\code{Stockfish$analyse_moves()}}{
-  Score a set of candidate moves in one position. Give the candidates as
-either \code{san} or \code{uci}, not both.
+\if{html}{\out{<a id="method-Stockfish-compare_moves"></a>}}
+\if{latex}{\out{\hypertarget{method-Stockfish-compare_moves}{}}}
+\subsection{\code{Stockfish$compare_moves()}}{
+  Score a set of candidate moves in one position.
 
 All candidates are ranked in a single search restricted to them
 (\verb{go ... searchmoves}), with \code{MultiPV} raised to the number of
@@ -500,9 +499,8 @@ added to the candidates, so that \code{score_gap} is measured against the
 best move in the position rather than the best of the candidates.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$analyse_moves(
-  san = NULL,
-  uci = NULL,
+    \preformatted{Stockfish$compare_moves(
+  candidates,
   fen = NULL,
   moves = character(),
   include_best = TRUE,
@@ -514,12 +512,13 @@ best move in the position rather than the best of the candidates.
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{san}}{Character vector of candidate moves in SAN, e.g.
-\code{c("a4", "Nf3", "O-O")}. Each is a separate alternative from the
-position, not a sequence.}
-      \item{\code{uci}}{Character vector of candidate moves in UCI, e.g.
-\code{c("a2a4", "g1f3")}.}
-      \item{\code{fen, moves}}{The position, as for \verb{$position()}.}
+      \item{\code{candidates}}{Character vector of candidate moves, each a
+separate alternative from the position (not a sequence), in SAN,
+e.g. \code{c("a4", "Nf3", "O-O")}, or UCI, e.g. \code{c("a2a4", "g1f3")}.
+The two can be mixed: UCI-shaped strings are read as UCI, the rest
+as SAN.}
+      \item{\code{fen, moves}}{The position, as for \verb{$position()}: \code{moves} are the
+moves played to reach it, not the candidates.}
       \item{\code{include_best}}{Whether to add the engine's best move to the
 candidates. Costs one extra search, with the same limits.}
       \item{\code{...}}{Search limits, passed to \verb{$go()}, and UCI options for this

@@ -103,7 +103,7 @@ summary(rv)                                             # accuracy per side
 ```r
 best_move(moves = ruy, depth = 18, notation = "san")   # e.g. "a6"
 evaluate(moves = ruy, depth = 18)                       # one-row data frame
-analyse_moves(san = c("a6", "Nf6"), moves = ruy, depth = 14)   # compare candidates
+compare_moves(c("a6", "Nf6"), moves = ruy, depth = 14)  # compare candidates
 threats(moves = ruy, depth = 18)                        # what White threatens
 legal_moves(moves = ruy, notation = "san")
 fen_after(ruy)
@@ -163,7 +163,7 @@ rv                                    # scoresheet with evaluations
 summary(rv)                           # accuracy, ACPL, move-class counts per side
 plot_review(rv)                       # Win% graph with mistakes marked (ggplot2)
 
-ms <- analyse_move_scores(pgn, depth = 10)   # every legal move at every ply
+ms <- rank_moves(pgn, depth = 10)             # every legal move at every ply, ranked
 plot_move_heatmap(ms)                         # where each move sat among the options
 ggplot2::ggsave(plot_filename(ms), plot_move_heatmap(ms), width = 11, height = 6, bg = "white")
 ```

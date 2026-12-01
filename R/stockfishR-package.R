@@ -14,12 +14,12 @@
 #' * [sf_default()] / [sf_set_default()] -- a shared engine that functions
 #'   use when you don't pass one explicitly.
 #' * [san_to_uci()], [uci_to_san()], [read_pgn_moves()] -- move notation.
-#' * [analyse()], [best_move()], [evaluate()], [analyse_moves()],
+#' * [analyse()], [best_move()], [evaluate()], [compare_moves()],
 #'   [legal_moves()], [fen_after()] -- function versions of the methods,
 #'   using the shared engine.
 #' * [analyse_game()], [plot_review()], [game_accuracy()], [win_pct()] --
 #'   game review.
-#' * [analyse_move_scores()], [plot_move_heatmap()] -- every legal move
+#' * [rank_moves()], [plot_move_heatmap()] -- every legal move
 #'   scored at every ply.
 #' * [sf_player()], [self_play()], [play_engine()], [as_pgn()],
 #'   [write_pgn()] -- playing games and saving them.

@@ -24,7 +24,7 @@ plot_move_heatmap(
 )
 }
 \arguments{
-\item{x}{An \code{sf_move_scores} data frame from \code{\link[=analyse_move_scores]{analyse_move_scores()}}.}
+\item{x}{An \code{sf_move_scores} data frame from \code{\link[=rank_moves]{rank_moves()}}.}
 
 \item{fill}{What the tile colour shows:
 \itemize{
@@ -92,7 +92,7 @@ mate was available counts as the maximum loss.
 \examples{
 if (!is.na(stockfish_path(required = FALSE)) && requireNamespace("ggplot2", quietly = TRUE)) {
   pgn <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
-  ms  <- analyse_move_scores(pgn, depth = 6)
+  ms  <- rank_moves(pgn, depth = 6)
   plot_move_heatmap(ms)
   plot_move_heatmap(ms, fill = "win", side = "w")
 }

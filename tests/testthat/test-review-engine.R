@@ -64,6 +64,32 @@ test_that("analyse_game() takes UCI moves, a game list, and a FEN start", {
   expect_equal(rv3$wp_after, 0)
 })
 
+test_that("analyse_game() takes SAN moves, mixed SAN/UCI, and PGN text", {
+  sf <- local_engine()
+
+  rv <- analyse_game(c("e4", "e5", "Ke2"), depth = 4, engine = sf)
+  expect_identical(rv$uci, c("e2e4", "e7e5", "e1e2"))
+  expect_identical(rv$san, c("e4", "e5", "Ke2"))
+
+  rv2 <- analyse_game(c("e4", "e7e5", "Qh5"), depth = 4, engine = sf)
+  expect_identical(rv2$san, c("e4", "e5", "Qh5"))
+
+  # One string of movetext is PGN, not a move
+  rv3 <- analyse_game("1. e4 e5 2. Ke2", depth = 4, engine = sf)
+  expect_identical(rv3$uci, c("e2e4", "e7e5", "e1e2"))
+
+  # A single move is a move, even with a check mark
+  rv4 <- analyse_game("e4", depth = 4, engine = sf)
+  expect_identical(rv4$san, "e4")
+})
+
+test_that("is_move_token() tells moves from PGN text and paths", {
+  moves <- c("e4", "e2e4", "Nf3", "exd5", "O-O", "O-O-O", "0-0", "e8=Q+", "Qh4#", "Nbd7", "R1a3", "Nf3!?", "e7e8q")
+  expect_true(all(is_move_token(moves)))
+  not <- c("1. e4 e5", "game.pgn", "[Event \"x\"]", "~/games/opera.pgn", "1-0", "", NA)
+  expect_false(any(is_move_token(not)))
+})
+
 test_that("analyse_game() reports an illegal move", {
   sf <- local_engine()
   expect_error(

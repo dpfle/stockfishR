@@ -1,7 +1,18 @@
 # stockfishR (development version)
 
+* Renamed, with no aliases for the old names: `analyse_moves()` is now
+  `compare_moves()` (and `$analyse_moves()` is `$compare_moves()`), and
+  `analyse_move_scores()` is now `rank_moves()`. `compare_moves()` takes the
+  candidate moves as one `candidates` argument, in SAN or UCI (mixed is
+  fine), instead of separate `san` and `uci` arguments; `fen` and `moves`
+  still give the position, as in `analyse_position()`.
+* Long searches show a progress bar in interactive sessions, filled in the
+  units of the limit (depth, nodes or time) with the live evaluation and
+  best move; `analyse_game()` and `rank_moves()` show one bar per game. Turn
+  bars off with `progress = FALSE` or `options(stockfishR.progress = FALSE)`
+  (see `?stockfishR-progress`).
 * The search functions (`analyse()`, `best_move()`, `evaluate()`,
-  `analyse_moves()`, `analyse_game()`, `analyse_move_scores()`,
+  `compare_moves()`, `analyse_game()`, `rank_moves()`,
   `play_engine()`) now take engine options for a single call. The common
   ones are named arguments: `depth`, `nodes`, `movetime`, `multipv`,
   `threads` and `hash`, default `NULL` (not given). Any other search limit
@@ -13,7 +24,7 @@
   defaults, like base R's `options()`: `old <- sf_options(hash = 512,
   multipv = 5)`, then `sf_options(old)` to undo. A per-call argument still
   wins over a session default.
-* `analyse()`, `analyse_moves()`, `best_move()` and `evaluate()` no longer
+* `analyse()`, `compare_moves()`, `best_move()` and `evaluate()` no longer
   need a search limit: with none given in the call or in `sf_options()` they
   search for `movetime = 1000` (one second). The first time a fallback limit
   is used in a session (this one, `depth = 18` in `analyse_game()` or
@@ -43,7 +54,7 @@
   installed versions; `install_stockfish(NULL)` means the latest release.
 * `analyse_position()` is the main name for searching a position;
   `analyse()` stays as a shorter name for the same function.
-* `$analyse()` and `$analyse_moves()` accept UCI options for one call, like
+* `$analyse()` and `$compare_moves()` accept UCI options for one call, like
   the function versions: `sf$analyse(depth = 12, multipv = 3)`. The engine's
   previous values are restored when the call returns.
 * New `threats()` shows what the opponent threatens: it lets the side to

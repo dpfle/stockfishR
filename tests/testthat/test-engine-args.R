@@ -143,21 +143,21 @@ test_that("analyse_game() falls back to depth 18 only without any bound", {
   expect_identical(args$limits, list(timeout = 60, depth = 3))
 })
 
-test_that("analyse_game() and analyse_move_scores() take engine options", {
+test_that("analyse_game() and rank_moves() take engine options", {
   sf <- local_engine()
   rv <- analyse_game(ruy[1:2], depth = 4, multipv = 2, progress = FALSE, engine = sf)
   expect_identical(attr(rv, "options"), list(MultiPV = 2))
   expect_identical(attr(rv, "limits"), list(depth = 4))
   expect_identical(sf$get_option("MultiPV"), 1)
 
-  ms <- analyse_move_scores(ruy[1:2], depth = 2, hash = 32, progress = FALSE, engine = sf)
+  ms <- rank_moves(ruy[1:2], depth = 2, hash = 32, progress = FALSE, engine = sf)
   expect_identical(attr(ms, "options"), list(MultiPV = 256, Hash = 32))
   expect_identical(sf$get_option("Hash"), 16)
   expect_identical(sf$get_option("MultiPV"), 1)
 })
 
 test_that("wrappers list the common engine arguments as NULL formals", {
-  wrappers <- list(analyse, analyse_moves, best_move, evaluate, analyse_game, analyse_move_scores, play_engine)
+  wrappers <- list(analyse, compare_moves, best_move, evaluate, analyse_game, rank_moves, play_engine)
   for (f in wrappers) {
     fm <- formals(f)
     expect_true(all(c("depth", "nodes", "movetime", "threads", "hash", "...") %in% names(fm)))
@@ -165,7 +165,7 @@ test_that("wrappers list the common engine arguments as NULL formals", {
     defaults <- lapply(fm[setdiff(common, "multipv")], eval)
     expect_true(all(vapply(defaults, is.null, TRUE)))
   }
-  expect_identical(formals(analyse_move_scores)$multipv, 256)
+  expect_identical(formals(rank_moves)$multipv, 256)
 })
 
 test_that("engine_args() merges formals and dots, and catches clashes", {

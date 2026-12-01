@@ -28,14 +28,19 @@ test_that("with no search limit the wrappers fall back to a short search", {
   expect_identical(ev$depth, 4L)
 })
 
-test_that("analyse_moves() passes candidates through", {
+test_that("compare_moves() passes candidates through", {
   sf  <- local_engine()
-  res <- analyse_moves(san = c("a6", "Nf6"), moves = ruy, depth = 6, engine = sf)
+  res <- compare_moves(c("a6", "Nf6"), moves = ruy, depth = 6, engine = sf)
   expect_setequal(intersect(res$final$san, c("a6", "Nf6")), c("a6", "Nf6"))
   expect_true(all(c("a7a6", "g8f6") %in% res$final$move[res$final$requested]))
 
-  res2 <- analyse_moves(uci = "a7a6", moves = ruy, include_best = FALSE, depth = 6, engine = sf)
+  res2 <- compare_moves("a7a6", moves = ruy, include_best = FALSE, depth = 6, engine = sf)
   expect_identical(res2$final$move, "a7a6")
+
+  # SAN and UCI mixed; `moves` is the position, not the candidates
+  res3 <- compare_moves(c("a6", "g8f6"), moves = ruy, include_best = FALSE, depth = 6, engine = sf)
+  expect_setequal(res3$final$move, c("a7a6", "g8f6"))
+  expect_error(compare_moves(moves = ruy, engine = sf), class = "stockfishR_bad_argument")
 })
 
 test_that("best_move() returns UCI or SAN, and NA when the game is over", {

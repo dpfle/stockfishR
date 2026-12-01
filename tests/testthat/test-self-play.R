@@ -152,3 +152,12 @@ test_that("games from different players write to a PGN file", {
   write_pgn(list(g, g), f)
   expect_identical(sum(grepl("^\\[Event", readLines(f))), 2L)
 })
+
+test_that("the opening can be SAN, UCI or both", {
+  path <- skip_if_no_engine()
+  p    <- sf_player(limits = list(depth = 1), name = "SF", path = path)
+  withr::defer(p$engine$quit())
+  g    <- self_play(p, p, opening = c("f3", "e7e5", "g4", "Qh4#"))
+  expect_identical(g$moves$uci[1:4], c("f2f3", "e7e5", "g2g4", "d8h4"))
+  expect_identical(g$termination, "checkmate")
+})
