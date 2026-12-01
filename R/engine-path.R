@@ -24,6 +24,22 @@
 #' doesn't exist, that is an error rather than a silent fall-through, since
 #' it almost always means a typo.
 #'
+#' @section Other engines:
+#' Any Stockfish binary works, not only those from [install_stockfish()]:
+#' older versions (tested with Stockfish 11, the last with only the
+#' classical evaluation, and 16 to 19) and forks such as Fairy-Stockfish.
+#' Pass its path to `Stockfish$new(path = ...)`, or set the
+#' `stockfishR.path` option or `STOCKFISH_PATH` so that [sf_default()] and
+#' the search functions use it. The UCI options differ between versions;
+#' [sf_options()] lists the ones a binary has.
+#'
+#' Variant forks connect and play standard chess, but variant positions
+#' (`UCI_Variant` other than `chess`) are not supported: the FEN, SAN and
+#' PGN code ([print_board()], [san_to_uci()], [read_pgn_moves()], ...) is
+#' for standard chess only. Engines not based on Stockfish (e.g. Leela
+#' Chess Zero) don't work, since the package uses Stockfish's own `d` and
+#' `perft` commands.
+#'
 #' @param version Optional engine version, e.g. `"17.1"`. If given, only
 #'   engines installed under [stockfish_engines_dir()] are considered, and
 #'   the one in `stockfish-<version>/` is returned.

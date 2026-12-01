@@ -128,7 +128,8 @@ Stockfish <- R6::R6Class(
     #'
     #' @param path Path to the engine binary. Defaults to
     #'   [stockfish_path()], which checks `STOCKFISH_PATH` and common
-    #'   install locations.
+    #'   install locations. Any Stockfish version or Stockfish-based fork
+    #'   works; see "Other engines" in [stockfish_path()].
     #' @param options Named list of UCI options to set at startup, e.g.
     #'   `list(Threads = 1, Hash = 64, UCI_ShowWDL = TRUE)`. Names are
     #'   matched case-insensitively.

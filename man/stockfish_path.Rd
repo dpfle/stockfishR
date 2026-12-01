@@ -36,6 +36,24 @@ If an option or environment variable is set but points at a file that
 doesn't exist, that is an error rather than a silent fall-through, since
 it almost always means a typo.
 }
+\section{Other engines}{
+
+Any Stockfish binary works, not only those from \code{\link[=install_stockfish]{install_stockfish()}}:
+older versions (tested with Stockfish 11, the last with only the
+classical evaluation, and 16 to 19) and forks such as Fairy-Stockfish.
+Pass its path to \code{Stockfish$new(path = ...)}, or set the
+\code{stockfishR.path} option or \code{STOCKFISH_PATH} so that \code{\link[=sf_default]{sf_default()}} and
+the search functions use it. The UCI options differ between versions;
+\code{\link[=sf_options]{sf_options()}} lists the ones a binary has.
+
+Variant forks connect and play standard chess, but variant positions
+(\code{UCI_Variant} other than \code{chess}) are not supported: the FEN, SAN and
+PGN code (\code{\link[=print_board]{print_board()}}, \code{\link[=san_to_uci]{san_to_uci()}}, \code{\link[=read_pgn_moves]{read_pgn_moves()}}, ...) is
+for standard chess only. Engines not based on Stockfish (e.g. Leela
+Chess Zero) don't work, since the package uses Stockfish's own \code{d} and
+\code{perft} commands.
+}
+
 \examples{
 stockfish_path(required = FALSE)
 }

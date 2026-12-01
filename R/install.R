@@ -24,6 +24,9 @@
 
 stockfish_repo <- "official-stockfish/Stockfish"
 
+# The oldest release with official builds attached on GitHub (sf_16).
+min_install_version <- "16"
+
 #' Install Stockfish from its official releases
 #'
 #' @description
@@ -54,8 +57,11 @@ stockfish_repo <- "official-stockfish/Stockfish"
 #' allow those hosts. If only the API is blocked, known asset names are
 #' tried instead.
 #'
-#' @param version `"latest"` (the default), or a release such as `"17.1"`
-#'   (the tag `sf_17.1`).
+#' @param version `"latest"` (the default), or a release such as `"16"`,
+#'   `"17.1"` (the tag `sf_17.1`) or `"sf_17"`. Each version is installed in
+#'   its own directory, so several can be kept side by side. Official
+#'   builds are on GitHub from Stockfish 16 on; for an older engine, see
+#'   "Other engines" in [stockfish_path()].
 #' @param dir Directory to install into. Defaults to
 #'   [stockfish_engines_dir()], the only place [stockfish_path()] searches.
 #' @param asset Name of a specific release asset to install (e.g.
@@ -69,7 +75,9 @@ stockfish_repo <- "official-stockfish/Stockfish"
 #' @examples
 #' \dontrun{
 #' install_stockfish()              # latest release
-#' install_stockfish("17.1")        # a specific one
+#' install_stockfish("17.1")        # a specific one, kept alongside
+#' install_stockfish("16")
+#' Stockfish$new(path = stockfish_path(version = "16"))
 #' stockfish_installed()
 #' sf <- Stockfish$new()            # uses the newest installed engine
 #' }
@@ -87,6 +95,26 @@ install_stockfish <- function(
   }
   version <- sub("^sf_", "", version)
   latest  <- identical(version, "latest")
+  if (!latest) {
+    v <- numeric_version(version, strict = FALSE)
+    if (is.na(v)) {
+      sf_abort(
+        "`version` must be \"latest\" or a version such as \"17.1\", not \"", version, "\".",
+        class = "stockfishR_bad_argument"
+      )
+    }
+    # Official builds have been attached to the GitHub releases since
+    # Stockfish 16. Older releases there are source only.
+    if (v < min_install_version) {
+      sf_abort(
+        "install_stockfish() can install Stockfish ", min_install_version, " or later: ",
+        "official builds of older versions aren't on GitHub. To use Stockfish ", version, ", ",
+        "build or download it yourself and pass its path to Stockfish$new(path = ...) ",
+        "or set STOCKFISH_PATH; see ?stockfish_path.",
+        class = "stockfishR_no_asset"
+      )
+    }
+  }
 
   # ---- Which release, and which assets does it have? ---------------------
   release <- release_assets(version)          # NULL if the API is unreachable

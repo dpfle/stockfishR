@@ -14,8 +14,11 @@ install_stockfish(
 )
 }
 \arguments{
-\item{version}{\code{"latest"} (the default), or a release such as \code{"17.1"}
-(the tag \code{sf_17.1}).}
+\item{version}{\code{"latest"} (the default), or a release such as \code{"16"},
+\code{"17.1"} (the tag \code{sf_17.1}) or \code{"sf_17"}. Each version is installed in
+its own directory, so several can be kept side by side. Official
+builds are on GitHub from Stockfish 16 on; for an older engine, see
+"Other engines" in \code{\link[=stockfish_path]{stockfish_path()}}.}
 
 \item{dir}{Directory to install into. Defaults to
 \code{\link[=stockfish_engines_dir]{stockfish_engines_dir()}}, the only place \code{\link[=stockfish_path]{stockfish_path()}} searches.}
@@ -65,7 +68,9 @@ tried instead.
 \examples{
 \dontrun{
 install_stockfish()              # latest release
-install_stockfish("17.1")        # a specific one
+install_stockfish("17.1")        # a specific one, kept alongside
+install_stockfish("16")
+Stockfish$new(path = stockfish_path(version = "16"))
 stockfish_installed()
 sf <- Stockfish$new()            # uses the newest installed engine
 }

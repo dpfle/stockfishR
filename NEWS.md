@@ -30,6 +30,11 @@
   side and `pieces = "unicode"` uses chess symbols; `as.matrix()` gives the
   board as an 8 x 8 matrix.
 * Printing a `Stockfish` object now also draws its current position.
+* `install_stockfish()` checks `version` and explains that official builds
+  are on GitHub from Stockfish 16 on. Tested installing 16, 17 and the
+  latest (19) side by side. Older engines and forks (tested: Stockfish 11,
+  Fairy-Stockfish) work when given by path; see "Other engines" in
+  `?stockfish_path` and the README.
 * `analyse_position()` is the main name for searching a position;
   `analyse()` stays as a shorter name for the same function.
 * `$analyse()` and `$analyse_moves()` accept UCI options for one call, like

@@ -396,6 +396,17 @@ test_that("installing elsewhere, or under an override, says so", {
   expect_match(msgs, "still finds", all = FALSE)
 })
 
+test_that("versions older than 16, or not versions at all, are refused before any download", {
+  local_install_dir()
+  local_mocked_bindings(
+    release_assets = function(version) stop("no network in this test"),
+    sf_download    = function(...) stop("no network in this test")
+  )
+  expect_error(install_stockfish("15", quiet = TRUE), "16 or later", class = "stockfishR_no_asset")
+  expect_error(install_stockfish("sf_11", quiet = TRUE), "Stockfish\\$new\\(path", class = "stockfishR_no_asset")
+  expect_error(install_stockfish("seventeen", quiet = TRUE), class = "stockfishR_bad_argument")
+})
+
 test_that("verify_engine() returns the id, or NA for a binary that fails", {
   engine <- skip_if_no_engine()
   expect_match(verify_engine(engine), "^Stockfish")
@@ -417,4 +428,12 @@ test_that("a real install from GitHub works", {
   path <- install_stockfish(quiet = TRUE)
   expect_true(file.exists(path))
   expect_match(verify_engine(path), "^Stockfish")
+
+  # Older releases (one build per instruction set) install side by side
+  for (v in c("16", "17")) {
+    p <- install_stockfish(v, quiet = TRUE)
+    expect_identical(p, stockfish_path(version = v))
+    expect_match(verify_engine(p), paste0("^Stockfish ", v))
+  }
+  expect_true(all(c("16", "17") %in% stockfish_installed()$version))
 })

@@ -116,7 +116,8 @@ options.
     \describe{
       \item{\code{path}}{Path to the engine binary. Defaults to
 \code{\link[=stockfish_path]{stockfish_path()}}, which checks \code{STOCKFISH_PATH} and common
-install locations.}
+install locations. Any Stockfish version or Stockfish-based fork
+works; see "Other engines" in \code{\link[=stockfish_path]{stockfish_path()}}.}
       \item{\code{options}}{Named list of UCI options to set at startup, e.g.
 \code{list(Threads = 1, Hash = 64, UCI_ShowWDL = TRUE)}. Names are
 matched case-insensitively.}

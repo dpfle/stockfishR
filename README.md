@@ -37,12 +37,13 @@ pak::pak("dpfle/stockfishR@v0.1.0")    # a fixed release
 Then get the engine:
 
 ```r
-stockfishR::install_stockfish()   # latest official build for this machine
+stockfishR::install_stockfish()       # latest official build for this machine
+stockfishR::install_stockfish("16")   # a specific release (16 or later), kept alongside
 ```
 
 (`library(stockfishR)` reminds you of this if it can't find an engine.)
 
-or install it yourself, e.g. `sudo apt install stockfish` (Debian/Ubuntu) or
+Or install it yourself, e.g. `sudo apt install stockfish` (Debian/Ubuntu) or
 `brew install stockfish` (macOS). stockfishR looks for an engine in this order
 (see `?stockfish_path`):
 
@@ -50,6 +51,27 @@ or install it yourself, e.g. `sudo apt install stockfish` (Debian/Ubuntu) or
 2. the `STOCKFISH_PATH` environment variable (e.g. in `~/.Renviron`)
 3. engines installed by `install_stockfish()`, newest first
 4. `stockfish` on the `PATH`, `/usr/games`, Homebrew's `bin`
+
+### Other engines
+
+Any Stockfish binary you already have works, including versions older than
+`install_stockfish()` can fetch (e.g. Stockfish 11, the last one with only
+the classical hand-crafted evaluation) and forks such as
+[Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish).
+Point at it by path:
+
+```r
+sf11 <- Stockfish$new(path = "~/engines/stockfish-11/stockfish")
+analyse_position(moves = "e2e4", depth = 20, engine = sf11)
+sf_set_default(sf11)   # or make it the engine the functions use
+```
+
+The options differ between versions (Stockfish 11 has no `UCI_ShowWDL`, for
+example); `sf_options(engine = sf11)` lists what a binary has. Variant forks
+connect and play standard chess, but variant positions (`UCI_Variant` other
+than `chess`) aren't supported: stockfishR's FEN, SAN and PGN code is for
+standard chess only. Engines that aren't Stockfish-based (e.g. Leela) don't
+work, since stockfishR relies on Stockfish's own commands (`d`, `perft`).
 
 ## Quick start
 
