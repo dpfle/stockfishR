@@ -33,12 +33,6 @@ cmd="${1:-all}"
 filter="${2:-}"
 log="dev/test_fish.log"
 
-# Keep colours in the terminal even though output now goes through a pipe
-# (cli/testthat would otherwise switch them off); they're stripped from the log
-if [[ -t 1 ]]; then
-  export R_CLI_NUM_COLORS="${R_CLI_NUM_COLORS:-256}"
-fi
-
 run() {
   case "$cmd" in
     all)
@@ -74,17 +68,40 @@ run() {
   esac
 }
 
-# Print to the terminal and copy everything to the log. With pipefail (set
-# above) the pipeline's status is run's, not tee's, so a failing test run
-# still makes the script fail.
-mkdir -p dev
-status=0
-{
-  echo "# ./test_fish.sh $* ($(date '+%Y-%m-%d %H:%M:%S'))"
-  run
-} 2>&1 | tee "$log" || status=$?
+# Tidy a raw terminal recording into plain text: drop colour and cursor
+# codes, and keep only the final state of lines that were redrawn in place
+# (testthat's progress spinner, cli's status lines)
+clean_log() {
+  perl -0777 -i -pe '
+    s/\r+\n/\n/g;                                  # CRLF from the terminal
+    s/\e\[[0-9;?]*[ -\/]*[@-~]//g;                 # colour/cursor codes
+    s/\e\][^\a\e]*(?:\a|\e\\)//g;                  # terminal title/links
+    s/^[^\n]*\r//mg;                               # keep last redraw only
+    s/[ \t]+$//mg;                                 # trailing padding
+    s/^Script (?:started|done) on [^\n]*\n//mg;    # script(1) header/footer
+    s/\n+\z/\n/;                                   # trailing blank lines
+  ' "$1"
+}
 
-# Strip colour codes so the log reads cleanly in an editor
-sed -i 's/\x1b\[[0-9;]*[A-Za-z]//g' "$log"
+# Run the command and save everything it prints to the log. `script` gives
+# R a real terminal, so the output looks exactly as it would without
+# logging (colours, spinners redrawn in place); a plain pipe through tee
+# would make R fall back to line-by-line output. It reruns this script with
+# TEST_FISH_INNER set, which does the actual work below. -e passes on the
+# command's exit status, so a failing test run still fails the script.
+if [[ -z "${TEST_FISH_INNER:-}" ]]; then
+  mkdir -p dev
+  status=0
+  if [[ -t 1 ]] && command -v script > /dev/null; then
+    TEST_FISH_INNER=1 script -qefc "$(printf '%q ' ./test_fish.sh "$@")" "$log" \
+      || status=$?
+  else
+    # Not in a terminal (or no `script`): nothing to redraw, so tee is fine
+    TEST_FISH_INNER=1 ./test_fish.sh "$@" 2>&1 | tee "$log" || status=$?
+  fi
+  clean_log "$log"
+  sed -i "1i # ./test_fish.sh $* ($(date '+%Y-%m-%d %H:%M:%S'), exit $status)" "$log"
+  exit "$status"
+fi
 
-exit "$status"
+run
