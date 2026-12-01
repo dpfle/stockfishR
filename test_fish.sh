@@ -14,6 +14,10 @@
 #
 # Needs R with devtools installed. Tests that need an engine skip
 # themselves when none is found (see ?stockfish_path).
+#
+# Everything printed (stdout and stderr) is also saved to dev/test_fish.log,
+# overwritten on each run, so the last run's output can be shared without
+# copy-pasting from the terminal. The log is gitignored.
 
 set -euo pipefail
 
@@ -27,36 +31,60 @@ r() {
 
 cmd="${1:-all}"
 filter="${2:-}"
+log="dev/test_fish.log"
 
-case "$cmd" in
-  all)
-    r 'devtools::document(); devtools::install(upgrade = FALSE); devtools::test()'
-    ;;
-  test)
-    if [[ -n "$filter" ]]; then
-      r "devtools::test(filter = '$filter')"
-    else
-      r 'devtools::test()'
-    fi
-    ;;
-  document | doc)
-    r 'devtools::document()'
-    ;;
-  install)
-    r 'devtools::document(); devtools::install(upgrade = FALSE)'
-    ;;
-  check)
-    r 'devtools::check(document = TRUE, error_on = "warning")'
-    ;;
-  download)
-    # Opt-in test that really downloads an engine from GitHub releases
-    STOCKFISHR_TEST_DOWNLOAD=true r "devtools::test(filter = 'install')"
-    ;;
-  help | -h | --help)
-    sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'
-    ;;
-  *)
-    echo "Unknown command: $cmd (try ./test_fish.sh help)" >&2
-    exit 1
-    ;;
-esac
+# Keep colours in the terminal even though output now goes through a pipe
+# (cli/testthat would otherwise switch them off); they're stripped from the log
+if [[ -t 1 ]]; then
+  export R_CLI_NUM_COLORS="${R_CLI_NUM_COLORS:-256}"
+fi
+
+run() {
+  case "$cmd" in
+    all)
+      r 'devtools::document(); devtools::install(upgrade = FALSE); devtools::test()'
+      ;;
+    test)
+      if [[ -n "$filter" ]]; then
+        r "devtools::test(filter = '$filter')"
+      else
+        r 'devtools::test()'
+      fi
+      ;;
+    document | doc)
+      r 'devtools::document()'
+      ;;
+    install)
+      r 'devtools::document(); devtools::install(upgrade = FALSE)'
+      ;;
+    check)
+      r 'devtools::check(document = TRUE, error_on = "warning")'
+      ;;
+    download)
+      # Opt-in test that really downloads an engine from GitHub releases
+      STOCKFISHR_TEST_DOWNLOAD=true r "devtools::test(filter = 'install')"
+      ;;
+    help | -h | --help)
+      sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+      ;;
+    *)
+      echo "Unknown command: $cmd (try ./test_fish.sh help)" >&2
+      exit 1
+      ;;
+  esac
+}
+
+# Print to the terminal and copy everything to the log. With pipefail (set
+# above) the pipeline's status is run's, not tee's, so a failing test run
+# still makes the script fail.
+mkdir -p dev
+status=0
+{
+  echo "# ./test_fish.sh $* ($(date '+%Y-%m-%d %H:%M:%S'))"
+  run
+} 2>&1 | tee "$log" || status=$?
+
+# Strip colour codes so the log reads cleanly in an editor
+sed -i 's/\x1b\[[0-9;]*[A-Za-z]//g' "$log"
+
+exit "$status"

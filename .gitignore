@@ -11,3 +11,6 @@ stockfishR_*.tar.gz
 
 # Public-domain example games shipped with the package
 !inst/extdata/*.pgn
+
+# Output of the last ./test_fish.sh run
+dev/test_fish.log
