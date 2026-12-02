@@ -117,3 +117,20 @@ test_that("plot() on a review builds a ggplot bar chart", {
   expect_no_error(ggplot2::ggplot_build(plot(rv, cap = 5)))
   expect_error(plot(rv, cap = -1), class = "stockfishR_bad_argument")
 })
+
+test_that("analyse_game() searches backward by default, reproducibly", {
+  sf <- local_engine()
+  mv <- c("e4", "e5", "Nf3", "Nc6", "Bb5")
+
+  b1 <- analyse_game(mv, nodes = 5000, engine = sf)
+  b2 <- analyse_game(mv, nodes = 5000, engine = sf)
+  f  <- analyse_game(mv, nodes = 5000, direction = "forward", engine = sf)
+
+  expect_identical(attr(b1, "direction"), "backward")
+  expect_identical(attr(f, "direction"), "forward")
+  expect_identical(b1$san, mv)                       # game order either way
+  expect_identical(f$san, mv)
+  expect_identical(b1$eval, b2$eval)                 # same direction, same result
+  expect_identical(attr(b1, "nodes"), attr(b2, "nodes"))
+  expect_error(analyse_game(mv, depth = 2, direction = "sideways", engine = sf), "should be one of")
+})

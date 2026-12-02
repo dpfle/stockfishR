@@ -8,6 +8,10 @@
   still give the position, as in `analyse_position()`.
 * `evaluate()` is now `position_eval()`, a getter named for what it returns
   (pairs with `best_move()`). No alias.
+* `analyse_game()` searches the positions backward by default (last to
+  first), keeping the hash table between positions, so the earlier
+  positions benefit from what was found later. `direction = "forward"`
+  searches in game order. Results are in game order either way.
 * New aliases: `analyse_fen()` for `analyse_position()` and `analyse_pgn()`
   for `analyse_game()`.
 * `plot()` on an `analyse_game()` review draws the engine's evaluation after

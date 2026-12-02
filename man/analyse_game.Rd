@@ -14,6 +14,7 @@ analyse_game(
   hash = NULL,
   ...,
   fen = NULL,
+  direction = c("backward", "forward"),
   progress = getOption("stockfishR.progress", TRUE),
   engine = sf_default()
 )
@@ -27,6 +28,7 @@ analyse_pgn(
   hash = NULL,
   ...,
   fen = NULL,
+  direction = c("backward", "forward"),
   progress = getOption("stockfishR.progress", TRUE),
   engine = sf_default()
 )
@@ -47,6 +49,18 @@ once, before the first position, and restored afterwards.}
 
 \item{fen}{Starting FEN. Defaults to the game's own \code{FEN} tag if it has
 one, else the standard starting position.}
+
+\item{direction}{Order the positions are searched in. \code{"backward"} (the
+default) goes from the final position to the start, as Lichess and
+chess.com do for game reviews. The engine's hash table is kept from
+one position to the next (it is only cleared once, before the first),
+so each search starts out knowing what the engine found later in the
+game. Many positions are a few plies short of a tactic that ends the
+game, and searching backward lets those be seen from earlier on, for
+the same search limits. \code{"forward"} goes from the start, as the game
+was played. Both are reproducible run to run with \code{threads = 1} and a
+\code{nodes} or \code{depth} limit, but the two directions can give slightly
+different evaluations, since each search sees a different hash.}
 
 \item{progress}{Whether to show a progress bar over the game's
 positions. Defaults to the \code{stockfishR.progress} option (\code{TRUE} if
@@ -77,8 +91,9 @@ A data frame of class \code{sf_review}, one row per move (ply):\tabular{ll}{
 Attributes: \code{headers} (the PGN tags), \code{start_eval} (\code{cp} and \code{mate} of
 the starting position), \code{fen} (the starting FEN or \code{NULL}), \code{engine}
 (the name the engine reports, e.g. \code{"Stockfish 17.1"}), \code{limits} (the
-search limits), \code{options} (the engine options given) and \code{nodes} (the
-nodes searched in each position, the start first).
+search limits), \code{options} (the engine options given), \code{nodes} (the
+nodes searched in each position, the start first, in game order) and
+\code{direction}.
 
 Printing shows a move table and each side's accuracy;
 \link[=summary.sf_review]{summary()} gives per-side figures, and
@@ -93,6 +108,9 @@ A move counts as no loss when it is the engine's own choice in the
 position before it, or when it delivers mate. (Two independent searches
 can disagree by a few centipawns; this keeps the engine's move from being
 marked down against itself.)
+
+By default the positions are searched backward, from the last to the
+first (see \code{direction}); the result is in game order either way.
 
 \code{analyse_pgn()} is another name for the same function.
 }

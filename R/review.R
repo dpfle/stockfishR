@@ -125,6 +125,9 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #' can disagree by a few centipawns; this keeps the engine's move from being
 #' marked down against itself.)
 #'
+#' By default the positions are searched backward, from the last to the
+#' first (see `direction`); the result is in game order either way.
+#'
 #' `analyse_pgn()` is another name for the same function.
 #'
 #' @param game The game: a PGN file path or PGN text (read with
@@ -140,6 +143,17 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #'   once, before the first position, and restored afterwards.
 #' @param fen Starting FEN. Defaults to the game's own `FEN` tag if it has
 #'   one, else the standard starting position.
+#' @param direction Order the positions are searched in. `"backward"` (the
+#'   default) goes from the final position to the start, as Lichess and
+#'   chess.com do for game reviews. The engine's hash table is kept from
+#'   one position to the next (it is only cleared once, before the first),
+#'   so each search starts out knowing what the engine found later in the
+#'   game. Many positions are a few plies short of a tactic that ends the
+#'   game, and searching backward lets those be seen from earlier on, for
+#'   the same search limits. `"forward"` goes from the start, as the game
+#'   was played. Both are reproducible run to run with `threads = 1` and a
+#'   `nodes` or `depth` limit, but the two directions can give slightly
+#'   different evaluations, since each search sees a different hash.
 #' @param progress Whether to show a progress bar over the game's
 #'   positions. Defaults to the `stockfishR.progress` option (`TRUE` if
 #'   unset). Bars only appear in interactive sessions, once the work has run
@@ -164,8 +178,9 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #'   Attributes: `headers` (the PGN tags), `start_eval` (`cp` and `mate` of
 #'   the starting position), `fen` (the starting FEN or `NULL`), `engine`
 #'   (the name the engine reports, e.g. `"Stockfish 17.1"`), `limits` (the
-#'   search limits), `options` (the engine options given) and `nodes` (the
-#'   nodes searched in each position, the start first).
+#'   search limits), `options` (the engine options given), `nodes` (the
+#'   nodes searched in each position, the start first, in game order) and
+#'   `direction`.
 #'
 #'   Printing shows a move table and each side's accuracy;
 #'   [summary()][summary.sf_review] gives per-side figures, and
@@ -181,17 +196,19 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #' }
 analyse_game <- function(
   game,
-  depth    = NULL,
-  nodes    = NULL,
-  movetime = NULL,
-  threads  = NULL,
-  hash     = NULL,
+  depth     = NULL,
+  nodes     = NULL,
+  movetime  = NULL,
+  threads   = NULL,
+  hash      = NULL,
   ...,
-  fen      = NULL,
-  progress = getOption("stockfishR.progress", TRUE),
-  engine   = sf_default()
+  fen       = NULL,
+  direction = c("backward", "forward"),
+  progress  = getOption("stockfishR.progress", TRUE),
+  engine    = sf_default()
 ) {
-  args   <- engine_args(engine, ...)
+  direction <- match.arg(direction)
+  args      <- engine_args(engine, ...)
   game   <- as_game(game, fen = fen, engine = engine)
   fen    <- game$fen
   limits <- args$limits
@@ -213,7 +230,11 @@ analyse_game <- function(
   local_engine_options(engine, args$options)
   engine$new_game()
   bar <- batch_progress(n + 1, "positions", progress)
-  for (k in 0:n) {
+  # One search per position, k plies into the game. Backward by default, so
+  # the hash built on later positions helps the earlier ones; the results
+  # are stored by k, so the order doesn't change the layout.
+  plies <- if (direction == "backward") n:0 else 0:n
+  for (k in plies) {
     res <- do.call(engine$analyse, c(list(fen = fen, moves = uci[seq_len(k)]), limits))
     top <- res$final[1L, , drop = FALSE]
 
@@ -284,6 +305,7 @@ analyse_game <- function(
     limits     = limits,
     options    = args$options,
     nodes      = pos$nodes,
+    direction  = direction,
     class      = c("sf_review", "data.frame")
   )
 }
