@@ -76,8 +76,9 @@ A data frame of class \code{sf_review}, one row per move (ply):\tabular{ll}{
 
 Attributes: \code{headers} (the PGN tags), \code{start_eval} (\code{cp} and \code{mate} of
 the starting position), \code{fen} (the starting FEN or \code{NULL}), \code{engine}
-(the engine's name), \code{limits} (the search limits) and \code{options} (the
-engine options given).
+(the name the engine reports, e.g. \code{"Stockfish 17.1"}), \code{limits} (the
+search limits), \code{options} (the engine options given) and \code{nodes} (the
+nodes searched in each position, the start first).
 
 Printing shows a move table and each side's accuracy;
 \link[=summary.sf_review]{summary()} gives per-side figures, and

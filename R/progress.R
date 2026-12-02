@@ -250,10 +250,10 @@ format_live_eval <- function(info, stm) {
   }
 }
 
-# Short counts for labels: 950, 12k, 1.2M, 3.4G.
+# Short counts for labels: 950, 12K, 1.2M, 3.4G.
 format_count <- function(x) {
   units <- c(1e9, 1e6, 1e3)
-  sfx   <- c("G", "M", "k")
+  sfx   <- c("G", "M", "K")
   for (i in seq_along(units)) {
     if (x >= units[i]) {
       v <- x / units[i]

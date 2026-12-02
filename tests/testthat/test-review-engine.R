@@ -107,7 +107,11 @@ test_that("plot() on a review builds a ggplot bar chart", {
   expect_s3_class(p, "ggplot")
   expect_no_error(ggplot2::ggplot_build(p))
   expect_identical(p$labels$title, "Paul Morphy vs Duke Karl / Count Isouard")
+  expect_match(p$labels$caption, sf$id, fixed = TRUE)   # the binary's own name
   expect_match(p$labels$caption, "depth 4")
+  expect_match(p$labels$caption, "median [0-9.]+[KMG]? nodes per move")
+  expect_length(attr(rv, "nodes"), nrow(rv) + 1)
+  expect_identical(p$scales$get_scales("x")$name, "Move")
   expect_equal(nrow(p$data), nrow(rv))
 
   expect_no_error(ggplot2::ggplot_build(plot(rv, cap = 5)))

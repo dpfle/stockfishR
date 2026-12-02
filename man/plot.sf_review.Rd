@@ -21,13 +21,18 @@ save it with \code{\link[ggplot2:ggsave]{ggplot2::ggsave()}}.
 }
 \description{
 The engine's evaluation after every ply, from White's point of view, as a
-bar chart: bars above the axis (White better) are white with a black
+bar chart: one bar per ply, with the axis labelled by move number at
+White's moves. Bars above the axis (White better) are white with a black
 border, bars below it (Black better) are black with a white border.
 Evaluations are in pawns (centipawns / 100), clipped to \verb{±cap} so that one
 lopsided position doesn't flatten the rest of the game; forced mates are
 drawn at the cap. Needs the \pkg{ggplot2} package.
 }
 \details{
+The caption names the engine as it reports itself (so a newer binary
+shows its own version), the search limits, and the median number of
+nodes searched per move.
+
 Nothing is marked as a mistake or blunder: those depend on thresholds
 that are a choice, not engine output. \link[=summary.sf_review]{summary()} and
 the \code{class} column of the review have them.

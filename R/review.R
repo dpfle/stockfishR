@@ -163,8 +163,9 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #'
 #'   Attributes: `headers` (the PGN tags), `start_eval` (`cp` and `mate` of
 #'   the starting position), `fen` (the starting FEN or `NULL`), `engine`
-#'   (the engine's name), `limits` (the search limits) and `options` (the
-#'   engine options given).
+#'   (the name the engine reports, e.g. `"Stockfish 17.1"`), `limits` (the
+#'   search limits), `options` (the engine options given) and `nodes` (the
+#'   nodes searched in each position, the start first).
 #'
 #'   Printing shows a move table and each side's accuracy;
 #'   [summary()][summary.sf_review] gives per-side figures, and
@@ -206,6 +207,7 @@ analyse_game <- function(
     best             = NA_character_,
     best_san         = NA_character_,
     stm              = NA_character_,
+    nodes            = NA_real_,
     stringsAsFactors = FALSE
   )
   local_engine_options(engine, args$options)
@@ -218,6 +220,10 @@ analyse_game <- function(
     pos$stm[k + 1]      <- engine$stm
     pos$best[k + 1]     <- res$bestmove
     pos$best_san[k + 1] <- if (nrow(top)) top$san else NA_character_
+    # info `nodes` is a running total, so the search's is the largest
+    # (none at mate or stalemate, where nothing is searched)
+    nodes               <- res$info$nodes[!is.na(res$info$nodes)]
+    pos$nodes[k + 1]    <- if (length(nodes)) max(nodes) else NA_real_
     if (identical(top$score_type, "mate")) {
       pos$mate[k + 1] <- top$score_white
     } else {
@@ -277,6 +283,7 @@ analyse_game <- function(
     engine     = engine$id,
     limits     = limits,
     options    = args$options,
+    nodes      = pos$nodes,
     class      = c("sf_review", "data.frame")
   )
 }

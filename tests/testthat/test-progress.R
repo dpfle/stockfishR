@@ -8,7 +8,7 @@ test_that("progress_fraction() follows the limit closest to done", {
 
   p <- progress_fraction(list(nodes = 2e6), depth = 12, nodes = 5e5, elapsed_ms = 0)
   expect_equal(p$fraction, 0.25)
-  expect_equal(p$label, "nodes 500k/2.0M")
+  expect_equal(p$label, "nodes 500K/2.0M")
 
   p <- progress_fraction(list(movetime = 10000), depth = NA, nodes = NA, elapsed_ms = 2500)
   expect_equal(p$fraction, 0.25)
@@ -37,7 +37,7 @@ test_that("mate-only searches have no fraction", {
 
 test_that("labels format counts, times and evaluations", {
   expect_equal(format_count(950), "950")
-  expect_equal(format_count(12345), "12k")
+  expect_equal(format_count(12345), "12K")
   expect_equal(format_count(1.25e6), "1.2M")
   expect_equal(format_count(3.4e9), "3.4G")
 
