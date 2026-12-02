@@ -50,17 +50,9 @@ once, before the first position, and restored afterwards.}
 \item{fen}{Starting FEN. Defaults to the game's own \code{FEN} tag if it has
 one, else the standard starting position.}
 
-\item{direction}{Order the positions are searched in. \code{"backward"} (the
-default) goes from the final position to the start, as Lichess and
-chess.com do for game reviews. The engine's hash table is kept from
-one position to the next (it is only cleared once, before the first),
-so each search starts out knowing what the engine found later in the
-game. Many positions are a few plies short of a tactic that ends the
-game, and searching backward lets those be seen from earlier on, for
-the same search limits. \code{"forward"} goes from the start, as the game
-was played. Both are reproducible run to run with \code{threads = 1} and a
-\code{nodes} or \code{depth} limit, but the two directions can give slightly
-different evaluations, since each search sees a different hash.}
+\item{direction}{Order the positions are searched in: \code{"backward"} (the
+default; last position first) or \code{"forward"} (game order). See
+"Backward or forward" below for which suits what.}
 
 \item{progress}{Whether to show a progress bar over the game's
 positions. Defaults to the \code{stockfishR.progress} option (\code{TRUE} if
@@ -110,10 +102,40 @@ can disagree by a few centipawns; this keeps the engine's move from being
 marked down against itself.)
 
 By default the positions are searched backward, from the last to the
-first (see \code{direction}); the result is in game order either way.
+first; see "Backward or forward" below. The result is in game order
+either way.
 
 \code{analyse_pgn()} is another name for the same function.
 }
+\section{Backward or forward}{
+
+The engine keeps a hash table of positions it has searched, and
+\code{analyse_game()} keeps it from one search to the next (it is cleared
+once, before the first). So the order the positions are searched in
+matters: each search starts out knowing what the earlier ones found.
+\itemize{
+\item \strong{Backward} (the default), from the final position to the start, is
+known as \emph{backward analysis} (ChessBase and Arena, among others, use
+the term). It is the better choice for \strong{reviewing one game}. The
+searches of later positions are already in the hash when the earlier
+ones run, so a tactic a few moves ahead is seen sooner, there are
+fewer horizon errors, and the loss is pinned on the move that caused
+it rather than a move or two later.
+\item \strong{Forward}, in game order, is the better choice for \strong{statistics
+across games} (average loss, accuracy by rating, and so on). Going
+backward, the line actually played is in effect searched deeper than
+the alternatives, so how precise an evaluation is depends on which
+move was played, and the same position can get a different evaluation
+in different games. Forward searches have more even precision.
+}
+
+Both are reproducible run to run with \code{threads = 1} and a \code{nodes} or
+\code{depth} limit. The two directions can give slightly different
+evaluations, since each search sees a different hash. The result is in
+game order either way, and \code{attr(review, "direction")} records which was
+used.
+}
+
 \examples{
 if (!is.na(stockfish_path(required = FALSE))) {
   pgn <- system.file("extdata", "opera-game.pgn", package = "stockfishR")

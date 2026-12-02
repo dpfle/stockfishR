@@ -126,7 +126,8 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #' marked down against itself.)
 #'
 #' By default the positions are searched backward, from the last to the
-#' first (see `direction`); the result is in game order either way.
+#' first; see "Backward or forward" below. The result is in game order
+#' either way.
 #'
 #' `analyse_pgn()` is another name for the same function.
 #'
@@ -143,21 +144,39 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #'   once, before the first position, and restored afterwards.
 #' @param fen Starting FEN. Defaults to the game's own `FEN` tag if it has
 #'   one, else the standard starting position.
-#' @param direction Order the positions are searched in. `"backward"` (the
-#'   default) goes from the final position to the start, as Lichess and
-#'   chess.com do for game reviews. The engine's hash table is kept from
-#'   one position to the next (it is only cleared once, before the first),
-#'   so each search starts out knowing what the engine found later in the
-#'   game. Many positions are a few plies short of a tactic that ends the
-#'   game, and searching backward lets those be seen from earlier on, for
-#'   the same search limits. `"forward"` goes from the start, as the game
-#'   was played. Both are reproducible run to run with `threads = 1` and a
-#'   `nodes` or `depth` limit, but the two directions can give slightly
-#'   different evaluations, since each search sees a different hash.
+#' @param direction Order the positions are searched in: `"backward"` (the
+#'   default; last position first) or `"forward"` (game order). See
+#'   "Backward or forward" below for which suits what.
 #' @param progress Whether to show a progress bar over the game's
 #'   positions. Defaults to the `stockfishR.progress` option (`TRUE` if
 #'   unset). Bars only appear in interactive sessions, once the work has run
 #'   for a couple of seconds; see [stockfishR-progress].
+#' @section Backward or forward:
+#' The engine keeps a hash table of positions it has searched, and
+#' `analyse_game()` keeps it from one search to the next (it is cleared
+#' once, before the first). So the order the positions are searched in
+#' matters: each search starts out knowing what the earlier ones found.
+#'
+#' * **Backward** (the default), from the final position to the start, is
+#'   known as *backward analysis* (ChessBase and Arena, among others, use
+#'   the term). It is the better choice for **reviewing one game**. The
+#'   searches of later positions are already in the hash when the earlier
+#'   ones run, so a tactic a few moves ahead is seen sooner, there are
+#'   fewer horizon errors, and the loss is pinned on the move that caused
+#'   it rather than a move or two later.
+#' * **Forward**, in game order, is the better choice for **statistics
+#'   across games** (average loss, accuracy by rating, and so on). Going
+#'   backward, the line actually played is in effect searched deeper than
+#'   the alternatives, so how precise an evaluation is depends on which
+#'   move was played, and the same position can get a different evaluation
+#'   in different games. Forward searches have more even precision.
+#'
+#' Both are reproducible run to run with `threads = 1` and a `nodes` or
+#' `depth` limit. The two directions can give slightly different
+#' evaluations, since each search sees a different hash. The result is in
+#' game order either way, and `attr(review, "direction")` records which was
+#' used.
+#'
 #' @return A data frame of class `sf_review`, one row per move (ply):
 #'
 #'   | Column      | Meaning |
