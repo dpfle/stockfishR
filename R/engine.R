@@ -59,9 +59,9 @@
 #'   sf
 #'
 #'   # Search the position after 1. e4 e5 2. Nf3 (to depth 12)
-#'   res <- sf$analyse(moves = c("e4", "e5", "Nf3"))
-#'   res$bestmove
-#'   res$final
+#'   search <- sf$analyse(moves = c("e4", "e5", "Nf3"))
+#'   search$bestmove
+#'   search$final
 #'
 #'   # Arguments to a search apply to that search only ...
 #'   sf$analyse(moves = c("e4", "e5", "Nf3"), depth = 8, multipv = 3)

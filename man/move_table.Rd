@@ -34,7 +34,7 @@ it is defined (no mate before or after).
 \examples{
 # A hand-made review of 1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#, to show
 # the summaries without running an engine
-rv <- structure(
+review <- structure(
   data.frame(
     ply      = 1:7,
     move_no  = c(1, 1, 2, 2, 3, 3, 4),
@@ -48,6 +48,6 @@ rv <- structure(
   ),
   class = c("sf_review", "data.frame")
 )
-move_table(rv)
-summary(rv)
+move_table(review)
+summary(review)
 }

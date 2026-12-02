@@ -126,10 +126,10 @@ score_to_cp <- function(score, score_type, mate_cp = 10000) {
 #' @export
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE))) {
-#'   pgn <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
-#'   rv  <- analyse_game(pgn, depth = 10)
-#'   rv
-#'   summary(rv)
+#'   pgn    <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
+#'   review <- analyse_game(pgn, depth = 10)
+#'   review
+#'   summary(review)
 #' }
 analyse_game <- function(
   game,
@@ -268,7 +268,7 @@ analyse_pgn <- analyse_game
 #' @examples
 #' # A hand-made review of 1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#, to show
 #' # the summaries without running an engine
-#' rv <- structure(
+#' review <- structure(
 #'   data.frame(
 #'     ply      = 1:7,
 #'     move_no  = c(1, 1, 2, 2, 3, 3, 4),
@@ -282,8 +282,8 @@ analyse_pgn <- analyse_game
 #'   ),
 #'   class = c("sf_review", "data.frame")
 #' )
-#' move_table(rv)
-#' summary(rv)
+#' move_table(review)
+#' summary(review)
 move_table <- function(review) {
   r   <- as.data.frame(unclass(review), stringsAsFactors = FALSE)
   fmt <- format_eval(r$eval, r$mate)

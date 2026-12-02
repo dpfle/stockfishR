@@ -47,7 +47,7 @@ for the best, negative for worse; \code{NA} when either score is a mate).
 After \verb{$compare_moves()} it also has \code{requested}.
 
 \code{as.data.frame()} returns \code{final}. Printing shows a compact summary,
-without \code{win}/\code{draw}/\code{loss}.
+without \code{win}/\code{draw}/\code{loss}; \code{\link[=wdl]{wdl()}} extracts those.
 }
 \section{Win, draw and loss}{
 

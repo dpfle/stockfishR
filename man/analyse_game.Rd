@@ -141,10 +141,10 @@ used.
 
 \examples{
 if (!is.na(stockfish_path(required = FALSE))) {
-  pgn <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
-  rv  <- analyse_game(pgn, depth = 10)
-  rv
-  summary(rv)
+  pgn    <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
+  review <- analyse_game(pgn, depth = 10)
+  review
+  summary(review)
 }
 }
 \seealso{

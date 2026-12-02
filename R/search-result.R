@@ -31,7 +31,7 @@
 #' After `$compare_moves()` it also has `requested`.
 #'
 #' `as.data.frame()` returns `final`. Printing shows a compact summary,
-#' without `win`/`draw`/`loss`.
+#' without `win`/`draw`/`loss`; [wdl()] extracts those.
 #'
 #' @section Win, draw and loss:
 #' `win`, `draw` and `loss` are Stockfish's own estimate of the game's

@@ -31,9 +31,9 @@
 #' @export
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE)) && requireNamespace("ggplot2", quietly = TRUE)) {
-#'   pgn <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
-#'   rv  <- analyse_game(pgn, depth = 8)
-#'   plot(rv)
+#'   pgn    <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
+#'   review <- analyse_game(pgn, depth = 8)
+#'   plot(review)
 #' }
 plot.sf_review <- function(x, cap = 10, ...) {
   need_ggplot2()

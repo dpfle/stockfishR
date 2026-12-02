@@ -44,6 +44,9 @@
   `wdl_w`, `wdl_d` and `wdl_l`. `position_eval()` adds the same three
   columns, and `analyse_game()` adds `white_win`, `draw` and `black_win`.
   stockfishR reports the engine's model and never computes its own.
+* New `wdl()` extracts those probabilities from a stored result, as `coef()`
+  does from a model: one row per line for `analyse_position()`, one row per
+  move for `analyse_game()`, from White's view or the mover's (`pov`).
 * Game review reports engine output only. Removed, with no aliases:
   `win_pct()` (Lichess's Win% curve), `move_accuracy()`, `game_accuracy()`,
   `classify_move()` (Chess.com's move-class thresholds), and the
