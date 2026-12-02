@@ -140,7 +140,7 @@ with \verb{$set_defaults()}; see that method for the rules.
   multipv = NULL,
   threads = NULL,
   hash = NULL,
-  timeout = 30
+  startup_timeout = 30
 )}
     \if{html}{\out{</div>}}
   }
@@ -160,8 +160,9 @@ or the value of \verb{$defaults}, is also accepted.}
 number of positions, or time in milliseconds.}
       \item{\code{multipv, threads, hash}}{Engine options \code{MultiPV} (lines to
 report), \code{Threads} and \code{Hash} (table size in MB).}
-      \item{\code{timeout}}{Seconds to wait for the engine to start. (Not a search
-limit: a default search \code{timeout} is set with \verb{$set_defaults()}.)}
+      \item{\code{startup_timeout}}{Seconds to wait for the engine to start.
+(A default search \code{timeout}, how long a search may take before R
+gives up, goes in \code{...} like the other settings.)}
     }
     \if{html}{\out{</div>}}
   }
@@ -212,13 +213,13 @@ engine has exited (e.g. on an illegal move under Stockfish 17+). The
 position is reset to the starting position.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$restart(timeout = 30)}
+    \preformatted{Stockfish$restart(startup_timeout = 30)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{timeout}}{Seconds to wait for the engine to start.}
+      \item{\code{startup_timeout}}{Seconds to wait for the engine to start.}
     }
     \if{html}{\out{</div>}}
   }

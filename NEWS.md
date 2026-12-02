@@ -8,7 +8,10 @@
   * `Stockfish$new()` takes settings as arguments, like the search
     functions: `Stockfish$new(threads = 4, hash = 256, depth = 18,
     skill_level = 10)`, or one unnamed list of them. The `options = list()`
-    argument is removed (no alias).
+    argument is removed (no alias). The wait for the engine to start is now
+    `startup_timeout` (in `$new()` and `$restart()`), so `timeout` only ever
+    means the search timeout and can be given as a default like any other
+    setting: `Stockfish$new(depth = 30, timeout = 600)`.
   * Every engine carries its own defaults, for search limits as well as
     options: given to `Stockfish$new()`, changed with the new
     `$set_defaults()` (which returns the old values invisibly, for undo) and

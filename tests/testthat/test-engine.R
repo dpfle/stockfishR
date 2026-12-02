@@ -44,6 +44,11 @@ test_that("Stockfish$new() takes flat settings, which become its defaults", {
   withr::defer(sf2$quit())
   expect_identical(sf2$defaults, sf$defaults)
 
+  # `timeout` is the search timeout, a default like the others
+  sf3 <- Stockfish$new(path, timeout = 120, startup_timeout = 10)
+  withr::defer(sf3$quit())
+  expect_identical(sf3$defaults, list(timeout = 120))
+
   expect_error(Stockfish$new(path, depht = 6), "depht", class = "stockfishR_bad_argument")
   expect_error(Stockfish$new(list(depth = 6)), "give the path first", class = "stockfishR_bad_argument")
   expect_error(Stockfish$new(path, multipv = 0), "from 1 to")
