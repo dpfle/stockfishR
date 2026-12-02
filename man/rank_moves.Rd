@@ -100,6 +100,5 @@ if (!is.na(stockfish_path(required = FALSE))) {
 }
 }
 \seealso{
-\code{\link[=plot_move_heatmap]{plot_move_heatmap()}} to draw it; \code{\link[=analyse_game]{analyse_game()}} for a
-best-move-only review.
+\code{\link[=analyse_game]{analyse_game()}} for a best-move-only review.
 }

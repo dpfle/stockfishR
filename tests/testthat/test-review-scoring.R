@@ -132,3 +132,25 @@ test_that("as_game() rejects what it can't read", {
   g <- as_game(list(san = "e4", uci = "e2e4"), fen = NULL, engine = NULL)
   expect_identical(g$headers, character())
 })
+
+test_that("review_bars() gives pawns from White's view, capped, mates at the cap", {
+  rv <- structure(
+    data.frame(
+      ply  = 1:5,
+      side = c("w", "b", "w", "b", "w"),
+      eval = c(0.3, -1.5, 14.2, NA, NA),
+      mate = c(NA, NA, NA, -2, 0)
+    ),
+    class = c("sf_review", "data.frame")
+  )
+  b <- review_bars(rv, cap = 10)
+  expect_equal(b$eval, c(0.3, -1.5, 10, -10, 10))   # Black mates in 2; White just mated
+  expect_identical(b$white, c(TRUE, FALSE, TRUE, FALSE, TRUE))
+  expect_equal(review_bars(rv, cap = 1)$eval, c(0.3, -1, 1, -1, 1))
+})
+
+test_that("plot() needs ggplot2", {
+  local_mocked_bindings(has_package = function(pkg) FALSE)
+  rv <- structure(data.frame(ply = 1, side = "w", eval = 0, mate = NA), class = c("sf_review", "data.frame"))
+  expect_error(plot(rv), class = "stockfishR_missing_package")
+})

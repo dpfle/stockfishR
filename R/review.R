@@ -166,8 +166,8 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #'
 #'   Printing shows a move table and each side's accuracy;
 #'   [summary()][summary.sf_review] gives per-side figures, and
-#'   [plot_review()] the evaluation graph.
-#' @seealso [game_accuracy()], [move_table()], [plot_review()].
+#'   [plot()][plot.sf_review] the evaluation graph.
+#' @seealso [game_accuracy()], [move_table()], [plot()][plot.sf_review].
 #' @export
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE))) {

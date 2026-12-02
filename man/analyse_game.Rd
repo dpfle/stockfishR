@@ -67,7 +67,7 @@ engine options given).
 
 Printing shows a move table and each side's accuracy;
 \link[=summary.sf_review]{summary()} gives per-side figures, and
-\code{\link[=plot_review]{plot_review()}} the evaluation graph.
+\link[=plot.sf_review]{plot()} the evaluation graph.
 }
 \description{
 Searches the starting position and the position after each move (so
@@ -88,5 +88,5 @@ if (!is.na(stockfish_path(required = FALSE))) {
 }
 }
 \seealso{
-\code{\link[=game_accuracy]{game_accuracy()}}, \code{\link[=move_table]{move_table()}}, \code{\link[=plot_review]{plot_review()}}.
+\code{\link[=game_accuracy]{game_accuracy()}}, \code{\link[=move_table]{move_table()}}, \link[=plot.sf_review]{plot()}.
 }

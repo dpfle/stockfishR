@@ -17,10 +17,9 @@
 #' * [analyse()], [best_move()], [position_eval()], [compare_moves()],
 #'   [legal_moves()], [fen_after()] -- function versions of the methods,
 #'   using the shared engine.
-#' * [analyse_game()], [plot_review()], [game_accuracy()], [win_pct()] --
-#'   game review.
-#' * [rank_moves()], [plot_move_heatmap()] -- every legal move
-#'   scored at every ply.
+#' * [analyse_game()], [plot()][plot.sf_review], [game_accuracy()],
+#'   [win_pct()] -- game review.
+#' * [rank_moves()] -- every legal move scored and ranked at every ply.
 #' * [sf_player()], [self_play()], [play_engine()], [as_pgn()],
 #'   [write_pgn()] -- playing games and saving them.
 #' * [install_stockfish()], [stockfish_installed()] -- getting the engine.
@@ -62,6 +61,6 @@
 #' @importFrom processx process
 "_PACKAGE"
 
-# Column names used inside ggplot2::aes() and after_scale(), which R CMD
+# The ggplot2 pronoun used inside ggplot2::aes(), which R CMD
 # check would otherwise report as undefined globals.
-utils::globalVariables(c(".data", "colour", "alpha"))
+utils::globalVariables(".data")

@@ -44,7 +44,7 @@ test_that("a low multipv warns about moves left out; no limit is an error", {
   expect_error(rank_moves("e2e4", engine = sf), class = "stockfishR_bad_argument")
 })
 
-test_that("a PGN's tags are kept for the plot titles", {
+test_that("a PGN's tags are kept", {
   sf  <- local_engine()
   pgn <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
   g   <- read_pgn_moves(pgn, engine = sf)
@@ -52,8 +52,4 @@ test_that("a PGN's tags are kept for the plot titles", {
   g$uci <- g$uci[1:4]
   ms  <- rank_moves(g, depth = 2, engine = sf)
   expect_identical(attr(ms, "headers")[["White"]], "Paul Morphy")
-
-  skip_if_not_installed("ggplot2")
-  p <- plot_move_heatmap(ms)
-  expect_no_error(ggplot2::ggplot_build(p))
 })

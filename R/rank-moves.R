@@ -3,7 +3,6 @@
 # analyse_game() compares each move with the engine's best move only. This
 # scores *all* the moves available at each ply, so the move played can be
 # placed within the full distribution of what the player could have done.
-# plot_move_heatmap() (in move-heatmap.R) draws the result.
 
 #' Rank every legal move at each position of a game
 #'
@@ -57,8 +56,7 @@
 #'
 #'   Attributes: `headers` (PGN tags), `start_fen`, `engine` (name),
 #'   `limits` (search limits) and `options` (engine options given).
-#' @seealso [plot_move_heatmap()] to draw it; [analyse_game()] for a
-#'   best-move-only review.
+#' @seealso [analyse_game()] for a best-move-only review.
 #' @export
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE))) {
@@ -161,12 +159,6 @@ print.sf_move_scores <- function(x, n = 10, ...) {
   )
   print(utils::head(as.data.frame(unclass(x), stringsAsFactors = FALSE)[cols], n), row.names = FALSE)
   if (nrow(x) > n) cat("# ... ", nrow(x) - n, " more rows\n", sep = "")
-  invisible(x)
-}
-
-#' @export
-plot.sf_move_scores <- function(x, ...) {
-  print(plot_move_heatmap(x, ...))
   invisible(x)
 }
 

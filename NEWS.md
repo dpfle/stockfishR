@@ -8,6 +8,15 @@
   still give the position, as in `analyse_position()`.
 * `evaluate()` is now `position_eval()`, a getter named for what it returns
   (pairs with `best_move()`). No alias.
+* `plot()` on an `analyse_game()` review draws the engine's evaluation after
+  every ply as a bar chart (white bars for White better, black for Black),
+  in pawns from White's view, clipped to `cap = 10` with mates at the cap.
+  It returns the ggplot. `plot_review()` (the Win% graph with marked
+  mistakes) is removed: mistake thresholds are a choice, to come back to.
+* The move-ranking heatmap (`plot_move_heatmap()`, `plot_filename()` and
+  `plot()` on a `rank_moves()` result) is removed from the package;
+  `rank_moves()` itself stays. ggtext, grid and scales are no longer
+  suggested.
 * `best_move()` returns SAN by default (`notation = "uci"` for UCI). It still
   returns a plain string, so it works in `sapply()`.
 * Long searches show a progress bar in interactive sessions, filled in the

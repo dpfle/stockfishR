@@ -1,4 +1,4 @@
-# analyse_game() and plot_review() against a real engine.
+# analyse_game() and its plot() method against a real engine.
 
 opera_pgn <- function() system.file("extdata", "opera-game.pgn", package = "stockfishR")
 
@@ -98,17 +98,18 @@ test_that("analyse_game() reports an illegal move", {
   )
 })
 
-test_that("plot_review() builds a ggplot", {
+test_that("plot() on a review builds a ggplot bar chart", {
   skip_if_not_installed("ggplot2")
   sf <- local_engine()
   rv <- analyse_game(opera_pgn(), depth = 4, engine = sf)
 
-  p <- plot_review(rv)
+  p <- plot(rv)
   expect_s3_class(p, "ggplot")
   expect_no_error(ggplot2::ggplot_build(p))
   expect_identical(p$labels$title, "Paul Morphy vs Duke Karl / Count Isouard")
+  expect_match(p$labels$caption, "depth 4")
+  expect_equal(nrow(p$data), nrow(rv))
 
-  p2 <- plot_review(rv, marks = c("mistake", "blunder"))
-  expect_no_error(ggplot2::ggplot_build(p2))
-  expect_error(plot_review(rv, marks = "great"), "should be one of")
+  expect_no_error(ggplot2::ggplot_build(plot(rv, cap = 5)))
+  expect_error(plot(rv, cap = -1), class = "stockfishR_bad_argument")
 })

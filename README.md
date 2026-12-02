@@ -15,8 +15,8 @@ converts between SAN (`"Nxe5+"`) and UCI (`"f3e5"`) move notation, using the
 engine itself as the move generator.
 
 On top of that it reviews games (win probability, accuracy, move classes),
-scores every legal move at every ply, draws evaluation graphs and move-score
-heatmaps, plays engine-vs-engine games and writes PGN.
+ranks every legal move at every ply, draws evaluation graphs, plays
+engine-vs-engine games and writes PGN.
 
 The engine is **not** bundled (it's GPL-3 and platform specific).
 `install_stockfish()` downloads an official build for your OS and CPU.
@@ -161,11 +161,9 @@ pgn <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
 rv <- analyse_game(pgn, depth = 18)   # one row per move: eval, Win%, accuracy, class
 rv                                    # scoresheet with evaluations
 summary(rv)                           # accuracy, ACPL, move-class counts per side
-plot_review(rv)                       # Win% graph with mistakes marked (ggplot2)
+plot(rv)                              # evaluation bar chart, pawns capped at ±10 (ggplot2)
 
-ms <- rank_moves(pgn, depth = 10)             # every legal move at every ply, ranked
-plot_move_heatmap(ms)                         # where each move sat among the options
-ggplot2::ggsave(plot_filename(ms), plot_move_heatmap(ms), width = 11, height = 6, bg = "white")
+ms <- rank_moves(pgn, depth = 10)     # every legal move at every ply, ranked
 ```
 
 ## Engine vs engine
