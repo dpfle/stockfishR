@@ -120,7 +120,8 @@ Change them with \verb{$set_defaults()}.}
 \if{latex}{\out{\hypertarget{method-Stockfish-initialize}{}}}
 \subsection{\code{Stockfish$new()}}{
   Start the engine, complete the UCI handshake and apply any settings
-given.
+given. The engine has \code{getOption("stockfishR.startup_timeout", 30)}
+seconds to start.
 
 Settings are given by name, in snake_case, exactly as in the search
 functions such as \code{\link[=analyse]{analyse()}}: search limits (\code{depth}, \code{nodes},
@@ -139,8 +140,7 @@ with \verb{$set_defaults()}; see that method for the rules.
   movetime = NULL,
   multipv = NULL,
   threads = NULL,
-  hash = NULL,
-  startup_timeout = 30
+  hash = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -160,9 +160,6 @@ or the value of \verb{$defaults}, is also accepted.}
 number of positions, or time in milliseconds.}
       \item{\code{multipv, threads, hash}}{Engine options \code{MultiPV} (lines to
 report), \code{Threads} and \code{Hash} (table size in MB).}
-      \item{\code{startup_timeout}}{Seconds to wait for the engine to start.
-(A default search \code{timeout}, how long a search may take before R
-gives up, goes in \code{...} like the other settings.)}
     }
     \if{html}{\out{</div>}}
   }
@@ -213,14 +210,7 @@ engine has exited (e.g. on an illegal move under Stockfish 17+). The
 position is reset to the starting position.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$restart(startup_timeout = 30)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{startup_timeout}}{Seconds to wait for the engine to start.}
-    }
+    \preformatted{Stockfish$restart()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{

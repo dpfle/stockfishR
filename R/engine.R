@@ -159,7 +159,8 @@ Stockfish <- R6::R6Class(
 
     #' @description
     #' Start the engine, complete the UCI handshake and apply any settings
-    #' given.
+    #' given. The engine has `getOption("stockfishR.startup_timeout", 30)`
+    #' seconds to start.
     #'
     #' Settings are given by name, in snake_case, exactly as in the search
     #' functions such as [analyse()]: search limits (`depth`, `nodes`,
@@ -182,20 +183,16 @@ Stockfish <- R6::R6Class(
     #'   number of positions, or time in milliseconds.
     #' @param multipv,threads,hash Engine options `MultiPV` (lines to
     #'   report), `Threads` and `Hash` (table size in MB).
-    #' @param startup_timeout Seconds to wait for the engine to start.
-    #'   (A default search `timeout`, how long a search may take before R
-    #'   gives up, goes in `...` like the other settings.)
     #' @return A new `Stockfish` object.
     initialize = function(
-      path            = stockfish_path(),
+      path     = stockfish_path(),
       ...,
-      depth           = NULL,
-      nodes           = NULL,
-      movetime        = NULL,
-      multipv         = NULL,
-      threads         = NULL,
-      hash            = NULL,
-      startup_timeout = 30
+      depth    = NULL,
+      nodes    = NULL,
+      movetime = NULL,
+      multipv  = NULL,
+      threads  = NULL,
+      hash     = NULL
     ) {
       if (is.list(path)) {
         sf_abort(
@@ -226,7 +223,7 @@ Stockfish <- R6::R6Class(
       settings <- c(formal, splice_settings(list(...)))
 
       private$.path <- normalizePath(path)
-      private$start(startup_timeout)
+      private$start()
       # A bad setting is an error, and shouldn't leave a process running
       tryCatch(
         self$set_defaults(settings),
@@ -269,12 +266,11 @@ Stockfish <- R6::R6Class(
     #' engine has exited (e.g. on an illegal move under Stockfish 17+). The
     #' position is reset to the starting position.
     #'
-    #' @param startup_timeout Seconds to wait for the engine to start.
     #' @return The object, invisibly.
-    restart = function(startup_timeout = 30) {
+    restart = function() {
       self$quit()
       values <- private$values   # start() clears these; keep a copy
-      private$start(startup_timeout)
+      private$start()
       for (nm in names(values)) self$set_option(nm, values[[nm]])
       invisible(self)
     },
@@ -808,7 +804,8 @@ Stockfish <- R6::R6Class(
 
     # Launch the process and do the UCI handshake. Used by initialize() and
     # restart(). Resets all per-process state.
-    start = function(timeout) {
+    start = function() {
+      timeout <- getOption("stockfishR.startup_timeout", 30)
       private$proc <- processx::process$new(
         private$.path,
         stdin   = "|",

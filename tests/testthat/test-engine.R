@@ -45,7 +45,8 @@ test_that("Stockfish$new() takes flat settings, which become its defaults", {
   expect_identical(sf2$defaults, sf$defaults)
 
   # `timeout` is the search timeout, a default like the others
-  sf3 <- Stockfish$new(path, timeout = 120, startup_timeout = 10)
+  withr::local_options(stockfishR.startup_timeout = 10)
+  sf3 <- Stockfish$new(path, timeout = 120)
   withr::defer(sf3$quit())
   expect_identical(sf3$defaults, list(timeout = 120))
 

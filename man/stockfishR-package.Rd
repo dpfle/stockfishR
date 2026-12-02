@@ -41,6 +41,18 @@ stockfishR is an independent, unofficial package. It is not affiliated
 with, endorsed by or supported by the Stockfish project or its developers.
 Report problems with it at \url{https://github.com/dpfle/stockfishR/issues}.
 }
+\section{Options}{
+
+R options that change how the package behaves, set with \code{\link[=options]{options()}}
+(e.g. in your \code{.Rprofile}):\tabular{lll}{
+   Option \tab Default \tab Meaning \cr
+   \code{stockfishR.path} \tab unset \tab the engine binary; see \code{\link[=stockfish_path]{stockfish_path()}} \cr
+   \code{stockfishR.defaults} \tab \code{list(threads = 1)} \tab settings the shared engine starts with; see \code{\link[=sf_default]{sf_default()}} \cr
+   \code{stockfishR.progress} \tab \code{TRUE} \tab show progress bars; see \link{stockfishR-progress} \cr
+   \code{stockfishR.startup_timeout} \tab \code{30} \tab seconds to wait for an engine to start, in \code{Stockfish$new()} and \verb{$restart()} \cr
+}
+}
+
 \section{Errors}{
 
 Errors raised by the package carry the class \code{stockfishR_error} plus a
