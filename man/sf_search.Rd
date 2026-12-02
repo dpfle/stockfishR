@@ -35,15 +35,41 @@ depth.
 Both data frames share these columns: \code{depth}, \code{seldepth}, \code{multipv},
 \code{score_type} (\code{"cp"} or \code{"mate"}), \code{score} (centipawns or moves to mate,
 side to move's view), \code{bound} (\code{"lower"}/\code{"upper"} when the score is only
-a bound, else \code{NA}), \code{wdl_w}/\code{wdl_d}/\code{wdl_l} (per mille; only with
-\code{UCI_ShowWDL = TRUE}), \code{nodes}, \code{nps}, \code{hashfull}, \code{tbhits}, \code{time_ms},
-\code{pv} (space-separated UCI moves), \code{stm} and \code{score_white} (score from
-White's view).
+a bound, else \code{NA}), \code{win}/\code{draw}/\code{loss} (the engine's own
+win/draw/loss probabilities, 0 to 1, side to move's view; see "Win, draw
+and loss" below), \code{nodes}, \code{nps}, \code{hashfull}, \code{tbhits}, \code{time_ms}, \code{pv}
+(space-separated UCI moves), \code{stm} and \code{score_white} (score from White's
+view).
 
 \code{final} adds \code{move} (the first move of the line, UCI), \code{san} (the same
 move in SAN), and \code{score_gap} (centipawns relative to the best line: 0
 for the best, negative for worse; \code{NA} when either score is a mate).
 After \verb{$compare_moves()} it also has \code{requested}.
 
-\code{as.data.frame()} returns \code{final}.
+\code{as.data.frame()} returns \code{final}. Printing shows a compact summary,
+without \code{win}/\code{draw}/\code{loss}.
 }
+\section{Win, draw and loss}{
+
+\code{win}, \code{draw} and \code{loss} are Stockfish's own estimate of the game's
+outcome from the position, as it reports them with the UCI option
+\code{UCI_ShowWDL} (printed per mille; divided by 1000 here). stockfishR
+turns that option on when the engine starts, so they are filled in by
+default; \code{uci_showwdl = FALSE} turns them off. stockfishR never computes
+them itself: they are \code{NA} when the engine doesn't report them (engines
+older than Stockfish 12, or other engines without the option). The one
+exception is a position that is already over, where the engine searches
+nothing and reports no probabilities: checkmate is filled in as a loss
+for the side to move, and stalemate as a draw, since those are the
+result rather than an estimate.
+
+They are the engine's model, not a property of the position. Stockfish
+fits it to its own self-play games, so they are the chances of
+\emph{Stockfish against itself} (at a fixed time control) reaching each
+result, not of two humans. Since Stockfish 15.1 the evaluation is scaled
+so that +1.00 means a 50\% chance of winning in this model, and from
+Stockfish 16 the model also takes the material on the board into
+account, so the same evaluation can give different probabilities in
+different positions, and in different Stockfish versions.
+}
+

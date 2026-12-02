@@ -107,6 +107,9 @@ Stockfish <- R6::R6Class(
     #'   `button`, `string`), `default`, `min`, `max`, and `vars` (the
     #'   allowed values of a `combo`, separated by `|`). Read-only; use
     #'   `$set_option()` to change a value and `$get_option()` to read one.
+    #'   `default` is the engine's own, except that stockfishR turns
+    #'   `UCI_ShowWDL` on by default, so searches report the engine's
+    #'   win/draw/loss probabilities (see [sf_search]).
     options = function(value) {
       if (!missing(value)) read_only("options")
       private$.options
@@ -631,6 +634,7 @@ Stockfish <- R6::R6Class(
       info$score_white <- info$score * if (self$stm == "w") 1 else -1
 
       res <- new_sf_search(out[length(out)], info)
+      res <- fill_game_over_wdl(res, self)
       # Each candidate's first move in SAN. This needs the engine (for the
       # legal-move list and check detection), which is why it's done here.
       res$final$san <- uci_to_san(
@@ -822,6 +826,16 @@ Stockfish <- R6::R6Class(
       private$.id      <- sub("^id name ", "", grep("^id name ", out, value = TRUE))[1]
       private$.options <- parse_options(grep("^option name ", out, value = TRUE))
       warn_option_clashes(private$.options, private$.id)
+
+      # stockfishR's own defaults for a few options (see package_option_defaults).
+      # They are recorded as the option's default rather than as a value
+      # set, so `$defaults` and sf_options() don't list them, and unsetting
+      # one (`uci_showwdl = NULL`) puts back stockfishR's default.
+      for (nm in intersect(names(package_option_defaults), private$.options$name)) {
+        value <- uci_value(package_option_defaults[[nm]])
+        private$.options$default[private$.options$name == nm] <- value
+        self$send(paste("setoption name", nm, "value", value))
+      }
 
       self$position()   # start position; also syncs and fills in `fen`
       invisible(self)

@@ -188,14 +188,15 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #'   | `best_uci`, `best_san` | the engine's choice in the position before the move |
 #'   | `eval`      | evaluation after the move, in pawns, White's view (`NA` for a mate) |
 #'   | `mate`      | moves to mate after the move, White's view (`NA` if none) |
-#'   | `wp_before`, `wp_after` | White's Win% before and after the move |
+#'   | `white_win`, `draw`, `black_win` | the engine's own probabilities of each result after the move, 0 to 1 (`NA` if the engine doesn't report them; see "Win, draw and loss" in [sf_search]) |
+#'   | `wp_before`, `wp_after` | White's Win% before and after the move, from Lichess's model (see [win_pct()]) |
 #'   | `wp_loss`   | Win% points the mover lost (0 for the engine's move) |
 #'   | `cp_loss`   | centipawns the mover lost, evaluations clipped to +/-1000 with mates as +/-1000 (for ACPL) |
 #'   | `accuracy`  | the move's accuracy, see [move_accuracy()] |
 #'   | `class`     | see [classify_move()] |
 #'
-#'   Attributes: `headers` (the PGN tags), `start_eval` (`cp` and `mate` of
-#'   the starting position), `fen` (the starting FEN or `NULL`), `engine`
+#'   Attributes: `headers` (the PGN tags), `start_eval` (`cp`, `mate`,
+#'   `white_win`, `draw` and `black_win` of the starting position), `fen` (the starting FEN or `NULL`), `engine`
 #'   (the name the engine reports, e.g. `"Stockfish 17.1"`), `limits` (the
 #'   search limits), `options` (the engine options given), `nodes` (the
 #'   nodes searched in each position, the start first, in game order) and
@@ -243,6 +244,9 @@ analyse_game <- function(
     best             = NA_character_,
     best_san         = NA_character_,
     stm              = NA_character_,
+    win              = NA_real_,      # the engine's own WDL, side to move's view
+    draw             = NA_real_,
+    loss             = NA_real_,
     nodes            = NA_real_,
     stringsAsFactors = FALSE
   )
@@ -260,6 +264,9 @@ analyse_game <- function(
     pos$stm[k + 1]      <- engine$stm
     pos$best[k + 1]     <- res$bestmove
     pos$best_san[k + 1] <- if (nrow(top)) top$san else NA_character_
+    pos$win[k + 1]      <- if (nrow(top)) top$win else NA_real_
+    pos$draw[k + 1]     <- if (nrow(top)) top$draw else NA_real_
+    pos$loss[k + 1]     <- if (nrow(top)) top$loss else NA_real_
     # info `nodes` is a running total, so the search's is the largest
     # (none at mate or stalemate, where nothing is searched)
     nodes               <- res$info$nodes[!is.na(res$info$nodes)]
@@ -275,6 +282,10 @@ analyse_game <- function(
   # A mate score of 0 has no sign: the side to move is the one mated
   mated <- ifelse(!is.na(pos$mate) & pos$mate == 0, pos$stm, NA)
   wp    <- win_pct(pos$cp, pos$mate, mated)
+
+  # The engine's win/draw/loss probabilities, turned to White's view
+  white_win <- ifelse(pos$stm == "w", pos$win, pos$loss)
+  black_win <- ifelse(pos$stm == "w", pos$loss, pos$win)
 
   ply          <- seq_len(n)
   side         <- pos$stm[ply]                   # side to move = the mover
@@ -307,6 +318,9 @@ analyse_game <- function(
     best_san         = pos$best_san[ply],
     eval             = pos$cp[ply + 1] / 100,
     mate             = pos$mate[ply + 1],
+    white_win        = white_win[ply + 1],
+    draw             = pos$draw[ply + 1],
+    black_win        = black_win[ply + 1],
     wp_before        = wp_before,
     wp_after         = wp_after,
     wp_loss          = wp_loss,
@@ -318,7 +332,13 @@ analyse_game <- function(
   structure(
     out,
     headers    = game$headers,
-    start_eval = list(cp = pos$cp[1], mate = pos$mate[1]),
+    start_eval = list(
+      cp        = pos$cp[1],
+      mate      = pos$mate[1],
+      white_win = white_win[1],
+      draw      = pos$draw[1],
+      black_win = black_win[1]
+    ),
     fen        = fen,
     engine     = engine$id,
     limits     = limits,

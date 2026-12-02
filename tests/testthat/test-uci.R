@@ -14,7 +14,7 @@ test_that("a full info line is parsed into typed columns", {
   expect_identical(r$score_type, "cp")
   expect_identical(r$score, -35)
   expect_true(is.na(r$bound))
-  expect_identical(c(r$wdl_w, r$wdl_d, r$wdl_l), c(30L, 900L, 70L))
+  expect_equal(c(r$win, r$draw, r$loss), c(0.03, 0.9, 0.07))
   expect_identical(r$nodes, 3e9)   # bigger than .Machine$integer.max
   expect_identical(r$time_ms, 2500)
   expect_identical(r$pv, "e7e5 g1f3 b8c6")

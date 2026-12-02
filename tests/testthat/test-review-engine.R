@@ -12,7 +12,7 @@ test_that("analyse_game() returns one tidy row per move", {
     rv,
     c(
       "ply", "move_no", "side", "san", "uci", "best_uci", "best_san", "eval", "mate",
-      "wp_before", "wp_after", "wp_loss", "cp_loss", "accuracy", "class"
+      "white_win", "draw", "black_win", "wp_before", "wp_after", "wp_loss", "cp_loss", "accuracy", "class"
     )
   )
   expect_identical(rv$ply, 1:33)
@@ -32,6 +32,14 @@ test_that("analyse_game() returns one tidy row per move", {
   expect_identical(rv$mate[33], 0)
   expect_equal(rv$wp_after[33], 100)
   expect_identical(rv$class[33], "best")
+  # The engine's WDL, from White's view: sums to 1, and White has won
+  # after the mate
+  if ("UCI_ShowWDL" %in% sf$options$name) {
+    wdl <- rv$white_win + rv$draw + rv$black_win
+    expect_equal(wdl, rep(1, 33), tolerance = 0.002)
+    expect_equal(rv$white_win[33], 1)
+    expect_named(attr(rv, "start_eval"), c("cp", "mate", "white_win", "draw", "black_win"))
+  }
   # Engine's own moves count as no loss
   same <- rv$uci == rv$best_uci
   expect_true(all(rv$wp_loss[same] == 0 & rv$accuracy[same] == 100))

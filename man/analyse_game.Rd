@@ -72,7 +72,8 @@ A data frame of class \code{sf_review}, one row per move (ply):\tabular{ll}{
    \code{best_uci}, \code{best_san} \tab the engine's choice in the position before the move \cr
    \code{eval} \tab evaluation after the move, in pawns, White's view (\code{NA} for a mate) \cr
    \code{mate} \tab moves to mate after the move, White's view (\code{NA} if none) \cr
-   \code{wp_before}, \code{wp_after} \tab White's Win\% before and after the move \cr
+   \code{white_win}, \code{draw}, \code{black_win} \tab the engine's own probabilities of each result after the move, 0 to 1 (\code{NA} if the engine doesn't report them; see "Win, draw and loss" in \link{sf_search}) \cr
+   \code{wp_before}, \code{wp_after} \tab White's Win\% before and after the move, from Lichess's model (see \code{\link[=win_pct]{win_pct()}}) \cr
    \code{wp_loss} \tab Win\% points the mover lost (0 for the engine's move) \cr
    \code{cp_loss} \tab centipawns the mover lost, evaluations clipped to +/-1000 with mates as +/-1000 (for ACPL) \cr
    \code{accuracy} \tab the move's accuracy, see \code{\link[=move_accuracy]{move_accuracy()}} \cr
@@ -80,8 +81,8 @@ A data frame of class \code{sf_review}, one row per move (ply):\tabular{ll}{
 }
 
 
-Attributes: \code{headers} (the PGN tags), \code{start_eval} (\code{cp} and \code{mate} of
-the starting position), \code{fen} (the starting FEN or \code{NULL}), \code{engine}
+Attributes: \code{headers} (the PGN tags), \code{start_eval} (\code{cp}, \code{mate},
+\code{white_win}, \code{draw} and \code{black_win} of the starting position), \code{fen} (the starting FEN or \code{NULL}), \code{engine}
 (the name the engine reports, e.g. \code{"Stockfish 17.1"}), \code{limits} (the
 search limits), \code{options} (the engine options given), \code{nodes} (the
 nodes searched in each position, the start first, in game order) and

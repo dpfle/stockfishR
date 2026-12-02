@@ -15,9 +15,9 @@ info_template <- function() {
     score_type = NA_character_,   # "cp" (centipawns) or "mate" (moves)
     score      = NA_real_,        # side to move's point of view
     bound      = NA_character_,   # "lower"/"upper" if the score is a limit
-    wdl_w      = NA_integer_,     # win/draw/loss per mille, side to move's
-    wdl_d      = NA_integer_,     #   view; only with UCI_ShowWDL = true
-    wdl_l      = NA_integer_,
+    win        = NA_real_,        # the engine's win/draw/loss probabilities,
+    draw       = NA_real_,        #   0 to 1, side to move's view (`wdl`,
+    loss       = NA_real_,        #   printed per mille with UCI_ShowWDL)
     nodes      = NA_real_,        # positions searched so far
     nps        = NA_real_,        # nodes per second
     hashfull   = NA_integer_,     # hash table fill, per mille
@@ -78,11 +78,12 @@ parse_info_line <- function(line) {
         i       <- i + 1L
       }
     } else if (key == "wdl") {
-      w       <- as.integer(tok[i + 1:3])
-      r$wdl_w <- w[1]
-      r$wdl_d <- w[2]
-      r$wdl_l <- w[3]
-      i       <- i + 4L
+      # `wdl 120 850 30`: per mille, so divide by 1000 for probabilities
+      w      <- as.numeric(tok[i + 1:3]) / 1000
+      r$win  <- w[1]
+      r$draw <- w[2]
+      r$loss <- w[3]
+      i      <- i + 4L
     } else if (key == "pv") {
       # The principal variation runs to the end of the line
       if (i < n) r$pv <- paste(tok[(i + 1L):n], collapse = " ")

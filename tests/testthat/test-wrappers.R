@@ -58,7 +58,7 @@ test_that("position_eval() gives one row with both points of view", {
   ev <- position_eval(moves = "e2e4", depth = 6, engine = sf)
   expect_s3_class(ev, "data.frame")
   expect_equal(nrow(ev), 1)
-  expect_named(ev, c("stm", "score_type", "score", "score_white", "depth", "bestmove", "fen"))
+  expect_named(ev, c("stm", "score_type", "score", "score_white", "win", "draw", "loss", "depth", "bestmove", "fen"))
   expect_identical(ev$stm, "b")
   expect_equal(ev$score_white, -ev$score)
 
@@ -66,6 +66,12 @@ test_that("position_eval() gives one row with both points of view", {
   mated <- position_eval(moves = c("f2f3", "e7e5", "g2g4", "d8h4"), depth = 3, engine = sf)
   expect_identical(mated$score_type, "mate")
   expect_identical(mated$bestmove, "(none)")
+  if ("UCI_ShowWDL" %in% sf$options$name) {
+    # No search at mate, so no engine WDL: filled in as the known result
+    expect_identical(c(mated$win, mated$draw, mated$loss), c(0, 0, 1))
+    stalemate <- position_eval(fen = "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1", depth = 3, engine = sf)
+    expect_identical(c(stalemate$win, stalemate$draw, stalemate$loss), c(0, 1, 0))
+  }
 })
 
 test_that("position queries: legal_moves(), in_check(), fen_after(), side_to_move()", {

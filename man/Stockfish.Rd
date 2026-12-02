@@ -75,7 +75,10 @@ if (!is.na(stockfish_path(required = FALSE))) {
 one row per option: \code{name}, \code{type} (\code{spin}, \code{check}, \code{combo},
 \code{button}, \code{string}), \code{default}, \code{min}, \code{max}, and \code{vars} (the
 allowed values of a \code{combo}, separated by \code{|}). Read-only; use
-\verb{$set_option()} to change a value and \verb{$get_option()} to read one.}
+\verb{$set_option()} to change a value and \verb{$get_option()} to read one.
+\code{default} is the engine's own, except that stockfishR turns
+\code{UCI_ShowWDL} on by default, so searches report the engine's
+win/draw/loss probabilities (see \link{sf_search}).}
 
     \item{\code{defaults}}{This engine's defaults, as a named list (read-only):
 the default search limits, then every engine option whose value

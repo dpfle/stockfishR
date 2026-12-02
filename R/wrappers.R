@@ -81,8 +81,10 @@
 #'   when there is none (checkmate or stalemate).
 #' * `position_eval()`: a one-row data frame with the side to move (`stm`), the
 #'   score from the side to move's view (`score_type`, `score`), the same
-#'   score from White's view (`score_white`), the search `depth`, the best
-#'   move (`bestmove`, UCI) and the position's `fen`.
+#'   score from White's view (`score_white`), the engine's win/draw/loss
+#'   probabilities for the side to move (`win`, `draw`, `loss`; see
+#'   [sf_search]), the search `depth`, the best move (`bestmove`, UCI) and
+#'   the position's `fen`.
 #' @seealso [legal_moves()] and [fen_after()] for position queries;
 #'   [sf_options()] to list arguments and set defaults.
 #' @export
@@ -223,6 +225,9 @@ position_eval <- function(
     score_type       = top$score_type,
     score            = top$score,
     score_white      = top$score_white,
+    win              = top$win,
+    draw             = top$draw,
+    loss             = top$loss,
     depth            = top$depth,
     bestmove         = res$bestmove,
     fen              = engine$fen,
