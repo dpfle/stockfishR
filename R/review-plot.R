@@ -19,8 +19,7 @@
 #' nodes searched per move.
 #'
 #' Nothing is marked as a mistake or blunder: those depend on thresholds
-#' that are a choice, not engine output. [summary()][summary.sf_review] and
-#' the `class` column of the review have them.
+#' that are a choice, not engine output.
 #'
 #' @param x An `sf_review` from [analyse_game()].
 #' @param cap Largest evaluation drawn, in pawns. Larger ones, and mates,

@@ -37,6 +37,27 @@
   candidate moves as one `candidates` argument, in SAN or UCI (mixed is
   fine), instead of separate `san` and `uci` arguments; `fen` and `moves`
   still give the position, as in `analyse_position()`.
+* Searches report Stockfish's own win/draw/loss probabilities. The engine
+  starts with `UCI_ShowWDL` on (stockfishR's default for that option;
+  `uci_showwdl = FALSE` turns it off), and search results have `win`,
+  `draw` and `loss` (0 to 1, side to move's view) in place of the per-mille
+  `wdl_w`, `wdl_d` and `wdl_l`. `position_eval()` adds the same three
+  columns, and `analyse_game()` adds `white_win`, `draw` and `black_win`.
+  stockfishR reports the engine's model and never computes its own.
+* Game review reports engine output only. Removed, with no aliases:
+  `win_pct()` (Lichess's Win% curve), `move_accuracy()`, `game_accuracy()`,
+  `classify_move()` (Chess.com's move-class thresholds), and the
+  `wp_before`, `wp_after`, `wp_loss`, `accuracy` and `class` columns of
+  `analyse_game()`. They are definitions layered on the engine rather than
+  engine output, and belong in a separate analysis package. `cp_loss` is
+  now the plain difference of the evaluations before and after the move,
+  from the mover's view: no longer clipped to ±1000, floored at 0 or set to
+  0 for the engine's own move, and `NA` when either side is a mate.
+  `summary()` gives `moves`, `engine_moves` (moves that were the engine's
+  choice) and `mean_cp_loss` per side; `move_table()` and printing drop the
+  classes and the accuracy line. The removed code is in `R/review.R` and
+  `tests/testthat/test-review-scoring.R` at tag `v0.1.0`, and in its last
+  form at commit 809931f.
 * `evaluate()` is now `position_eval()`, a getter named for what it returns
   (pairs with `best_move()`). No alias.
 * `analyse_game()` searches the positions backward by default (last to

@@ -3,7 +3,7 @@
 \name{analyse_game}
 \alias{analyse_game}
 \alias{analyse_pgn}
-\title{Review a game: evaluate every position and score every move}
+\title{Review a game: evaluate every position}
 \usage{
 analyse_game(
   game,
@@ -73,11 +73,7 @@ A data frame of class \code{sf_review}, one row per move (ply):\tabular{ll}{
    \code{eval} \tab evaluation after the move, in pawns, White's view (\code{NA} for a mate) \cr
    \code{mate} \tab moves to mate after the move, White's view (\code{NA} if none) \cr
    \code{white_win}, \code{draw}, \code{black_win} \tab the engine's own probabilities of each result after the move, 0 to 1 (\code{NA} if the engine doesn't report them; see "Win, draw and loss" in \link{sf_search}) \cr
-   \code{wp_before}, \code{wp_after} \tab White's Win\% before and after the move, from Lichess's model (see \code{\link[=win_pct]{win_pct()}}) \cr
-   \code{wp_loss} \tab Win\% points the mover lost (0 for the engine's move) \cr
-   \code{cp_loss} \tab centipawns the mover lost, evaluations clipped to +/-1000 with mates as +/-1000 (for ACPL) \cr
-   \code{accuracy} \tab the move's accuracy, see \code{\link[=move_accuracy]{move_accuracy()}} \cr
-   \code{class} \tab see \code{\link[=classify_move]{classify_move()}} \cr
+   \code{cp_loss} \tab centipawns the move gave up: the evaluation before it minus the evaluation after it, from the mover's point of view, unclipped (\code{NA} if either is a mate) \cr
 }
 
 
@@ -88,19 +84,25 @@ search limits), \code{options} (the engine options given), \code{nodes} (the
 nodes searched in each position, the start first, in game order) and
 \code{direction}.
 
-Printing shows a move table and each side's accuracy;
-\link[=summary.sf_review]{summary()} gives per-side figures, and
-\link[=plot.sf_review]{plot()} the evaluation graph.
+\code{cp_loss} is a difference of two independent searches, so it can be
+a few centipawns either way even for the engine's own move, and is
+negative when the position after the move searched better than the
+one before. It is reported as is, not rounded, floored or clipped.
+
+Printing shows a move table; \link[=summary.sf_review]{summary()} gives
+per-side figures, and \link[=plot.sf_review]{plot()} the evaluation graph.
 }
 \description{
 Searches the starting position and the position after each move (so
-\eqn{n + 1} searches for \eqn{n} moves), then scores each move by how
-much it changed the mover's winning chances.
+\eqn{n + 1} searches for \eqn{n} moves), and reports for each move the
+engine's evaluation after it, the engine's own choice before it, its
+win/draw/loss probabilities and how many centipawns the move gave up.
 
-A move counts as no loss when it is the engine's own choice in the
-position before it, or when it delivers mate. (Two independent searches
-can disagree by a few centipawns; this keeps the engine's move from being
-marked down against itself.)
+Only the engine's output, and plain differences of it, are reported.
+Judgements built on top of it, such as a win-probability curve, an
+accuracy score or labels like "mistake" and "blunder", depend on
+definitions and thresholds that are a choice, so they are left to the
+user.
 
 By default the positions are searched backward, from the last to the
 first; see "Backward or forward" below. The result is in game order
@@ -146,5 +148,5 @@ if (!is.na(stockfish_path(required = FALSE))) {
 }
 }
 \seealso{
-\code{\link[=game_accuracy]{game_accuracy()}}, \code{\link[=move_table]{move_table()}}, \link[=plot.sf_review]{plot()}.
+\code{\link[=move_table]{move_table()}}, \link[=plot.sf_review]{plot()}.
 }

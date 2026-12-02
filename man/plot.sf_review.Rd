@@ -34,8 +34,7 @@ shows its own version), the search limits, and the median number of
 nodes searched per move.
 
 Nothing is marked as a mistake or blunder: those depend on thresholds
-that are a choice, not engine output. \link[=summary.sf_review]{summary()} and
-the \code{class} column of the review have them.
+that are a choice, not engine output.
 }
 \examples{
 if (!is.na(stockfish_path(required = FALSE)) && requireNamespace("ggplot2", quietly = TRUE)) {

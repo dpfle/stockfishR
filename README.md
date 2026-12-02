@@ -14,7 +14,8 @@ Chess Interface), and gives you search results as data frames. It also
 converts between SAN (`"Nxe5+"`) and UCI (`"f3e5"`) move notation, using the
 engine itself as the move generator.
 
-On top of that it reviews games (win probability, accuracy, move classes),
+On top of that it reviews games (evaluations and the engine's own
+win/draw/loss probabilities),
 ranks every legal move at every ply, draws evaluation graphs, plays
 engine-vs-engine games and writes PGN.
 
@@ -92,7 +93,7 @@ analyse_position("1n2B3/1KP2PPN/3k2nr/R7/8/8/8/8 w - - 0 1")   # any FEN; 1 s se
 
 pgn <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
 rv  <- analyse_game(pgn, depth = 14)                    # one row per move
-summary(rv)                                             # accuracy per side
+summary(rv)                                             # per side
 ```
 
 `analyse()` and `analyse_fen()` are other names for `analyse_position()`,
@@ -162,9 +163,9 @@ with `options(stockfishR.progress = FALSE)`; see `?stockfishR-progress`.
 ```r
 pgn <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
 
-rv <- analyse_game(pgn, depth = 18)   # one row per move: eval, Win%, accuracy, class
+rv <- analyse_game(pgn, depth = 18)   # one row per move: eval, best move, win/draw/loss
 rv                                    # scoresheet with evaluations
-summary(rv)                           # accuracy, ACPL, move-class counts per side
+summary(rv)                           # engine moves and mean centipawn loss per side
 plot(rv)                              # evaluation bar chart, pawns capped at ±10 (ggplot2)
 
 ms <- rank_moves(pgn, depth = 10)     # every legal move at every ply, ranked
