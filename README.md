@@ -115,9 +115,9 @@ uci_to_san(c("e2e4", "e7e5", "g1f3"))                   # "e4" "e5" "Nf3"
 read_pgn_moves(pgn)
 ```
 
-Engine options go in the same call as the search limits, and apply to that
-call only. The common ones (`multipv`, `threads`, `hash`) are named
-arguments; any other goes in `...`. Their names are Stockfish's own UCI
+Engine options go in the same call as the search limits, flat and by name,
+and like them apply to that call only. The common ones (`multipv`,
+`threads`, `hash`) are named arguments; any other goes in `...`. Their names are Stockfish's own UCI
 option names, snake_cased (`UCI_LimitStrength` becomes `uci_limitstrength`),
 so the clunky ones are the engine's, not ours. See "Engine strength" in
 `?sf_options` for the ones that weaken it.
@@ -129,14 +129,17 @@ analyse_position(moves = ruy, depth = 18, skill_level = 5)   # any other option
 ```
 
 `sf_options()` lists every argument (our search limits and the binary's
-own options) with its default, and sets defaults for the rest of the
-session, like base R's `options()`:
+own options) with its default, and changes the shared engine's defaults,
+like base R's `options()`. The rule is the one `print(x, digits = 3)`
+follows: **an argument to a call applies to that call only; defaults
+change only through a setter.**
 
 ```r
 sf_options()                                            # names, defaults, ranges
 old <- sf_options(hash = 512, multipv = 5, movetime = 10000)
 analyse_position(moves = ruy)                           # uses those
 analyse_position(moves = ruy, multipv = 1)              # one-off override
+analyse_position(moves = ruy)                           # five lines again
 sf_options(old)                                         # undo
 ```
 
@@ -185,17 +188,20 @@ play_engine(you = "white", elo = 1400)   # or play it yourself in the console
 The functions above all drive one shared engine, `sf_default()`. To run
 several engines (different versions or settings, parallel work), create
 them with the `Stockfish` R6 class. Each object is a running engine process
-with its own position and options; the methods mirror the functions:
+with its own position and its own defaults, given by name exactly as in the
+functions; the methods mirror the functions:
 
 ```r
-sf <- Stockfish$new(options = list(Threads = 1, Hash = 64, UCI_ShowWDL = TRUE))
+sf <- Stockfish$new(threads = 1, hash = 64, depth = 18, uci_showwdl = TRUE)
 sf$position(moves = ruy)
-sf                                       # engine, FEN and board
+sf                                       # engine, defaults, FEN and board
 
-res <- sf$analyse(moves = ruy, depth = 18, multipv = 3)   # options are one-off
+res <- sf$analyse(moves = ruy, multipv = 3)   # depth 18; multipv is one-off
 res$final                                # one row per line (see ?sf_search)
 res$info                                 # how the evaluation evolved with depth
-sf$set_option("MultiPV", 2)              # a lasting change
+old <- sf$set_defaults(multipv = 2, depth = 12)   # a lasting change
+sf$defaults
+sf$set_defaults(old)                     # undo
 
 analyse_game(pgn, depth = 14, engine = sf)   # any function, with engine =
 sf_set_default(sf)                           # or make it the shared engine

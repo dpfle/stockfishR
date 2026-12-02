@@ -137,7 +137,7 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #'   or UCI (e.g. `c("e2e4", "e7e5")`), mixed if you like.
 #' @inheritParams analyse_position
 #' @param depth,nodes,movetime Search limits per position. With none given
-#'   here or in [sf_options()], `r fallback_doc("review")`, the same for
+#'   here or as the engine's default (see [sf_options()]), `r fallback_doc("review")`, the same for
 #'   every move.
 #' @param threads,hash,... Engine options for this run, and any other search
 #'   limits or engine options in `...`, as for [analyse()]. Options are set

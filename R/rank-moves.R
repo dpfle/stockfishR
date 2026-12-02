@@ -15,8 +15,7 @@
 #' Search limits (`depth`, `nodes`, `movetime`, ...) are passed to `$go()`.
 #' Engine options (`multipv`, `threads`, `hash`, others in `...`) apply for
 #' the run only and are restored afterwards, even on error; any not given
-#' fall back to the session defaults from [sf_options()], then to the
-#' engine's current value.
+#' fall back to the engine's defaults (see [sf_options()]).
 #'
 #' @details
 #' **Effort.** With MultiPV every root move is searched to the full depth,
@@ -34,7 +33,7 @@
 #'
 #' @inheritParams analyse_game
 #' @param depth,nodes,movetime Search limits per position. Give at least
-#'   one, e.g. `depth = 10`, here or in [sf_options()].
+#'   one, e.g. `depth = 10`, here or as the engine's default (see [sf_options()]).
 #' @param multipv Lines per search. The default, 256, is the engine's
 #'   maximum and covers every legal move in any position. Lower values give
 #'   only the top moves (with a warning for each position where moves were

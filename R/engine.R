@@ -54,13 +54,21 @@
 #'
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE))) {
-#'   sf <- Stockfish$new(options = list(Threads = 1, Hash = 16))
+#'   # Settings given here are this engine's defaults
+#'   sf <- Stockfish$new(threads = 1, hash = 16, depth = 12)
 #'   sf
 #'
-#'   # Search the position after 1. e4 e5 2. Nf3
-#'   res <- sf$analyse(moves = c("e4", "e5", "Nf3"), depth = 12)
+#'   # Search the position after 1. e4 e5 2. Nf3 (to depth 12)
+#'   res <- sf$analyse(moves = c("e4", "e5", "Nf3"))
 #'   res$bestmove
 #'   res$final
+#'
+#'   # Arguments to a search apply to that search only ...
+#'   sf$analyse(moves = c("e4", "e5", "Nf3"), depth = 8, multipv = 3)
+#'   # ... defaults change only through the setter
+#'   old <- sf$set_defaults(depth = 10, multipv = 2)
+#'   sf$defaults
+#'   sf$set_defaults(old)   # undo
 #'
 #'   # Compare a few candidate moves for Black
 #'   sf$compare_moves(
@@ -104,6 +112,33 @@ Stockfish <- R6::R6Class(
       private$.options
     },
 
+    #' @field defaults This engine's defaults, as a named list (read-only):
+    #'   the default search limits, then every engine option whose value
+    #'   differs from the engine's own default, under the argument names
+    #'   used by `$set_defaults()` (e.g. `depth`, `multipv`, `skill_level`).
+    #'   Change them with `$set_defaults()`.
+    defaults = function(value) {
+      if (!missing(value)) {
+        sf_abort(
+          "`defaults` is read-only; change it with `$set_defaults()`.",
+          class = "stockfishR_read_only"
+        )
+      }
+      lim  <- private$limits[intersect(search_limit_names(), names(private$limits))]
+      opts <- private$values
+      if (length(opts)) {
+        row  <- match(names(opts), private$.options$name)
+        same <- vapply(
+          seq_along(opts),
+          function(i) identical(uci_value(opts[[i]]), private$.options$default[row[i]]),
+          TRUE
+        )
+        opts <- opts[!same]
+        names(opts) <- arg_name(names(opts))
+      }
+      c(lim, opts)
+    },
+
     #' @field fen FEN of the current position (read-only). Updated by
     #'   `$position()`.
     fen = function(value) {
@@ -123,36 +158,82 @@ Stockfish <- R6::R6Class(
     # ---- Lifecycle -------------------------------------------------------
 
     #' @description
-    #' Start the engine, complete the UCI handshake and apply any startup
-    #' options.
+    #' Start the engine, complete the UCI handshake and apply any settings
+    #' given.
+    #'
+    #' Settings are given by name, in snake_case, exactly as in the search
+    #' functions such as [analyse()]: search limits (`depth`, `nodes`,
+    #' `movetime`, `mate`) and engine options (`multipv`, `threads`,
+    #' `hash`, `skill_level`, `uci_showwdl`, ...). They become this
+    #' engine's **defaults**: options are set on the engine, and limits are
+    #' used by every search that doesn't give its own. Change them later
+    #' with `$set_defaults()`; see that method for the rules.
     #'
     #' @param path Path to the engine binary. Defaults to
     #'   [stockfish_path()], which checks `STOCKFISH_PATH` and common
     #'   install locations. Any Stockfish version or Stockfish-based fork
     #'   works; see "Other engines" in [stockfish_path()].
-    #' @param options Named list of UCI options to set at startup, e.g.
-    #'   `list(Threads = 1, Hash = 64, UCI_ShowWDL = TRUE)`. Names are
-    #'   matched case-insensitively.
-    #' @param timeout Seconds to wait for the engine to start.
+    #' @param ... Other default search limits and engine options by name,
+    #'   e.g. `skill_level = 5` or `uci_showwdl = TRUE`. Names are matched
+    #'   ignoring case, spaces and underscores; [sf_options()] lists them
+    #'   all. A single unnamed list of settings, e.g. a saved configuration
+    #'   or the value of `$defaults`, is also accepted.
+    #' @param depth,nodes,movetime Default search limits: depth in plies,
+    #'   number of positions, or time in milliseconds.
+    #' @param multipv,threads,hash Engine options `MultiPV` (lines to
+    #'   report), `Threads` and `Hash` (table size in MB).
+    #' @param timeout Seconds to wait for the engine to start. (Not a search
+    #'   limit: a default search `timeout` is set with `$set_defaults()`.)
     #' @return A new `Stockfish` object.
     initialize = function(
-      path    = stockfish_path(),
-      options = list(),
-      timeout = 30
+      path     = stockfish_path(),
+      ...,
+      depth    = NULL,
+      nodes    = NULL,
+      movetime = NULL,
+      multipv  = NULL,
+      threads  = NULL,
+      hash     = NULL,
+      timeout  = 30
     ) {
+      if (is.list(path)) {
+        sf_abort(
+          "`path` must be a file path. To pass a list of settings, give the path first: ",
+          "`Stockfish$new(stockfish_path(), settings)`.",
+          class = "stockfishR_bad_argument"
+        )
+      }
       if (!is.character(path) || length(path) != 1L || is.na(path)) {
         sf_abort("`path` must be a single file path.", class = "stockfishR_bad_argument")
       }
       if (!file.exists(path)) {
         sf_abort("No engine binary at '", path, "'.", class = "stockfishR_no_engine")
       }
-      if (length(options) && (is.null(names(options)) || any(!nzchar(names(options))))) {
-        sf_abort("`options` must be a named list.", class = "stockfishR_bad_argument")
-      }
+      # Named formals first, then `...`, the same order as the wrappers.
+      # NULL formals are "not given" and dropped.
+      formal <- Filter(
+        Negate(is.null),
+        list(
+          depth    = depth,
+          nodes    = nodes,
+          movetime = movetime,
+          multipv  = multipv,
+          threads  = threads,
+          hash     = hash
+        )
+      )
+      settings <- c(formal, splice_settings(list(...)))
 
       private$.path <- normalizePath(path)
       private$start(timeout)
-      for (nm in names(options)) self$set_option(nm, options[[nm]])
+      # A bad setting is an error, and shouldn't leave a process running
+      tryCatch(
+        self$set_defaults(settings),
+        error = function(e) {
+          self$quit()
+          stop(e)
+        }
+      )
       invisible(self)
     },
 
@@ -182,7 +263,8 @@ Stockfish <- R6::R6Class(
 
     #' @description
     #' Stop the engine if it is running and start a fresh process from the
-    #' same binary, re-applying every option set so far. Use this after the
+    #' same binary, re-applying every option set so far (the engine's
+    #' defaults are kept). Use this after the
     #' engine has exited (e.g. on an illegal move under Stockfish 17+). The
     #' position is reset to the starting position.
     #'
@@ -245,8 +327,12 @@ Stockfish <- R6::R6Class(
     # ---- Engine options --------------------------------------------------
 
     #' @description
-    #' Set a UCI option. The name is matched case-insensitively against the
-    #' options the engine advertised at startup (see the `options` field).
+    #' Set a UCI option, by the engine's own name. The name is matched
+    #' case-insensitively against the options the engine advertised at
+    #' startup (see the `options` field). The value stays until changed, so
+    #' it's the engine's default for that option: `sf$set_option("Hash",
+    #' 256)` is the same as `sf$set_defaults(hash = 256)`. This is also how
+    #' to press a button option such as `"Clear Hash"`.
     #'
     #' @param name Option name, e.g. `"Threads"` or `"skill level"`.
     #' @param value Value to set. Logicals become `true`/`false`; numbers are
@@ -283,6 +369,68 @@ Stockfish <- R6::R6Class(
         check = identical(row$default, "true"),
         row$default
       )
+    },
+
+    #' @description
+    #' Set or unset this engine's defaults: search limits and engine
+    #' options that apply to every search unless the search is given its
+    #' own. Works like base R's [options()]: settings are given by name
+    #' (or as one unnamed list), `name = NULL` unsets one, and the previous
+    #' values are returned invisibly, so `sf$set_defaults(old)` undoes a
+    #' change. [sf_options()] does the same for the shared engine.
+    #'
+    #' **The rule:** an argument to a search (`sf$analyse(depth = 20)`,
+    #' `analyse(multipv = 3)`) applies to that search only. Defaults change
+    #' only through this method (or [sf_options()], or `$set_option()` for
+    #' an option). So after `sf$analyse(movetime = 5000)`, the next
+    #' `sf$analyse()` is back to the default.
+    #'
+    #' **Precedence**, highest first: the search's own arguments, then this
+    #' engine's defaults, then (for the functions such as [analyse()], not
+    #' the methods) a built-in fallback search limit. A search given any of
+    #' `depth`, `nodes`, `movetime` or `mate` uses those *instead of* the
+    #' default ones, so a default `movetime` doesn't also cap a `depth`
+    #' search; a default `timeout` still applies.
+    #'
+    #' A default option is set on the engine and left there, so an expensive
+    #' option such as `hash` is changed once rather than on every search.
+    #' Unsetting it (`hash = NULL`) puts back the engine's own default.
+    #'
+    #' @param ... Settings as `name = value`, or `name = NULL` to unset one:
+    #'   search limits (`depth`, `nodes`, `movetime`, `mate`, `timeout`) and
+    #'   any engine option, named as for `$new()`. A single unnamed list
+    #'   (as returned by an earlier call, or `$defaults`) is also accepted.
+    #' @return The previous values of the settings given, invisibly, as a
+    #'   named list (`NULL` for one that wasn't set).
+    set_defaults = function(...) {
+      args <- splice_settings(list(...))
+      if (!length(args)) return(invisible(list()))
+
+      # Resolve names (and check them) as the search functions do. NULLs
+      # (unset) are kept: subsetting a list keeps NULL elements.
+      split <- split_engine_args(self, args)
+      if ("searchmoves" %in% names(split$limits)) {
+        sf_abort(
+          "`searchmoves` depends on the position, so it can't be a default.",
+          class = "stockfishR_bad_argument"
+        )
+      }
+      for (nm in names(split$limits)) check_limit_value(nm, split$limits[[nm]])
+      for (nm in names(split$options)) check_option_value(self, nm, split$options[[nm]])
+
+      # Previous values, under the argument names, NULL where not set
+      now <- self$defaults
+      key <- c(names(split$limits), arg_name(names(split$options)))
+      old <- stats::setNames(vector("list", length(key)), key)
+      for (k in intersect(key, names(now))) old[k] <- list(now[[k]])
+
+      for (nm in names(split$limits)) private$limits[nm] <- list(split$limits[[nm]])
+      private$limits <- Filter(Negate(is.null), private$limits)
+      for (nm in names(split$options)) {
+        value <- split$options[[nm]] %||% option_default(self, nm)
+        self$set_option(nm, value)
+      }
+      invisible(old)
     },
 
     # ---- Position --------------------------------------------------------
@@ -376,9 +524,10 @@ Stockfish <- R6::R6Class(
 
     #' @description
     #' Search the current position. At least one limit is required, since an
-    #' unlimited search never returns. If several are given, the search stops
-    #' at whichever is reached first. For reproducible results use
-    #' `Threads = 1` and a `nodes` limit rather than `movetime`.
+    #' unlimited search never returns: given here, or else the engine's
+    #' default limits (see `$set_defaults()`). If several are given, the
+    #' search stops at whichever is reached first. For reproducible results
+    #' use `threads = 1` and a `nodes` limit rather than `movetime`.
     #'
     #' Pressing Esc / Ctrl-C during a long search stops the engine cleanly
     #' and raises a `stockfishR_interrupted` error; the engine stays usable.
@@ -395,7 +544,8 @@ Stockfish <- R6::R6Class(
     #' @param searchmoves Optional character vector of UCI moves. If given,
     #'   only these moves are searched at the root. Each must be legal in the
     #'   current position.
-    #' @param timeout Seconds R waits for `bestmove` before giving up.
+    #' @param timeout Seconds R waits for `bestmove` before giving up:
+    #'   the engine's default `timeout` if it has one, else 3600.
     #' @param progress Whether to show a progress bar if the search runs
     #'   long (interactive sessions only; see [stockfishR-progress]).
     #'   Defaults to the `stockfishR.progress` option, `TRUE` if unset.
@@ -409,17 +559,24 @@ Stockfish <- R6::R6Class(
       movetime    = NULL,
       mate        = NULL,
       searchmoves = NULL,
-      timeout     = 3600,
+      timeout     = NULL,
       progress    = getOption("stockfishR.progress", TRUE)
     ) {
-      # c() drops NULLs, so this keeps only the limits that were given
+      # c() drops NULLs, so this keeps only the limits that were given.
+      # With none, use the engine's default ones (all of them or none: see
+      # set_defaults()).
       limits <- c(depth = depth, nodes = nodes, movetime = movetime, mate = mate)
       if (!length(limits)) {
+        limits <- unlist(private$limits[intersect(budget_limits, names(private$limits))])
+      }
+      if (!length(limits)) {
         sf_abort(
-          "Give at least one of `depth`, `nodes`, `movetime` or `mate`.",
+          "Give at least one of `depth`, `nodes`, `movetime` or `mate`, ",
+          "or set a default with `$set_defaults()`.",
           class = "stockfishR_bad_argument"
         )
       }
+      timeout <- timeout %||% private$limits$timeout %||% go_timeout
       args <- paste(names(limits), vapply(limits, uci_value, ""), collapse = " ")
 
       if (length(searchmoves)) {
@@ -492,12 +649,12 @@ Stockfish <- R6::R6Class(
     #' @description
     #' Set a position and search it: `$position()` followed by `$go()`.
     #'
-    #' UCI options given here (e.g. `multipv = 3`, `hash = 256`) apply to
-    #' this search only: the engine's previous values are put back when it
-    #' returns, even on error or interrupt. To change an option for good,
-    #' use `$set_option()`. Unlike the function [analyse()], the method
-    #' doesn't use session defaults from [sf_options()] and has no fallback
-    #' search limit.
+    #' Everything given here applies to this search only. Engine options
+    #' (e.g. `multipv = 3`, `hash = 256`) are put back to the engine's
+    #' defaults when it returns, even on error or interrupt; search limits
+    #' not given come from the engine's defaults (see `$set_defaults()`).
+    #' Unlike the function [analyse()], the method has no fallback search
+    #' limit: with none given and no default, it's an error.
     #'
     #' @param fen,moves The position, as for `$position()`.
     #' @param ... Search limits, passed to `$go()` (`depth`, `nodes`,
@@ -616,6 +773,8 @@ Stockfish <- R6::R6Class(
       state <- if (self$is_alive()) "running" else "stopped"
       cat("<Stockfish> ", private$.id, " (", state, ")\n", sep = "")
       cat("  path: ", private$.path, "\n", sep = "")
+      d <- self$defaults
+      if (length(d)) cat("  defaults: ", format_settings(d), "\n", sep = "")
       if (!is.null(private$.fen)) {
         cat("  fen:  ", private$.fen, "\n\n", sep = "")
         # Drawn from the stored FEN and check flag only: printing must not
@@ -640,6 +799,7 @@ Stockfish <- R6::R6Class(
     buffer   = character(),    # lines read past the last match
     pos      = list(fen = NULL, moves = character()),  # as given to position()
     values   = list(),         # option values set, by the engine's name
+    limits   = list(),         # default search limits, see set_defaults()
     legal    = NULL,           # cached legal moves; NULL = not computed
     checkers = FALSE,          # side to move in check? (from `d`)
 
@@ -663,6 +823,7 @@ Stockfish <- R6::R6Class(
       out <- self$send("uci", until = "^uciok$", timeout = timeout)
       private$.id      <- sub("^id name ", "", grep("^id name ", out, value = TRUE))[1]
       private$.options <- parse_options(grep("^option name ", out, value = TRUE))
+      warn_option_clashes(private$.options, private$.id)
 
       self$position()   # start position; also syncs and fills in `fen`
       invisible(self)

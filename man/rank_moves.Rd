@@ -25,7 +25,7 @@ vector of moves, one per element, in SAN (e.g. \code{c("e4", "e5", "Nf3")})
 or UCI (e.g. \code{c("e2e4", "e7e5")}), mixed if you like.}
 
 \item{depth, nodes, movetime}{Search limits per position. Give at least
-one, e.g. \code{depth = 10}, here or in \code{\link[=sf_options]{sf_options()}}.}
+one, e.g. \code{depth = 10}, here or as the engine's default (see \code{\link[=sf_options]{sf_options()}}).}
 
 \item{multipv}{Lines per search. The default, 256, is the engine's
 maximum and covers every legal move in any position. Lower values give
@@ -75,8 +75,7 @@ row per legal move per ply.
 Search limits (\code{depth}, \code{nodes}, \code{movetime}, ...) are passed to \verb{$go()}.
 Engine options (\code{multipv}, \code{threads}, \code{hash}, others in \code{...}) apply for
 the run only and are restored afterwards, even on error; any not given
-fall back to the session defaults from \code{\link[=sf_options]{sf_options()}}, then to the
-engine's current value.
+fall back to the engine's defaults (see \code{\link[=sf_options]{sf_options()}}).
 }
 \details{
 \strong{Effort.} With MultiPV every root move is searched to the full depth,

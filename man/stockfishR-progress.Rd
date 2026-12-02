@@ -46,7 +46,7 @@ searches inside them. Bars never show in non-interactive sessions
 (\code{Rscript}, knitr, tests).
 
 This is a display setting, not an engine option, so it is not set with
-\verb{$set_option()} or \code{\link[=sf_options]{sf_options()}}; those are for the engine's own UCI
-options.
+\verb{$set_option()} or \code{\link[=sf_options]{sf_options()}}; those are for the engine's own
+settings.
 }
 

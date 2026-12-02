@@ -15,7 +15,6 @@
 # variable in the package namespace (which is locked after loading).
 the <- new.env(parent = emptyenv())
 the$engine         <- NULL
-the$settings       <- list()        # session defaults, see sf_options()
 the$fallback_shown <- character()   # fallbacks already announced, see use_fallback_limit()
 the$batch_progress <- FALSE         # a batch bar is showing, see batch_progress()
 
@@ -31,13 +30,17 @@ the$batch_progress <- FALSE         # a batch bar is showing, see batch_progress
 #'
 #' The search functions ([analyse()], [analyse_game()], ...) use this
 #' engine unless given `engine = `. An engine created with `Stockfish$new()`
-#' is independent of it: pass it explicitly, or make it the default with
-#' `sf_set_default()`. To change settings such as `Hash` or `MultiPV` for
-#' the rest of the session, whichever engine is used, see [sf_options()].
+#' is independent of it, with its own defaults: pass it explicitly, or make
+#' it the default with `sf_set_default()`. To change the shared engine's
+#' defaults (search limits such as `depth`, options such as `hash` or
+#' `multipv`), see [sf_options()].
 #'
 #' The engine started by `sf_default()` uses [stockfish_path()] and the
-#' options in `getOption("stockfishR.default_options")`, which defaults to
-#' `list(Threads = 1)` so results are reproducible.
+#' settings in `getOption("stockfishR.defaults")`, a named list as for
+#' `Stockfish$new()`, which defaults to `list(threads = 1)` so results are
+#' reproducible. Set it in your `.Rprofile` for defaults you always want,
+#' e.g. `options(stockfishR.defaults = list(threads = 1, hash = 256,
+#' depth = 18))`.
 #'
 #' @param engine A running [Stockfish] object, or `NULL` to clear the
 #'   default (the next `sf_default()` call then starts a new one).
@@ -53,13 +56,13 @@ the$batch_progress <- FALSE         # a batch bar is showing, see batch_progress
 #'   san_to_uci(c("e4", "c5"))    # ... which this uses
 #'
 #'   # Use a stronger configuration from now on
-#'   sf_set_default(Stockfish$new(options = list(Threads = 2, Hash = 128)))
+#'   sf_set_default(Stockfish$new(threads = 2, hash = 128, depth = 16))
 #'   sf_set_default(NULL)         # stop it and clear the default
 #' }
 sf_default <- function() {
   if (is.null(the$engine) || !the$engine$is_alive()) {
-    opts       <- getOption("stockfishR.default_options", list(Threads = 1))
-    the$engine <- Stockfish$new(options = opts)
+    settings   <- getOption("stockfishR.defaults", list(threads = 1))
+    the$engine <- Stockfish$new(stockfish_path(), settings)
   }
   the$engine
 }

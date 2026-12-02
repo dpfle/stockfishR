@@ -107,7 +107,7 @@ or UCI (e.g. \code{c("e2e4", "e7e5")}).}
 \item{nodes}{Number of positions to search.}
 
 \item{movetime}{Time to search, in milliseconds. If no search limit is
-given (here or in \code{\link[=sf_options]{sf_options()}}), \code{movetime = 1000} (1 second).}
+given (here or as the engine's default), \code{movetime = 1000} (1 second).}
 
 \item{multipv}{Number of lines (principal variations) to report, best
 first. Engine option \code{MultiPV}.}
@@ -174,7 +174,7 @@ best move).
 \details{
 \strong{Search limits} (\code{depth}, \code{nodes}, \code{movetime}, and \code{mate},
 \code{searchmoves}, \code{timeout} in \code{...}) are passed to \verb{$go()}. If none of
-\code{depth}, \code{nodes}, \code{movetime} or \code{mate} is given, here or as a session
+\code{depth}, \code{nodes}, \code{movetime} or \code{mate} is given, here or as an engine
 default, the search uses \code{movetime = 1000} (1 second), and the first time
 that happens in a session a message says so. For reproducible results
 give \code{depth} or \code{nodes}: a \code{movetime} search reaches a different depth
@@ -183,10 +183,11 @@ on a different (or busier) machine. \strong{Engine options} (\code{multipv},
 only: the engine's previous values are restored when it returns, even on
 error.
 
-An argument left \code{NULL} falls back to the session default set with
-\code{\link[=sf_options]{sf_options()}}, if there is one, and otherwise to the engine's current
-value. \code{\link[=sf_options]{sf_options()}} also lists every argument the engine accepts. The
-engine used is the shared one from \code{\link[=sf_default]{sf_default()}} unless \code{engine} is
+Every argument here applies to this call only. An argument left \code{NULL}
+falls back to the engine's default: set with \code{\link[=sf_options]{sf_options()}} for the
+shared engine, or given to \code{Stockfish$new()} or \verb{$set_defaults()} for
+your own. \code{\link[=sf_options]{sf_options()}} also lists every argument the engine accepts.
+The engine used is the shared one from \code{\link[=sf_default]{sf_default()}} unless \code{engine} is
 given.
 }
 \examples{
@@ -202,5 +203,5 @@ if (!is.na(stockfish_path(required = FALSE))) {
 }
 \seealso{
 \code{\link[=legal_moves]{legal_moves()}} and \code{\link[=fen_after]{fen_after()}} for position queries;
-\code{\link[=sf_options]{sf_options()}} to list arguments and set session defaults.
+\code{\link[=sf_options]{sf_options()}} to list arguments and set defaults.
 }

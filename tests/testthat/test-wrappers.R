@@ -20,9 +20,8 @@ test_that("with no search limit the wrappers fall back to a short search", {
   expect_message(best_move(moves = ruy, engine = sf), NA)          # shown once per session
   expect_message(analyse(moves = ruy, depth = 4, engine = sf), NA) # never with a limit
 
-  # A session limit counts as given
-  old <- sf_options(depth = 4, engine = sf)
-  withr::defer(sf_options(old, engine = sf))
+  # A default limit on the engine counts as given
+  sf$set_defaults(depth = 4)
   the$fallback_shown <- character()
   expect_message(ev <- position_eval(moves = ruy, engine = sf), NA)
   expect_identical(ev$depth, 4L)

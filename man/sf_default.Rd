@@ -31,13 +31,16 @@ one with particular options, or clears it with \code{NULL}.
 
 The search functions (\code{\link[=analyse]{analyse()}}, \code{\link[=analyse_game]{analyse_game()}}, ...) use this
 engine unless given \verb{engine = }. An engine created with \code{Stockfish$new()}
-is independent of it: pass it explicitly, or make it the default with
-\code{sf_set_default()}. To change settings such as \code{Hash} or \code{MultiPV} for
-the rest of the session, whichever engine is used, see \code{\link[=sf_options]{sf_options()}}.
+is independent of it, with its own defaults: pass it explicitly, or make
+it the default with \code{sf_set_default()}. To change the shared engine's
+defaults (search limits such as \code{depth}, options such as \code{hash} or
+\code{multipv}), see \code{\link[=sf_options]{sf_options()}}.
 
 The engine started by \code{sf_default()} uses \code{\link[=stockfish_path]{stockfish_path()}} and the
-options in \code{getOption("stockfishR.default_options")}, which defaults to
-\code{list(Threads = 1)} so results are reproducible.
+settings in \code{getOption("stockfishR.defaults")}, a named list as for
+\code{Stockfish$new()}, which defaults to \code{list(threads = 1)} so results are
+reproducible. Set it in your \code{.Rprofile} for defaults you always want,
+e.g. \code{options(stockfishR.defaults = list(threads = 1, hash = 256, depth = 18))}.
 }
 \examples{
 if (!is.na(stockfish_path(required = FALSE))) {
@@ -45,7 +48,7 @@ if (!is.na(stockfish_path(required = FALSE))) {
   san_to_uci(c("e4", "c5"))    # ... which this uses
 
   # Use a stronger configuration from now on
-  sf_set_default(Stockfish$new(options = list(Threads = 2, Hash = 128)))
+  sf_set_default(Stockfish$new(threads = 2, hash = 128, depth = 16))
   sf_set_default(NULL)         # stop it and clear the default
 }
 }

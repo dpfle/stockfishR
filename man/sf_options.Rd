@@ -2,7 +2,7 @@
 % Please edit documentation in R/engine-args.R
 \name{sf_options}
 \alias{sf_options}
-\title{Session defaults for the search functions}
+\title{List and set the engine's defaults}
 \usage{
 sf_options(..., engine = sf_default())
 }
@@ -11,9 +11,8 @@ sf_options(..., engine = sf_default())
 unset one. A single unnamed list (as returned by a previous call) is
 also accepted. With nothing, \code{sf_options()} only lists.}
 
-\item{engine}{The engine whose option names, types and defaults are used
-to check and list settings. Defaults to the shared engine from
-\code{\link[=sf_default]{sf_default()}}.}
+\item{engine}{The engine whose defaults are listed or set. Defaults to
+the shared engine from \code{\link[=sf_default]{sf_default()}}.}
 }
 \value{
 With no settings given, a data frame, one row per setting:\tabular{ll}{
@@ -21,7 +20,7 @@ With no settings given, a data frame, one row per setting:\tabular{ll}{
    \code{arg} \tab the name to use as an argument, e.g. \code{multipv}, \code{skill_level} \cr
    \code{name} \tab the name as the engine spells it, e.g. \code{MultiPV}, \verb{Skill Level} \cr
    \code{kind} \tab \code{"limit"} (a search limit) or \code{"option"} (a UCI option) \cr
-   \code{session} \tab the session default, if one is set (else \code{NA}) \cr
+   \code{value} \tab the engine's default, if one is set (else \code{NA}, and \code{default} applies) \cr
    \code{default} \tab the engine's own default, or \verb{$go()}'s for a limit \cr
    \code{type} \tab \code{spin} (integer), \code{check} (logical), \code{combo} (one of \code{vars}) or \code{string} \cr
    \code{min}, \code{max} \tab range of a \code{spin} option \cr
@@ -39,25 +38,32 @@ as a named list (\code{NULL} for one that wasn't set), so that
 \code{sf_options(old)} undoes the change.
 }
 \description{
-\code{sf_options()} lists, and sets, the defaults that the search functions
-(\code{\link[=analyse]{analyse()}}, \code{\link[=best_move]{best_move()}}, \code{\link[=position_eval]{position_eval()}}, \code{\link[=compare_moves]{compare_moves()}},
-\code{\link[=analyse_game]{analyse_game()}}, \code{\link[=rank_moves]{rank_moves()}}, \code{\link[=play_engine]{play_engine()}}, \code{\link[=threats]{threats()}})
-use for the rest of the session. It works like base R's \code{\link[=options]{options()}}:
+\code{sf_options()} lists every setting the search functions (\code{\link[=analyse]{analyse()}},
+\code{\link[=best_move]{best_move()}}, \code{\link[=position_eval]{position_eval()}}, \code{\link[=compare_moves]{compare_moves()}}, \code{\link[=analyse_game]{analyse_game()}},
+\code{\link[=rank_moves]{rank_moves()}}, \code{\link[=play_engine]{play_engine()}}, \code{\link[=threats]{threats()}}) accept, and sets the
+shared engine's defaults for them. It works like base R's \code{\link[=options]{options()}}:
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{sf_options()                                  # list everything
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{sf_options()                                # list everything
 old <- sf_options(hash = 512, multipv = 5, movetime = 10000)
 analyse(moves = "e4")                       # hash 512, 5 lines, 10 s
 analyse(moves = "e4", multipv = 1)          # one line, this call only
-sf_options(old)                               # back to how it was
-sf_options(hash = NULL)                       # unset one default
+analyse(moves = "e4")                       # five lines again
+sf_options(old)                             # back to how it was
+sf_options(hash = NULL)                     # unset one default
 }\if{html}{\out{</div>}}
 
-Two kinds of setting can be given:
+\strong{The rule:} an argument to a function call applies to that call only,
+as with \code{print(x, digits = 3)}. Defaults change only through a setter:
+\code{sf_options()} for the shared engine, \verb{$set_defaults()} for any engine
+(\code{sf_options(...)} is \code{sf_default()$set_defaults(...)}), or settings
+given to \code{Stockfish$new()} when the engine is created.
+
+Two kinds of setting can be given, by name, in the same way:
 \itemize{
 \item \strong{Search limits} (\code{depth}, \code{nodes}, \code{movetime}, \code{mate}, \code{timeout}),
-passed to \verb{$go()}. A search function that is given any of \code{depth},
-\code{nodes}, \code{movetime} or \code{mate} uses those \emph{instead of} the session's, so
-a session \code{movetime} doesn't also cap a call's \code{depth}.
+passed to \verb{$go()}. A search that is given any of \code{depth}, \code{nodes},
+\code{movetime} or \code{mate} uses those \emph{instead of} the default ones, so a
+default \code{movetime} doesn't also cap a call's \code{depth}.
 \item \strong{Engine options}: any UCI option the engine advertises, e.g.
 \code{multipv}, \code{threads}, \code{hash}, \code{skill_level}, \code{uci_showwdl}. Names are
 matched ignoring case, spaces, underscores and dots, so \code{MultiPV},
@@ -67,7 +73,7 @@ blame the engine for \code{uci_limitstrength}.
 }
 
 Precedence, highest first: an argument of the call itself, then the
-session default, then the engine's own value (for options) or the
+engine's default, then the engine's own value (for options) or the
 function's fallback (for limits: \code{movetime = 1000} (1 second) in
 \code{\link[=analyse]{analyse()}}, \code{\link[=compare_moves]{compare_moves()}}, \code{\link[=best_move]{best_move()}} and \code{\link[=position_eval]{position_eval()}};
 \code{depth = 18} in \code{\link[=analyse_game]{analyse_game()}}; \code{nodes = 100000}
@@ -75,18 +81,25 @@ in \code{\link[=play_engine]{play_engine()}}; \code{\link[=rank_moves]{rank_move
 time a fallback is used in a session, a message says so.
 }
 \details{
-\strong{Which engine?} The search functions use the shared engine from
-\code{\link[=sf_default]{sf_default()}} unless they are given \verb{engine = }. An engine you create
-with \code{Stockfish$new()} is separate: the functions don't use it unless you
-pass it, or make it the shared one with \code{sf_set_default()}. Session
-defaults apply to whichever engine a function uses. Session engine
-options are set on that engine and left there, so an expensive change
-such as \code{hash} happens once, not on every call; a per-call option is put
-back when the call returns. Unsetting a session option (\code{hash = NULL})
-returns the shared engine to the engine's own default.
+\strong{Defaults belong to an engine.} The search functions use the shared
+engine from \code{\link[=sf_default]{sf_default()}} unless they are given \verb{engine = }, and
+\code{sf_options()} changes that engine's defaults. An engine you create with
+\code{Stockfish$new()} has its own:
 
-The \code{stockfishR.default_options} R option (see \code{\link[=sf_default]{sf_default()}}) is
-different: it gives the options the shared engine \emph{starts} with.
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{deep <- Stockfish$new(depth = 24, threads = 4, hash = 1024)
+analyse(moves = "e4", engine = deep)        # depth 24, 4 threads
+sf_options(depth = 12, engine = deep)       # same as deep$set_defaults(depth = 12)
+}\if{html}{\out{</div>}}
+
+A default option is set on the engine and left there, so an expensive
+change such as \code{hash} happens once, not on every call; a per-call option
+is put back when the call returns. Unsetting a default option
+(\code{hash = NULL}) returns the engine to the engine's own default.
+
+The shared engine starts with the settings in the \code{stockfishR.defaults}
+R option (see \code{\link[=sf_default]{sf_default()}}), so defaults you always want can go in
+your \code{.Rprofile}. Replacing the shared engine (\code{sf_set_default()})
+replaces its defaults too.
 }
 \section{Engine strength}{
 
@@ -112,11 +125,11 @@ if (!is.na(stockfish_path(required = FALSE))) {
   sf_options()
   old <- sf_options(depth = 10, multipv = 3)
   analyse(moves = "e4")              # depth 10, three lines
-  analyse(moves = "e4", nodes = 1e4) # nodes instead of depth, three lines
+  analyse(moves = "e4", nodes = 1e4) # nodes instead of depth, this call only
   sf_options(old)
 }
 }
 \seealso{
 \code{\link[=sf_default]{sf_default()}} for the shared engine; \link{Stockfish} for the
-engine object and \verb{$set_option()}.
+engine object, \verb{$set_defaults()} and \verb{$defaults}.
 }

@@ -25,7 +25,8 @@ play_engine(
 \code{NULL} for full strength.}
 
 \item{depth, nodes, movetime}{Search limits for the engine's moves. With
-none given here or in \code{\link[=sf_options]{sf_options()}}, \code{nodes = 100000}.}
+none given here or as the engine's default (see \code{\link[=sf_options]{sf_options()}}),
+\code{nodes = 100000}.}
 
 \item{threads, hash, ...}{Engine options for this game, and any other
 search limits or engine options in \code{...}, as for \code{\link[=analyse]{analyse()}}.}
