@@ -3,6 +3,7 @@
 \name{analyse_position}
 \alias{analyse_position}
 \alias{analyse}
+\alias{analyse_fen}
 \alias{compare_moves}
 \alias{best_move}
 \alias{position_eval}
@@ -23,6 +24,20 @@ analyse_position(
 )
 
 analyse(
+  fen = NULL,
+  moves = character(),
+  depth = NULL,
+  nodes = NULL,
+  movetime = NULL,
+  multipv = NULL,
+  threads = NULL,
+  hash = NULL,
+  ...,
+  progress = getOption("stockfishR.progress", TRUE),
+  engine = sf_default()
+)
+
+analyse_fen(
   fen = NULL,
   moves = character(),
   depth = NULL,
@@ -147,7 +162,8 @@ Function-style versions of the \link{Stockfish} search methods, using the
 shared engine from \code{\link[=sf_default]{sf_default()}} unless another is passed:
 \itemize{
 \item \code{analyse_position()} calls \code{engine$analyse()}: set a position and
-search it. \code{analyse()} is a shorter name for the same function.
+search it. \code{analyse()} and \code{analyse_fen()} are other names for the
+same function.
 \item \code{compare_moves()} calls \code{engine$compare_moves()}: score a set of
 candidate moves in one position against each other (and the engine's
 best move).

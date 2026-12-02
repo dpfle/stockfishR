@@ -24,7 +24,8 @@
 #' shared engine from [sf_default()] unless another is passed:
 #'
 #' * `analyse_position()` calls `engine$analyse()`: set a position and
-#'   search it. `analyse()` is a shorter name for the same function.
+#'   search it. `analyse()` and `analyse_fen()` are other names for the
+#'   same function.
 #' * `compare_moves()` calls `engine$compare_moves()`: score a set of
 #'   candidate moves in one position against each other (and the engine's
 #'   best move).
@@ -114,6 +115,10 @@ analyse_position <- function(
 #' @rdname analyse_position
 #' @export
 analyse <- analyse_position
+
+#' @rdname analyse_position
+#' @export
+analyse_fen <- analyse_position
 
 #' @rdname analyse_position
 #' @param candidates Candidate moves for `compare_moves()`: each an

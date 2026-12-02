@@ -2,9 +2,23 @@
 % Please edit documentation in R/review.R
 \name{analyse_game}
 \alias{analyse_game}
+\alias{analyse_pgn}
 \title{Review a game: evaluate every position and score every move}
 \usage{
 analyse_game(
+  game,
+  depth = NULL,
+  nodes = NULL,
+  movetime = NULL,
+  threads = NULL,
+  hash = NULL,
+  ...,
+  fen = NULL,
+  progress = getOption("stockfishR.progress", TRUE),
+  engine = sf_default()
+)
+
+analyse_pgn(
   game,
   depth = NULL,
   nodes = NULL,
@@ -78,6 +92,8 @@ A move counts as no loss when it is the engine's own choice in the
 position before it, or when it delivers mate. (Two independent searches
 can disagree by a few centipawns; this keeps the engine's move from being
 marked down against itself.)
+
+\code{analyse_pgn()} is another name for the same function.
 }
 \examples{
 if (!is.na(stockfish_path(required = FALSE))) {

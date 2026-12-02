@@ -8,6 +8,8 @@
   still give the position, as in `analyse_position()`.
 * `evaluate()` is now `position_eval()`, a getter named for what it returns
   (pairs with `best_move()`). No alias.
+* New aliases: `analyse_fen()` for `analyse_position()` and `analyse_pgn()`
+  for `analyse_game()`.
 * `plot()` on an `analyse_game()` review draws the engine's evaluation after
   every ply as a bar chart (white bars for White better, black for Black),
   in pawns from White's view, clipped to `cap = 10` with mates at the cap.

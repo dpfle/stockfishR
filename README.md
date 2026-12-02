@@ -95,7 +95,8 @@ rv  <- analyse_game(pgn, depth = 14)                    # one row per move
 summary(rv)                                             # accuracy per side
 ```
 
-`analyse()` is a shorter name for `analyse_position()`. With no `depth`,
+`analyse()` and `analyse_fen()` are other names for `analyse_position()`,
+and `analyse_pgn()` for `analyse_game()`. With no `depth`,
 `nodes` or `movetime`, a search runs for one second and says so.
 
 ## More search functions

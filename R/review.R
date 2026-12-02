@@ -125,6 +125,8 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #' can disagree by a few centipawns; this keeps the engine's move from being
 #' marked down against itself.)
 #'
+#' `analyse_pgn()` is another name for the same function.
+#'
 #' @param game The game: a PGN file path or PGN text (read with
 #'   [read_pgn_moves()]), the list that function returns, or a character
 #'   vector of moves, one per element, in SAN (e.g. `c("e4", "e5", "Nf3")`)
@@ -278,6 +280,10 @@ analyse_game <- function(
     class      = c("sf_review", "data.frame")
   )
 }
+
+#' @rdname analyse_game
+#' @export
+analyse_pgn <- analyse_game
 
 # ---- Summaries -----------------------------------------------------------
 

@@ -122,3 +122,8 @@ test_that("moves can be SAN, UCI or a mix", {
   fen <- "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1"
   expect_identical(fen_after("Ra8#", fen = fen, engine = sf), fen_after("a1a8", fen = fen, engine = sf))
 })
+
+test_that("analyse_fen() and analyse_pgn() are the same functions", {
+  expect_identical(analyse_fen, analyse_position)
+  expect_identical(analyse_pgn, analyse_game)
+})
