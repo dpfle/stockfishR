@@ -273,5 +273,13 @@ test_that("printing the engine draws its position", {
   expect_true(any(grepl("White to move, in check", out)))
   expect_true("  1  R N B Q K B N R" %in% out)
   flipped <- capture.output(print(sf, flip = TRUE))
-  expect_identical(flipped[5], "  1  R N B K Q B N R")
+  rank_rows <- grep("^  [1-8]  ", flipped, value = TRUE)
+  expect_identical(rank_rows[1], "  1  R N B K Q B N R")
+})
+
+test_that("printing the engine doesn't show its path", {
+  sf  <- local_engine()
+  out <- capture.output(print(sf))
+  expect_false(any(grepl("path", out, fixed = TRUE)))
+  expect_false(any(grepl(sf$path, out, fixed = TRUE)))
 })

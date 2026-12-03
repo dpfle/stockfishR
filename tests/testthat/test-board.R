@@ -29,16 +29,6 @@ test_that("flip = TRUE draws the board from Black's side", {
   expect_identical(out[10], "   h g f e d c b a")
 })
 
-test_that("unicode pieces, and the option that sets them", {
-  skip_if_not(l10n_info()[["UTF-8"]], "Not a UTF-8 locale")
-  out <- format(as_board(), pieces = "unicode")
-  expect_identical(out[1], "8  \u265c \u265e \u265d \u265b \u265a \u265d \u265e \u265c")
-  expect_identical(out[5], paste0("4  ", paste(rep("\u00b7", 8), collapse = " ")))
-  withr::local_options(stockfishR.board_pieces = "unicode")
-  expect_identical(format(as_board())[1], out[1])
-  expect_error(format(as_board(), pieces = "emoji"), "should be one of")
-})
-
 test_that("the footer shows en passant and missing castling rights", {
   fen <- "rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w - f6 0 3"
   out <- format(as_board(fen))

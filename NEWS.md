@@ -112,9 +112,13 @@
 * New `print_board()` draws a position as a text diagram in the console, from
   a FEN (no engine needed) or after a list of moves (showing the last move
   and whether the side to move is in check). `flip = TRUE` shows Black's
-  side and `pieces = "unicode"` uses chess symbols; `as.matrix()` gives the
-  board as an 8 x 8 matrix.
-* Printing a `Stockfish` object now also draws its current position.
+  side; `as.matrix()` gives the board as an 8 x 8 matrix. Pieces are
+  drawn as FEN letters only: chess symbols in Unicode have no fixed width
+  and do not line up across fonts and terminals.
+* Printing a `Stockfish` object now also draws its current position, and no
+  longer shows the path to the engine binary, so printed output can be
+  shared without it. The path is in `$path` (`sf_default()$path` for the
+  shared engine).
 * `install_stockfish()` checks `version` and explains that official builds
   are on GitHub from Stockfish 16 on. Tested installing 16, 17 and the
   latest (19) side by side. Older engines and forks (tested: Stockfish 11,

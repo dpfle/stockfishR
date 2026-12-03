@@ -91,7 +91,9 @@ Stockfish <- R6::R6Class(
   # to one is an error, so the object's view of the engine can't drift from
   # the engine's actual state.
   active = list(
-    #' @field path Normalised path to the engine binary (read-only).
+    #' @field path Normalised path to the engine binary (read-only). Not
+    #'   shown by `print()`; use `sf$path` (or `sf_default()$path` for the
+    #'   shared engine) to see which binary is running.
     path = function(value) {
       if (!missing(value)) read_only("path")
       private$.path
@@ -806,17 +808,16 @@ Stockfish <- R6::R6Class(
     },
 
     #' @description
-    #' Print a short summary: the engine name, whether it's running, and the
-    #' current position as its FEN and as a text diagram (drawn by
-    #' [print_board()]).
+    #' Print a short summary: the engine name, whether it's running, its
+    #' defaults, and the current position as its FEN and as a text diagram
+    #' (drawn by [print_board()]). The engine's path is not shown; it is in
+    #' `$path`.
     #'
-    #' @param ... Passed to [print_board()]'s print method: `flip` and
-    #'   `pieces`.
+    #' @param ... Passed to [print_board()]'s print method: `flip`.
     #' @return The object, invisibly.
     print = function(...) {
       state <- if (self$is_alive()) "running" else "stopped"
       cat("<Stockfish> ", private$.id, " (", state, ")\n", sep = "")
-      cat("  path: ", private$.path, "\n", sep = "")
       d <- self$defaults
       if (length(d)) cat("  defaults: ", format_settings(d), "\n", sep = "")
       if (!is.null(private$.fen)) {
