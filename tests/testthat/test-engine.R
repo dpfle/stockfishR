@@ -101,15 +101,13 @@ test_that("an illegal move is an error, whatever the engine version", {
     sf$position(moves = c("e2e4", "e2e4")),
     stockfishR_error = function(e) e
   )
-  # Stockfish <= 16 ignores the move (we detect that); 17+ exits.
-  expect_true(inherits(err, "stockfishR_illegal_move") || inherits(err, "stockfishR_engine_dead"))
-  if (inherits(err, "stockfishR_illegal_move")) {
-    expect_identical(err$index, 2L)
-    expect_true(sf$is_alive())
-  } else {
-    sf$restart()
-    expect_true(sf$is_alive())
-  }
+  # Stockfish <= 16 ignores the move (we detect that); 17+ exits, and
+  # $position() restarts it. Either way: the same error, a live engine.
+  expect_s3_class(err, "stockfishR_illegal_move")
+  expect_identical(err$index, 2L)
+  expect_true(sf$is_alive())
+  expect_identical(sf$get_option("Hash"), 16)   # options survive a restart
+  expect_length(sf$legal_moves(), 20)
 })
 
 test_that("legal_moves() and in_check() reflect the position", {
