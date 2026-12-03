@@ -11,16 +11,10 @@ print_board(
   fen = NULL,
   moves = character(),
   flip = FALSE,
-  pieces = getOption("stockfishR.board_pieces", "letters"),
   engine = sf_default()
 )
 
-\method{format}{sf_board}(
-  x,
-  flip = FALSE,
-  pieces = getOption("stockfishR.board_pieces", "letters"),
-  ...
-)
+\method{format}{sf_board}(x, flip = FALSE, ...)
 
 \method{print}{sf_board}(x, ...)
 
@@ -37,16 +31,12 @@ shows the last move in SAN and whether the side to move is in check.}
 \item{flip}{If \code{TRUE}, draw the board from Black's side (rank 1 at the
 top, files h to a).}
 
-\item{pieces}{\code{"letters"} (\verb{K Q R B N P}, Black in lower case) or
-\code{"unicode"} (chess symbols). The default can be set with
-\code{options(stockfishR.board_pieces = "unicode")}.}
-
 \item{engine}{A \link{Stockfish} object, only used when \code{moves} are given.
 Defaults to \code{\link[=sf_default]{sf_default()}}.}
 
 \item{x}{An \code{sf_board} object.}
 
-\item{...}{Passed on: \code{flip} and \code{pieces} for \code{print()}; ignored by
+\item{...}{Passed on: \code{flip} for \code{print()}; ignored by
 \code{as.matrix()}.}
 }
 \value{
@@ -73,11 +63,8 @@ Black to move (move 3). Last move: 3. Bb5
 Castling: KQkq
 }\if{html}{\out{</div>}}
 
-White pieces are capitals and Black's lower case, as in a FEN. With
-\code{pieces = "unicode"} the pieces are chess symbols instead. They look best
-in a font that has them; on a dark background the "white" (outlined)
-symbols can look like the black ones, which is why letters are the
-default. Outside a UTF-8 locale, letters are used with a warning.
+White pieces are capitals and Black's lower case, as in a FEN, and empty
+squares are dots.
 
 Printing a \link{Stockfish} object also draws its current position.
 
@@ -88,7 +75,6 @@ same way again; \code{as.matrix()} gives it as an 8 x 8 character matrix, rank
 \examples{
 print_board()                                 # the starting position
 print_board(flip = TRUE)                      # from Black's side
-print_board(pieces = "unicode")
 board <- print_board("8/8/8/4k3/8/8/4P3/4K3 w - - 0 1")
 as.matrix(board)["2", ]                           # White's second rank
 

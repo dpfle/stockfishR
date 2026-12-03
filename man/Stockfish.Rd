@@ -68,7 +68,9 @@ if (!is.na(stockfish_path(required = FALSE))) {
 \section{Active bindings}{
   \if{html}{\out{<div class="r6-active-bindings">}}
   \describe{
-    \item{\code{path}}{Normalised path to the engine binary (read-only).}
+    \item{\code{path}}{Normalised path to the engine binary (read-only). Not
+shown by \code{print()}; use \code{sf$path} (or \code{sf_default()$path} for the
+shared engine) to see which binary is running.}
 
     \item{\code{id}}{Engine name as reported by the engine, e.g.
 \code{"Stockfish 17.1"} (read-only).}
@@ -645,9 +647,10 @@ command).
 \if{html}{\out{<a id="method-Stockfish-print"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-print}{}}}
 \subsection{\code{Stockfish$print()}}{
-  Print a short summary: the engine name, whether it's running, and the
-current position as its FEN and as a text diagram (drawn by
-\code{\link[=print_board]{print_board()}}).
+  Print a short summary: the engine name, whether it's running, its
+defaults, and the current position as its FEN and as a text diagram
+(drawn by \code{\link[=print_board]{print_board()}}). The engine's path is not shown; it is in
+\verb{$path}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Stockfish$print(...)}
@@ -656,8 +659,7 @@ current position as its FEN and as a text diagram (drawn by
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{...}}{Passed to \code{\link[=print_board]{print_board()}}'s print method: \code{flip} and
-\code{pieces}.}
+      \item{\code{...}}{Passed to \code{\link[=print_board]{print_board()}}'s print method: \code{flip}.}
     }
     \if{html}{\out{</div>}}
   }
