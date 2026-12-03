@@ -50,15 +50,13 @@ the$batch_progress <- FALSE         # a batch bar is showing, see batch_progress
 #' @return `sf_default()` returns the default engine. `sf_set_default()`
 #'   returns the previous default (or `NULL`), invisibly.
 #' @export
-#' @examples
-#' if (!is.na(stockfish_path(required = FALSE))) {
-#'   sf_default()                 # starts the shared engine
-#'   san_to_uci(c("e4", "c5"))    # ... which this uses
+#' @examplesIf !is.na(stockfish_path(required = FALSE))
+#' sf_default()                 # starts the shared engine
+#' san_to_uci(c("e4", "c5"))    # ... which this uses
 #'
-#'   # Use a stronger configuration from now on
-#'   sf_set_default(Stockfish$new(threads = 2, hash = 128, depth = 16))
-#'   sf_set_default(NULL)         # stop it and clear the default
-#' }
+#' # Use a stronger configuration from now on
+#' sf_set_default(Stockfish$new(threads = 2, hash = 128, depth = 16))
+#' sf_set_default(NULL)         # stop it and clear the default
 sf_default <- function() {
   if (is.null(the$engine) || !the$engine$is_alive()) {
     settings   <- getOption("stockfishR.defaults", list(threads = 1))

@@ -56,7 +56,34 @@ The game ends at checkmate, stalemate, threefold repetition, the
 fifty-move rule, a dead position by material (K v K, K + minor v K,
 bishops all on one colour), or after \code{max_plies}.
 }
+\examples{
+\dontshow{if (!is.na(stockfish_path(required = FALSE))) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+white <- sf_player(elo = 1500, limits = list(depth = 6))
+black <- sf_player(skill = 5, limits = list(depth = 6))
+
+# A Sicilian, then two random moves each for variety
+set.seed(1)
+game <- self_play(
+  white,
+  black,
+  opening      = c("e4", "c5"),
+  random_plies = 4,
+  max_plies    = 80
+)
+game
+game$termination
+head(game$moves[, c("ply", "san", "source", "score_white", "depth")])
+cat(game$pgn)
+
+# Save it as PGN
+file <- tempfile(fileext = ".pgn")
+write_pgn(game, file)
+
+white$engine$quit()
+black$engine$quit()
+\dontshow{\}) # examplesIf}
+}
 \seealso{
 \code{\link[=write_pgn]{write_pgn()}} to save games; \code{\link[=analyse_game]{analyse_game()}} to review one
-(\code{analyse_game(g$pgn)}).
+(\code{analyse_game(game$pgn)}).
 }

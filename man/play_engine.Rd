@@ -70,7 +70,7 @@ engine's business; see the Stockfish documentation,
 }
 
 \examples{
-if (interactive() && !is.na(stockfish_path(required = FALSE))) {
-  play_engine(you = "white", elo = 1500)
-}
+\dontshow{if (interactive() && !is.na(stockfish_path(required = FALSE))) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+play_engine(you = "white", elo = 1500)
+\dontshow{\}) # examplesIf}
 }

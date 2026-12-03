@@ -29,13 +29,11 @@
 #'   (`score_white` from White's, as usual).
 #' @seealso [position_eval()] for the position as it stands.
 #' @export
-#' @examples
-#' if (!is.na(stockfish_path(required = FALSE))) {
-#'   # 1. e4 e5 2. Bc4 Nc6 3. Qh5: White threatens Qxf7#
-#'   scholar <- c("e4", "e5", "Bc4", "Nc6", "Qh5")
-#'   threats(moves = scholar, depth = 10)
-#'   threats(moves = scholar, depth = 10, multipv = 3)$final[c("san", "score_type", "score")]
-#' }
+#' @examplesIf !is.na(stockfish_path(required = FALSE))
+#' # 1. e4 e5 2. Bc4 Nc6 3. Qh5: White threatens Qxf7#
+#' scholar <- c("e4", "e5", "Bc4", "Nc6", "Qh5")
+#' threats(moves = scholar, depth = 10)
+#' threats(moves = scholar, depth = 10, multipv = 3)$final[c("san", "score_type", "score")]
 threats <- function(
   fen      = NULL,
   moves    = character(),

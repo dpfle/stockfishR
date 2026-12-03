@@ -67,10 +67,9 @@
 #' board <- print_board("8/8/8/4k3/8/8/4P3/4K3 w - - 0 1")
 #' as.matrix(board)["2", ]                           # White's second rank
 #'
-#' if (!is.na(stockfish_path(required = FALSE))) {
-#'   print_board(moves = c("e4", "e5", "Nf3", "Nc6", "Bb5"))
-#'   print_board(moves = c("f3", "e5", "g4", "Qh4#"))   # mate
-#' }
+#' @examplesIf !is.na(stockfish_path(required = FALSE))
+#' print_board(moves = c("e4", "e5", "Nf3", "Nc6", "Bb5"))
+#' print_board(moves = c("f3", "e5", "g4", "Qh4#"))   # mate
 print_board <- function(
   fen    = NULL,
   moves  = character(),

@@ -1,9 +1,9 @@
 # Engine vs engine: play Stockfish against itself, each side with its own
 # strength and search limits.
 #
-#   w <- sf_player(elo = 1800)               # weakened White
-#   b <- sf_player()                         # full-strength Black
-#   g <- self_play(w, b, random_plies = 4)   # one game
+#   white <- sf_player(elo = 1800)                    # weakened White
+#   black <- sf_player()                              # full-strength Black
+#   game  <- self_play(white, black, random_plies = 4)   # one game
 #
 # A player owns a running engine and is reused across games, so a long run
 # of games doesn't pay engine start-up each time.
@@ -39,16 +39,14 @@
 #' @inheritSection sf_options Engine strength
 #' @seealso [self_play()].
 #' @export
-#' @examples
-#' if (!is.na(stockfish_path(required = FALSE))) {
-#'   weak   <- sf_player(skill = 0, limits = list(depth = 4))
-#'   strong <- sf_player(limits = list(depth = 8))
-#'   set.seed(1)
-#'   game <- self_play(weak, strong, random_plies = 2)
-#'   game
-#'   weak$engine$quit()
-#'   strong$engine$quit()
-#' }
+#' @examplesIf !is.na(stockfish_path(required = FALSE))
+#' weak   <- sf_player(skill = 0, limits = list(depth = 4))
+#' strong <- sf_player(limits = list(depth = 8))
+#' set.seed(1)
+#' game <- self_play(weak, strong, random_plies = 2)
+#' game
+#' weak$engine$quit()
+#' strong$engine$quit()
 sf_player <- function(
   elo     = NULL,
   skill   = NULL,
@@ -168,8 +166,32 @@ print.sf_player <- function(x, ...) {
 #'   * `white`, `black`: the players' settings.
 #'   * `engine`, `started`, `elapsed_s`.
 #' @seealso [write_pgn()] to save games; [analyse_game()] to review one
-#'   (`analyse_game(g$pgn)`).
+#'   (`analyse_game(game$pgn)`).
 #' @export
+#' @examplesIf !is.na(stockfish_path(required = FALSE))
+#' white <- sf_player(elo = 1500, limits = list(depth = 6))
+#' black <- sf_player(skill = 5, limits = list(depth = 6))
+#'
+#' # A Sicilian, then two random moves each for variety
+#' set.seed(1)
+#' game <- self_play(
+#'   white,
+#'   black,
+#'   opening      = c("e4", "c5"),
+#'   random_plies = 4,
+#'   max_plies    = 80
+#' )
+#' game
+#' game$termination
+#' head(game$moves[, c("ply", "san", "source", "score_white", "depth")])
+#' cat(game$pgn)
+#'
+#' # Save it as PGN
+#' file <- tempfile(fileext = ".pgn")
+#' write_pgn(game, file)
+#'
+#' white$engine$quit()
+#' black$engine$quit()
 self_play <- function(
   white,
   black,

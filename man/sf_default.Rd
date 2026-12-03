@@ -43,12 +43,12 @@ reproducible. Set it in your \code{.Rprofile} for defaults you always want,
 e.g. \code{options(stockfishR.defaults = list(threads = 1, hash = 256, depth = 18))}.
 }
 \examples{
-if (!is.na(stockfish_path(required = FALSE))) {
-  sf_default()                 # starts the shared engine
-  san_to_uci(c("e4", "c5"))    # ... which this uses
+\dontshow{if (!is.na(stockfish_path(required = FALSE))) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+sf_default()                 # starts the shared engine
+san_to_uci(c("e4", "c5"))    # ... which this uses
 
-  # Use a stronger configuration from now on
-  sf_set_default(Stockfish$new(threads = 2, hash = 128, depth = 16))
-  sf_set_default(NULL)         # stop it and clear the default
-}
+# Use a stronger configuration from now on
+sf_set_default(Stockfish$new(threads = 2, hash = 128, depth = 16))
+sf_set_default(NULL)         # stop it and clear the default
+\dontshow{\}) # examplesIf}
 }

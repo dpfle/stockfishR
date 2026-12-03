@@ -50,3 +50,14 @@ This is a display setting, not an engine option, so it is not set with
 settings.
 }
 
+\examples{
+# No bars for the rest of the session ...
+old <- options(stockfishR.progress = FALSE)
+# ... and back to how it was
+options(old)
+
+\dontshow{if (!is.na(stockfish_path(required = FALSE))) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+# One search without a bar, whatever the option says
+analyse(moves = "e4", depth = 12, progress = FALSE)
+\dontshow{\}) # examplesIf}
+}

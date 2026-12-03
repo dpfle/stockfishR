@@ -54,33 +54,31 @@
 #' hash (`$new_game()`), the same position gives the same result every time.
 #' Time-based limits (`movetime`) and multiple threads do not.
 #'
-#' @examples
-#' if (!is.na(stockfish_path(required = FALSE))) {
-#'   # Settings given here are this engine's defaults
-#'   sf <- Stockfish$new(threads = 1, hash = 16, depth = 12)
-#'   sf
+#' @examplesIf !is.na(stockfish_path(required = FALSE))
+#' # Settings given here are this engine's defaults
+#' sf <- Stockfish$new(threads = 1, hash = 16, depth = 12)
+#' sf
 #'
-#'   # Search the position after 1. e4 e5 2. Nf3 (to depth 12)
-#'   search <- sf$analyse(moves = c("e4", "e5", "Nf3"))
-#'   search$bestmove
-#'   search$final
+#' # Search the position after 1. e4 e5 2. Nf3 (to depth 12)
+#' search <- sf$analyse(moves = c("e4", "e5", "Nf3"))
+#' search$bestmove
+#' search$final
 #'
-#'   # Arguments to a search apply to that search only ...
-#'   sf$analyse(moves = c("e4", "e5", "Nf3"), depth = 8, multipv = 3)
-#'   # ... defaults change only through the setter
-#'   old <- sf$set_defaults(depth = 10, multipv = 2)
-#'   sf$defaults
-#'   sf$set_defaults(old)   # undo
+#' # Arguments to a search apply to that search only ...
+#' sf$analyse(moves = c("e4", "e5", "Nf3"), depth = 8, multipv = 3)
+#' # ... defaults change only through the setter
+#' old <- sf$set_defaults(depth = 10, multipv = 2)
+#' sf$defaults
+#' sf$set_defaults(old)   # undo
 #'
-#'   # Compare a few candidate moves for Black
-#'   sf$compare_moves(
-#'     candidates = c("Nc6", "d6", "f6"),
-#'     moves      = c("e4", "e5", "Nf3"),
-#'     depth      = 10
-#'   )
+#' # Compare a few candidate moves for Black
+#' sf$compare_moves(
+#'   candidates = c("Nc6", "d6", "f6"),
+#'   moves      = c("e4", "e5", "Nf3"),
+#'   depth      = 10
+#' )
 #'
-#'   sf$quit()
-#' }
+#' sf$quit()
 #' @export
 Stockfish <- R6::R6Class(
   classname = "Stockfish",

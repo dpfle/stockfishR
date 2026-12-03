@@ -51,12 +51,13 @@ which also checks that every move is legal.
 Each sets the engine's position to \code{fen} + \code{moves}.
 }
 \examples{
-if (!is.na(stockfish_path(required = FALSE))) {
-  legal_moves()                              # the 20 first moves
-  legal_moves(moves = "e4", notation = "san")
-  fools_mate <- c("f3", "e5", "g4", "Qh4#")
-  in_check(moves = fools_mate)               # TRUE
-  legal_moves(moves = fools_mate)            # none: it's mate
-  fen_after(c("e4", "c5"))
-}
+\dontshow{if (!is.na(stockfish_path(required = FALSE))) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+legal_moves()                              # the 20 first moves
+legal_moves(moves = "e4", notation = "san")
+fools_mate <- c("f3", "e5", "g4", "Qh4#")
+in_check(moves = fools_mate)               # TRUE
+legal_moves(moves = fools_mate)            # none: it's mate
+fen_after(c("e4", "c5"))
+side_to_move(moves = c("e4", "c5"))        # "w"
+\dontshow{\}) # examplesIf}
 }
