@@ -67,9 +67,10 @@ default \code{movetime} doesn't also cap a call's \code{depth}.
 \item \strong{Engine options}: any UCI option the engine advertises, e.g.
 \code{multipv}, \code{threads}, \code{hash}, \code{skill_level}, \code{uci_showwdl}. Names are
 matched ignoring case, spaces, underscores and dots, so \code{MultiPV},
-\code{multipv}, \code{`Skill Level`} and \code{skill_level} all work. The names
-are Stockfish's, not ours (we only lower-case and snake_case them), so
-blame the engine for \code{uci_limitstrength}.
+\code{multipv}, \code{`Skill Level`} and \code{skill_level} all work. The
+argument name is the engine's option name in snake_case (for one
+style across the R interface), converted back to the engine's
+spelling internally: \code{UCI_LimitStrength} is \code{uci_limitstrength}.
 }
 
 Precedence, highest first: an argument of the call itself, then the
