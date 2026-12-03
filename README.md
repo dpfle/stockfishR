@@ -119,10 +119,11 @@ read_pgn_moves(pgn)
 
 Engine options go in the same call as the search limits, flat and by name,
 and like them apply to that call only. The common ones (`multipv`,
-`threads`, `hash`) are named arguments; any other goes in `...`. Their names are Stockfish's own UCI
-option names, snake_cased (`UCI_LimitStrength` becomes `uci_limitstrength`),
-so the clunky ones are the engine's, not ours. See "Engine strength" in
-`?sf_options` for the ones that weaken it.
+`threads`, `hash`) are named arguments; any other goes in `...`. Every
+setting is named in snake_case, for one style across the R interface: an
+engine option is its UCI name in snake_case (`UCI_LimitStrength` becomes
+`uci_limitstrength`), converted back to the engine's spelling internally.
+See "Engine strength" in `?sf_options` for the options that weaken it.
 
 ```r
 analyse_position(moves = ruy, depth = 18, multipv = 3)       # top three lines

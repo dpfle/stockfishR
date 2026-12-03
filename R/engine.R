@@ -40,8 +40,10 @@
 #' engines (Stockfish 16 and earlier) silently stop at an illegal move; that
 #' is detected and reported as a `stockfishR_illegal_move` error, and the
 #' engine is left in the position reached before the bad move. Newer engines
-#' (Stockfish 17 and later) exit on an illegal move or malformed FEN; that is
-#' reported as a `stockfishR_engine_dead` error, after which `$restart()`
+#' (Stockfish 17 and later) exit on an illegal move; `$position()` then
+#' restarts the engine (same options, starting position) and raises the same
+#' `stockfishR_illegal_move` error. They also exit on a malformed FEN; that
+#' is reported as a `stockfishR_engine_dead` error, after which `$restart()`
 #' starts a fresh process with the same options.
 #'
 #' **Scores** are reported from the side to move's point of view, as UCI
@@ -265,9 +267,9 @@ Stockfish <- R6::R6Class(
     #' @description
     #' Stop the engine if it is running and start a fresh process from the
     #' same binary, re-applying every option set so far (the engine's
-    #' defaults are kept). Use this after the
-    #' engine has exited (e.g. on an illegal move under Stockfish 17+). The
-    #' position is reset to the starting position.
+    #' defaults are kept). Use this after the engine has exited. (An illegal
+    #' move in `$position()` restarts it by itself: Stockfish 17+ exits on
+    #' one.) The position is reset to the starting position.
     #'
     #' @return The object, invisibly.
     restart = function() {
@@ -469,8 +471,49 @@ Stockfish <- R6::R6Class(
       # Our caches describe the old position; drop them before anything can
       # fail, so a failure never leaves them describing the wrong position.
       private$legal <- NULL
-      self$send(cmd)
-      private$read_board()   # updates private$.fen; also acts as the sync
+      died <- tryCatch(
+        {
+          self$send(cmd)
+          private$read_board()   # updates private$.fen; also acts as the sync
+          NULL
+        },
+        stockfishR_engine_dead = function(e) e
+      )
+      # Stockfish 17+ exits on an illegal move ("Illegal move: e2e5").
+      # Restart it and raise the same error as for older engines, so callers
+      # see one behaviour whatever the version.
+      if (!is.null(died)) {
+        msg <- conditionMessage(died)
+        bad <- regmatches(msg, regexpr("(?<=Illegal move: )\\S+", msg, perl = TRUE))
+        if (!length(bad)) stop(died)
+        self$restart()   # back at the starting position, options re-applied
+
+        # Which occurrence of the move was the bad one? Usually there's only
+        # one; otherwise the first whose prefix the engine rejects (rare:
+        # e.g. the same UCI move played twice by mistake).
+        hits <- which(moves == bad)
+        k    <- hits[length(hits)]
+        for (h in hits[-length(hits)]) {
+          ok <- tryCatch(
+            {
+              self$position(fen = fen, moves = moves[seq_len(h)])
+              TRUE
+            },
+            stockfishR_illegal_move = function(e) FALSE
+          )
+          if (!ok) {
+            k <- h
+            break
+          }
+        }
+        self$position()   # leave it at the start, as documented
+        sf_abort(
+          "Move ", k, " ('", bad, "') is illegal in this position. ",
+          "The engine (which exits on an illegal move) was restarted, at the starting position.",
+          class = "stockfishR_illegal_move",
+          data  = list(move = bad, index = k)
+        )
+      }
 
       # Did every move get applied? Count plies (half-moves) from the start:
       # the engine's FEN should be exactly length(moves) plies later.

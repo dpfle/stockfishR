@@ -23,8 +23,10 @@ caused it. \verb{$go()} blocks until the search finishes.
 engines (Stockfish 16 and earlier) silently stop at an illegal move; that
 is detected and reported as a \code{stockfishR_illegal_move} error, and the
 engine is left in the position reached before the bad move. Newer engines
-(Stockfish 17 and later) exit on an illegal move or malformed FEN; that is
-reported as a \code{stockfishR_engine_dead} error, after which \verb{$restart()}
+(Stockfish 17 and later) exit on an illegal move; \verb{$position()} then
+restarts the engine (same options, starting position) and raises the same
+\code{stockfishR_illegal_move} error. They also exit on a malformed FEN; that
+is reported as a \code{stockfishR_engine_dead} error, after which \verb{$restart()}
 starts a fresh process with the same options.
 
 \strong{Scores} are reported from the side to move's point of view, as UCI
@@ -208,9 +210,9 @@ Safe to call on an engine that has already stopped.
 \subsection{\code{Stockfish$restart()}}{
   Stop the engine if it is running and start a fresh process from the
 same binary, re-applying every option set so far (the engine's
-defaults are kept). Use this after the
-engine has exited (e.g. on an illegal move under Stockfish 17+). The
-position is reset to the starting position.
+defaults are kept). Use this after the engine has exited. (An illegal
+move in \verb{$position()} restarts it by itself: Stockfish 17+ exits on
+one.) The position is reset to the starting position.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Stockfish$restart()}

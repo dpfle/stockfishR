@@ -147,9 +147,10 @@ fallback_doc <- function(kind) format_limits(fallback_limits[[kind]])
 #' * **Engine options**: any UCI option the engine advertises, e.g.
 #'   `multipv`, `threads`, `hash`, `skill_level`, `uci_showwdl`. Names are
 #'   matched ignoring case, spaces, underscores and dots, so `MultiPV`,
-#'   `multipv`, `` `Skill Level` `` and `skill_level` all work. The names
-#'   are Stockfish's, not ours (we only lower-case and snake_case them), so
-#'   blame the engine for `uci_limitstrength`.
+#'   `multipv`, `` `Skill Level` `` and `skill_level` all work. The
+#'   argument name is the engine's option name in snake_case (for one
+#'   style across the R interface), converted back to the engine's
+#'   spelling internally: `UCI_LimitStrength` is `uci_limitstrength`.
 #'
 #' Precedence, highest first: an argument of the call itself, then the
 #' engine's default, then the engine's own value (for options) or the
