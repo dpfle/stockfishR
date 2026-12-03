@@ -120,7 +120,7 @@ clears the table.}
 
 \item{...}{Other search limits (\code{mate}, \code{searchmoves}, \code{timeout}; see
 \verb{$go()} in \link{Stockfish}) and other engine options by name, e.g.
-\code{skill_level = 5} or \code{uci_showwdl = TRUE}. Names are matched ignoring
+\code{skill_level = 5} or \code{uci_showwdl = FALSE}. Names are matched ignoring
 case, spaces and underscores; see \code{\link[=sf_options]{sf_options()}}.}
 
 \item{progress}{Whether to show a progress bar if the search runs for
@@ -153,8 +153,10 @@ Code that works with the engine should take \code{res$bestmove} (UCI) from
 when there is none (checkmate or stalemate).
 \item \code{position_eval()}: a one-row data frame with the side to move (\code{stm}), the
 score from the side to move's view (\code{score_type}, \code{score}), the same
-score from White's view (\code{score_white}), the search \code{depth}, the best
-move (\code{bestmove}, UCI) and the position's \code{fen}.
+score from White's view (\code{score_white}), the engine's win/draw/loss
+probabilities for the side to move (\code{win}, \code{draw}, \code{loss}; see
+\link{sf_search}), the search \code{depth}, the best move (\code{bestmove}, UCI) and
+the position's \code{fen}.
 }
 }
 \description{

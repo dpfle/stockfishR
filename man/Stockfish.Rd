@@ -44,9 +44,9 @@ if (!is.na(stockfish_path(required = FALSE))) {
   sf
 
   # Search the position after 1. e4 e5 2. Nf3 (to depth 12)
-  res <- sf$analyse(moves = c("e4", "e5", "Nf3"))
-  res$bestmove
-  res$final
+  search <- sf$analyse(moves = c("e4", "e5", "Nf3"))
+  search$bestmove
+  search$final
 
   # Arguments to a search apply to that search only ...
   sf$analyse(moves = c("e4", "e5", "Nf3"), depth = 8, multipv = 3)
@@ -77,7 +77,10 @@ if (!is.na(stockfish_path(required = FALSE))) {
 one row per option: \code{name}, \code{type} (\code{spin}, \code{check}, \code{combo},
 \code{button}, \code{string}), \code{default}, \code{min}, \code{max}, and \code{vars} (the
 allowed values of a \code{combo}, separated by \code{|}). Read-only; use
-\verb{$set_option()} to change a value and \verb{$get_option()} to read one.}
+\verb{$set_option()} to change a value and \verb{$get_option()} to read one.
+\code{default} is the engine's own, except that stockfishR turns
+\code{UCI_ShowWDL} on by default, so searches report the engine's
+win/draw/loss probabilities (see \link{sf_search}).}
 
     \item{\code{defaults}}{This engine's defaults, as a named list (read-only):
 the default search limits, then every engine option whose value
@@ -154,7 +157,7 @@ with \verb{$set_defaults()}; see that method for the rules.
 install locations. Any Stockfish version or Stockfish-based fork
 works; see "Other engines" in \code{\link[=stockfish_path]{stockfish_path()}}.}
       \item{\code{...}}{Other default search limits and engine options by name,
-e.g. \code{skill_level = 5} or \code{uci_showwdl = TRUE}. Names are matched
+e.g. \code{skill_level = 5} or \code{uci_showwdl = FALSE}. Names are matched
 ignoring case, spaces and underscores; \code{\link[=sf_options]{sf_options()}} lists them
 all. A single unnamed list of settings, e.g. a saved configuration
 or the value of \verb{$defaults}, is also accepted.}

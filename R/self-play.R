@@ -44,8 +44,8 @@
 #'   weak   <- sf_player(skill = 0, limits = list(depth = 4))
 #'   strong <- sf_player(limits = list(depth = 8))
 #'   set.seed(1)
-#'   g <- self_play(weak, strong, random_plies = 2)
-#'   g
+#'   game <- self_play(weak, strong, random_plies = 2)
+#'   game
 #'   weak$engine$quit()
 #'   strong$engine$quit()
 #' }

@@ -28,15 +28,15 @@ test_that("options are matched case-insensitively and remembered", {
 
 test_that("Stockfish$new() takes flat settings, which become its defaults", {
   path <- skip_if_no_engine()
-  sf   <- Stockfish$new(path, threads = 1, hash = 16, depth = 6, skill_level = 10, uci_showwdl = TRUE)
+  sf   <- Stockfish$new(path, threads = 1, hash = 16, depth = 6, skill_level = 10, uci_showwdl = FALSE)
   withr::defer(sf$quit())
   expect_identical(sf$get_option("Skill Level"), 10)
-  expect_identical(sf$get_option("UCI_ShowWDL"), TRUE)
+  expect_identical(sf$get_option("UCI_ShowWDL"), FALSE)
   expect_identical(
     sf$defaults,
-    list(depth = 6, skill_level = 10, uci_showwdl = TRUE)
+    list(depth = 6, skill_level = 10, uci_showwdl = FALSE)
   )
-  expect_output(print(sf), "defaults: depth = 6, skill_level = 10, uci_showwdl = TRUE")
+  expect_output(print(sf), "defaults: depth = 6, skill_level = 10, uci_showwdl = FALSE")
   expect_error(sf$defaults <- list(), class = "stockfishR_read_only")
 
   # A single unnamed list works too, e.g. the defaults of another engine
@@ -140,6 +140,35 @@ test_that("score_white flips the score when Black is to move", {
   sf  <- local_engine()
   res <- sf$analyse(moves = "e2e4", depth = 6)
   expect_identical(res$info$score_white, -res$info$score)
+})
+
+test_that("searches carry the engine's own win/draw/loss probabilities", {
+  sf <- local_engine()
+  if (!"UCI_ShowWDL" %in% sf$options$name) skip("Engine has no UCI_ShowWDL")
+
+  # On by default, without counting as a setting the user made
+  expect_identical(sf$get_option("UCI_ShowWDL"), TRUE)
+  expect_null(sf$defaults$uci_showwdl)
+  expect_identical(sf$options$default[sf$options$name == "UCI_ShowWDL"], "true")
+
+  res <- sf$analyse(moves = c("e2e4", "e7e5"), depth = 8, multipv = 2)
+  f   <- res$final
+  expect_true(all(f$win >= 0 & f$win <= 1 & f$draw >= 0 & f$loss >= 0))
+  expect_equal(f$win + f$draw + f$loss, c(1, 1), tolerance = 0.002)
+
+  # Off for one search: no WDL, and back on afterwards
+  off <- sf$analyse(depth = 4, uci_showwdl = FALSE)
+  expect_true(all(is.na(c(off$final$win, off$final$draw, off$final$loss))))
+  expect_identical(sf$get_option("UCI_ShowWDL"), TRUE)
+
+  # Off as a default: listed as one, kept by restart(), and unsetting it
+  # puts back stockfishR's default (on)
+  sf$set_defaults(uci_showwdl = FALSE)
+  expect_identical(sf$defaults$uci_showwdl, FALSE)
+  sf$restart()
+  expect_true(is.na(sf$analyse(depth = 4)$final$win))
+  sf$set_defaults(uci_showwdl = NULL)
+  expect_false(is.na(sf$analyse(depth = 4)$final$win))
 })
 
 test_that("MultiPV gives one final row per line, best first", {

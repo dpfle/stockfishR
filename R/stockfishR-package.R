@@ -17,8 +17,8 @@
 #' * [analyse()], [best_move()], [position_eval()], [compare_moves()],
 #'   [legal_moves()], [fen_after()] -- function versions of the methods,
 #'   using the shared engine.
-#' * [analyse_game()], [plot()][plot.sf_review], [game_accuracy()],
-#'   [win_pct()] -- game review.
+#' * [analyse_game()], [plot()][plot.sf_review], [move_table()], [wdl()] --
+#'   game review.
 #' * [rank_moves()] -- every legal move scored and ranked at every ply.
 #' * [sf_player()], [self_play()], [play_engine()], [as_pgn()],
 #'   [write_pgn()] -- playing games and saving them.

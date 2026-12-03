@@ -8,8 +8,8 @@ Description: An R6 interface to the 'Stockfish' chess engine over the
     process, sets options, searches positions, parses the engine's search
     output into data frames, and converts between SAN and UCI move notation
     using the engine as the move generator. Builds on that with game review
-    (win probability, accuracy, move classes), scores for every legal move,
-    plots, engine self-play and an installer for official engine builds.
+    (evaluations and the engine's own win/draw/loss probabilities), scores
+    for every legal move, plots, engine self-play and an installer for official engine builds.
     The engine itself is not bundled; install_stockfish() downloads it.
     This is an independent project, not affiliated with or endorsed by the
     Stockfish project.

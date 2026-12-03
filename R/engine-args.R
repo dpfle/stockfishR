@@ -271,7 +271,18 @@ settings_table <- function(engine) {
 # the engine's defaults give a `timeout`.
 go_timeout <- 3600
 
-# The engine's advertised default for an option, as an R value.
+# Options whose default in stockfishR differs from the engine's, applied
+# when an engine starts (see Stockfish's private start()). Only options
+# that change what the engine reports, never how it plays or searches.
+#
+# UCI_ShowWDL: the engine adds its own win/draw/loss probabilities to every
+# scored `info` line, which the search results carry as `win`, `draw` and
+# `loss`. stockfishR reports the engine's model rather than computing its
+# own from the evaluation, so it asks for them by default.
+package_option_defaults <- list(UCI_ShowWDL = TRUE)
+
+# The engine's advertised default for an option, as an R value (with
+# stockfishR's own defaults in place, see package_option_defaults).
 option_default <- function(engine, name) {
   row <- engine$options[engine$options$name == name, , drop = FALSE]
   switch(

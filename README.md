@@ -14,7 +14,8 @@ Chess Interface), and gives you search results as data frames. It also
 converts between SAN (`"Nxe5+"`) and UCI (`"f3e5"`) move notation, using the
 engine itself as the move generator.
 
-On top of that it reviews games (win probability, accuracy, move classes),
+On top of that it reviews games (evaluations and the engine's own
+win/draw/loss probabilities),
 ranks every legal move at every ply, draws evaluation graphs, plays
 engine-vs-engine games and writes PGN.
 
@@ -90,9 +91,10 @@ print_board(moves = ruy)                                # text diagram
 analyse_position(moves = ruy, depth = 18)               # lines, best move, scores
 analyse_position("1n2B3/1KP2PPN/3k2nr/R7/8/8/8/8 w - - 0 1")   # any FEN; 1 s search by default
 
-pgn <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
-rv  <- analyse_game(pgn, depth = 14)                    # one row per move
-summary(rv)                                             # accuracy per side
+pgn    <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
+review <- analyse_game(pgn, depth = 14)                 # one row per move
+summary(review)                                         # per side
+wdl(review)                                             # engine's win/draw/loss per move
 ```
 
 `analyse()` and `analyse_fen()` are other names for `analyse_position()`,
@@ -163,12 +165,13 @@ with `options(stockfishR.progress = FALSE)`; see `?stockfishR-progress`.
 ```r
 pgn <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
 
-rv <- analyse_game(pgn, depth = 18)   # one row per move: eval, Win%, accuracy, class
-rv                                    # scoresheet with evaluations
-summary(rv)                           # accuracy, ACPL, move-class counts per side
-plot(rv)                              # evaluation bar chart, pawns capped at ±10 (ggplot2)
+review <- analyse_game(pgn, depth = 18)   # one row per move: eval, best move, win/draw/loss
+review                                    # scoresheet with evaluations
+summary(review)                           # engine moves and mean centipawn loss per side
+wdl(review)                               # the engine's win/draw/loss after each move
+plot(review)                              # evaluation bar chart, pawns capped at ±10 (ggplot2)
 
-ms <- rank_moves(pgn, depth = 10)     # every legal move at every ply, ranked
+ranked <- rank_moves(pgn, depth = 10)     # every legal move at every ply, ranked
 ```
 
 ## Engine vs engine
@@ -193,13 +196,14 @@ with its own position and its own defaults, given by name exactly as in the
 functions; the methods mirror the functions:
 
 ```r
-sf <- Stockfish$new(threads = 1, hash = 64, depth = 18, uci_showwdl = TRUE)
+sf <- Stockfish$new(threads = 1, hash = 64, depth = 18)
 sf$position(moves = ruy)
 sf                                       # engine, defaults, FEN and board
 
-res <- sf$analyse(moves = ruy, multipv = 3)   # depth 18; multipv is one-off
-res$final                                # one row per line (see ?sf_search)
-res$info                                 # how the evaluation evolved with depth
+search <- sf$analyse(moves = ruy, multipv = 3)   # depth 18; multipv is one-off
+search$final                                     # one row per line (see ?sf_search)
+search$info                                      # how the evaluation evolved with depth
+wdl(search)                                      # the engine's win/draw/loss per line
 old <- sf$set_defaults(multipv = 2, depth = 12)   # a lasting change
 sf$defaults
 sf$set_defaults(old)                     # undo

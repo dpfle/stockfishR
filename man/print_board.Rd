@@ -89,8 +89,8 @@ same way again; \code{as.matrix()} gives it as an 8 x 8 character matrix, rank
 print_board()                                 # the starting position
 print_board(flip = TRUE)                      # from Black's side
 print_board(pieces = "unicode")
-b <- print_board("8/8/8/4k3/8/8/4P3/4K3 w - - 0 1")
-as.matrix(b)["2", ]                           # White's second rank
+board <- print_board("8/8/8/4k3/8/8/4P3/4K3 w - - 0 1")
+as.matrix(board)["2", ]                           # White's second rank
 
 if (!is.na(stockfish_path(required = FALSE))) {
   print_board(moves = c("e4", "e5", "Nf3", "Nc6", "Bb5"))

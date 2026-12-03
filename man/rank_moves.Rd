@@ -93,9 +93,9 @@ negative when being mated); \code{\link[=score_to_cp]{score_to_cp()}} puts them 
 }
 \examples{
 if (!is.na(stockfish_path(required = FALSE))) {
-  ms <- rank_moves(c("e4", "e5", "Nf3"), depth = 6)
-  head(ms)
-  ms[ms$played, c("ply", "san", "rank", "n_legal", "score")]
+  ranked <- rank_moves(c("e4", "e5", "Nf3"), depth = 6)
+  head(ranked)
+  ranked[ranked$played, c("ply", "san", "rank", "n_legal", "score")]
 }
 }
 \seealso{

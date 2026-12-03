@@ -19,8 +19,7 @@
 #' nodes searched per move.
 #'
 #' Nothing is marked as a mistake or blunder: those depend on thresholds
-#' that are a choice, not engine output. [summary()][summary.sf_review] and
-#' the `class` column of the review have them.
+#' that are a choice, not engine output.
 #'
 #' @param x An `sf_review` from [analyse_game()].
 #' @param cap Largest evaluation drawn, in pawns. Larger ones, and mates,
@@ -32,9 +31,9 @@
 #' @export
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE)) && requireNamespace("ggplot2", quietly = TRUE)) {
-#'   pgn <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
-#'   rv  <- analyse_game(pgn, depth = 8)
-#'   plot(rv)
+#'   pgn    <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
+#'   review <- analyse_game(pgn, depth = 8)
+#'   plot(review)
 #' }
 plot.sf_review <- function(x, cap = 10, ...) {
   need_ggplot2()
