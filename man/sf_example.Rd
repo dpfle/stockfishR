@@ -31,8 +31,8 @@ sf_example()                               # the games available
 game <- sf_example("opera-game")           # a path, for the functions below
 cat(readLines(game), sep = "\n")
 
-if (!is.na(stockfish_path(required = FALSE))) {
-  moves <- read_pgn_moves(game)
-  moves$san
-}
+\dontshow{if (!is.na(stockfish_path(required = FALSE))) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+moves <- read_pgn_moves(game)
+moves$san
+\dontshow{\}) # examplesIf}
 }

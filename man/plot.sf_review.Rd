@@ -37,9 +37,9 @@ Nothing is marked as a mistake or blunder: those depend on thresholds
 that are a choice, not engine output.
 }
 \examples{
-if (!is.na(stockfish_path(required = FALSE)) && requireNamespace("ggplot2", quietly = TRUE)) {
-  pgn    <- sf_example("opera-game")
-  review <- analyse_game(pgn, depth = 8)
-  plot(review)
-}
+\dontshow{if (!is.na(stockfish_path(required = FALSE)) && requireNamespace("ggplot2", quietly = TRUE)) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+pgn    <- sf_example("opera-game")
+review <- analyse_game(pgn, depth = 8)
+plot(review)
+\dontshow{\}) # examplesIf}
 }

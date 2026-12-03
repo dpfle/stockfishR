@@ -48,15 +48,15 @@ Keep the result and extract from it, \code{search <- analyse(...)} then
 analysis away.
 }
 \examples{
-if (!is.na(stockfish_path(required = FALSE))) {
-  search <- analyse_position(moves = c("e4", "e5", "Nf3"), depth = 12, multipv = 3)
-  wdl(search)                  # White's view, one row per line
-  wdl(search, pov = "mover")   # Black (to move)'s view
+\dontshow{if (!is.na(stockfish_path(required = FALSE))) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+search <- analyse_position(moves = c("e4", "e5", "Nf3"), depth = 12, multipv = 3)
+wdl(search)                  # White's view, one row per line
+wdl(search, pov = "mover")   # Black (to move)'s view
 
-  pgn    <- sf_example("opera-game")
-  review <- analyse_game(pgn, depth = 10)
-  wdl(review)                  # one row per move
-}
+pgn    <- sf_example("opera-game")
+review <- analyse_game(pgn, depth = 10)
+wdl(review)                  # one row per move
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \link{sf_search}, \code{\link[=analyse_game]{analyse_game()}}.
