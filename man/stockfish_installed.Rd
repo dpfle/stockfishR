@@ -27,4 +27,8 @@ removes one.
 }
 \examples{
 stockfish_installed()
+
+\dontrun{
+uninstall_stockfish("16")   # removes that engine's files
+}
 }

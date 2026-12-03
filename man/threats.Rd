@@ -77,12 +77,12 @@ cleared, since it lapses when a move is passed. Afterwards the engine is
 in the passed position.
 }
 \examples{
-if (!is.na(stockfish_path(required = FALSE))) {
-  # 1. e4 e5 2. Bc4 Nc6 3. Qh5: White threatens Qxf7#
-  scholar <- c("e4", "e5", "Bc4", "Nc6", "Qh5")
-  threats(moves = scholar, depth = 10)
-  threats(moves = scholar, depth = 10, multipv = 3)$final[c("san", "score_type", "score")]
-}
+\dontshow{if (!is.na(stockfish_path(required = FALSE))) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+# 1. e4 e5 2. Bc4 Nc6 3. Qh5: White threatens Qxf7#
+scholar <- c("e4", "e5", "Bc4", "Nc6", "Qh5")
+threats(moves = scholar, depth = 10)
+threats(moves = scholar, depth = 10, multipv = 3)$final[c("san", "score_type", "score")]
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=position_eval]{position_eval()}} for the position as it stands.

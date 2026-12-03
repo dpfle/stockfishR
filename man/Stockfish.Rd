@@ -38,44 +38,44 @@ hash (\verb{$new_game()}), the same position gives the same result every time.
 Time-based limits (\code{movetime}) and multiple threads do not.
 }
 \examples{
-if (!is.na(stockfish_path(required = FALSE))) {
-  # Settings given here are this engine's defaults
-  sf <- Stockfish$new(threads = 1, hash = 16, depth = 12)
-  sf
+\dontshow{if (!is.na(stockfish_path(required = FALSE))) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+# Settings given here are this engine's defaults
+sf <- Stockfish$new(threads = 1, hash = 16, depth = 12)
+sf
 
-  # Search the position after 1. e4 e5 2. Nf3 (to depth 12)
-  search <- sf$analyse(moves = c("e4", "e5", "Nf3"))
-  search$bestmove
-  search$final
+# Search the position after 1. e4 e5 2. Nf3 (to depth 12)
+search <- sf$analyse(moves = c("e4", "e5", "Nf3"))
+search$bestmove
+search$final
 
-  # Arguments to a search apply to that search only ...
-  sf$analyse(moves = c("e4", "e5", "Nf3"), depth = 8, multipv = 3)
-  # ... defaults change only through the setter
-  old <- sf$set_defaults(depth = 10, multipv = 2)
-  sf$defaults
-  sf$set_defaults(old)   # undo
+# Arguments to a search apply to that search only ...
+sf$analyse(moves = c("e4", "e5", "Nf3"), depth = 8, multipv = 3)
+# ... defaults change only through the setter
+old <- sf$set_defaults(depth = 10, multipv = 2)
+sf$defaults
+sf$set_defaults(old)   # undo
 
-  # Compare a few candidate moves for Black
-  sf$compare_moves(
-    candidates = c("Nc6", "d6", "f6"),
-    moves      = c("e4", "e5", "Nf3"),
-    depth      = 10
-  )
+# Compare a few candidate moves for Black
+sf$compare_moves(
+  candidates = c("Nc6", "d6", "f6"),
+  moves      = c("e4", "e5", "Nf3"),
+  depth      = 10
+)
 
-  sf$quit()
-}
+sf$quit()
+\dontshow{\}) # examplesIf}
 }
 \section{Active bindings}{
-  \if{html}{\out{<div class="r6-active-bindings">}}
-  \describe{
-    \item{\code{path}}{Normalised path to the engine binary (read-only). Not
+\if{html}{\out{<div class="r6-active-bindings">}}
+\describe{
+\item{\code{path}}{Normalised path to the engine binary (read-only). Not
 shown by \code{print()}; use \code{sf$path} (or \code{sf_default()$path} for the
 shared engine) to see which binary is running.}
 
-    \item{\code{id}}{Engine name as reported by the engine, e.g.
+\item{\code{id}}{Engine name as reported by the engine, e.g.
 \code{"Stockfish 17.1"} (read-only).}
 
-    \item{\code{options}}{Data frame of the UCI options the engine advertises,
+\item{\code{options}}{Data frame of the UCI options the engine advertises,
 one row per option: \code{name}, \code{type} (\code{spin}, \code{check}, \code{combo},
 \code{button}, \code{string}), \code{default}, \code{min}, \code{max}, and \code{vars} (the
 allowed values of a \code{combo}, separated by \code{|}). Read-only; use
@@ -84,49 +84,49 @@ allowed values of a \code{combo}, separated by \code{|}). Read-only; use
 \code{UCI_ShowWDL} on by default, so searches report the engine's
 win/draw/loss probabilities (see \link{sf_search}).}
 
-    \item{\code{defaults}}{This engine's defaults, as a named list (read-only):
+\item{\code{defaults}}{This engine's defaults, as a named list (read-only):
 the default search limits, then every engine option whose value
 differs from the engine's own default, under the argument names
 used by \verb{$set_defaults()} (e.g. \code{depth}, \code{multipv}, \code{skill_level}).
 Change them with \verb{$set_defaults()}.}
 
-    \item{\code{fen}}{FEN of the current position (read-only). Updated by
+\item{\code{fen}}{FEN of the current position (read-only). Updated by
 \verb{$position()}.}
 
-    \item{\code{stm}}{Side to move in the current position, \code{"w"} or \code{"b"}
+\item{\code{stm}}{Side to move in the current position, \code{"w"} or \code{"b"}
 (read-only).}
-  }
-  \if{html}{\out{</div>}}
+}
+\if{html}{\out{</div>}}
 }
 \section{Methods}{
 \subsection{Public methods}{
-  \itemize{
-    \item \href{#method-Stockfish-initialize}{\code{Stockfish$new()}}
-    \item \href{#method-Stockfish-is_alive}{\code{Stockfish$is_alive()}}
-    \item \href{#method-Stockfish-quit}{\code{Stockfish$quit()}}
-    \item \href{#method-Stockfish-restart}{\code{Stockfish$restart()}}
-    \item \href{#method-Stockfish-send}{\code{Stockfish$send()}}
-    \item \href{#method-Stockfish-sync}{\code{Stockfish$sync()}}
-    \item \href{#method-Stockfish-command}{\code{Stockfish$command()}}
-    \item \href{#method-Stockfish-set_option}{\code{Stockfish$set_option()}}
-    \item \href{#method-Stockfish-get_option}{\code{Stockfish$get_option()}}
-    \item \href{#method-Stockfish-set_defaults}{\code{Stockfish$set_defaults()}}
-    \item \href{#method-Stockfish-new_game}{\code{Stockfish$new_game()}}
-    \item \href{#method-Stockfish-position}{\code{Stockfish$position()}}
-    \item \href{#method-Stockfish-legal_moves}{\code{Stockfish$legal_moves()}}
-    \item \href{#method-Stockfish-in_check}{\code{Stockfish$in_check()}}
-    \item \href{#method-Stockfish-go}{\code{Stockfish$go()}}
-    \item \href{#method-Stockfish-analyse}{\code{Stockfish$analyse()}}
-    \item \href{#method-Stockfish-compare_moves}{\code{Stockfish$compare_moves()}}
-    \item \href{#method-Stockfish-board}{\code{Stockfish$board()}}
-    \item \href{#method-Stockfish-print}{\code{Stockfish$print()}}
-  }
+\itemize{
+\item \href{#method-Stockfish-new}{\code{Stockfish$new()}}
+\item \href{#method-Stockfish-is_alive}{\code{Stockfish$is_alive()}}
+\item \href{#method-Stockfish-quit}{\code{Stockfish$quit()}}
+\item \href{#method-Stockfish-restart}{\code{Stockfish$restart()}}
+\item \href{#method-Stockfish-send}{\code{Stockfish$send()}}
+\item \href{#method-Stockfish-sync}{\code{Stockfish$sync()}}
+\item \href{#method-Stockfish-command}{\code{Stockfish$command()}}
+\item \href{#method-Stockfish-set_option}{\code{Stockfish$set_option()}}
+\item \href{#method-Stockfish-get_option}{\code{Stockfish$get_option()}}
+\item \href{#method-Stockfish-set_defaults}{\code{Stockfish$set_defaults()}}
+\item \href{#method-Stockfish-new_game}{\code{Stockfish$new_game()}}
+\item \href{#method-Stockfish-position}{\code{Stockfish$position()}}
+\item \href{#method-Stockfish-legal_moves}{\code{Stockfish$legal_moves()}}
+\item \href{#method-Stockfish-in_check}{\code{Stockfish$in_check()}}
+\item \href{#method-Stockfish-go}{\code{Stockfish$go()}}
+\item \href{#method-Stockfish-analyse}{\code{Stockfish$analyse()}}
+\item \href{#method-Stockfish-compare_moves}{\code{Stockfish$compare_moves()}}
+\item \href{#method-Stockfish-board}{\code{Stockfish$board()}}
+\item \href{#method-Stockfish-print}{\code{Stockfish$print()}}
+}
 }
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Stockfish-initialize"></a>}}
-\if{latex}{\out{\hypertarget{method-Stockfish-initialize}{}}}
-\subsection{\code{Stockfish$new()}}{
-  Start the engine, complete the UCI handshake and apply any settings
+\if{html}{\out{<a id="method-Stockfish-new"></a>}}
+\if{latex}{\out{\hypertarget{method-Stockfish-new}{}}}
+\subsection{Method \code{new()}}{
+Start the engine, complete the UCI handshake and apply any settings
 given. The engine has \code{getOption("stockfishR.startup_timeout", 30)}
 seconds to start.
 
@@ -137,9 +137,8 @@ functions such as \code{\link[=analyse]{analyse()}}: search limits (\code{depth}
 engine's \strong{defaults}: options are set on the engine, and limits are
 used by every search that doesn't give its own. Change them later
 with \verb{$set_defaults()}; see that method for the rules.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$new(
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Stockfish$new(
   path = stockfish_path(),
   ...,
   depth = NULL,
@@ -148,219 +147,209 @@ with \verb{$set_defaults()}; see that method for the rules.
   multipv = NULL,
   threads = NULL,
   hash = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{path}}{Path to the engine binary. Defaults to
+)}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{path}}{Path to the engine binary. Defaults to
 \code{\link[=stockfish_path]{stockfish_path()}}, which checks \code{STOCKFISH_PATH} and common
 install locations. Any Stockfish version or Stockfish-based fork
 works; see "Other engines" in \code{\link[=stockfish_path]{stockfish_path()}}.}
-      \item{\code{...}}{Other default search limits and engine options by name,
+
+\item{\code{...}}{Other default search limits and engine options by name,
 e.g. \code{skill_level = 5} or \code{uci_showwdl = FALSE}. Names are matched
 ignoring case, spaces and underscores; \code{\link[=sf_options]{sf_options()}} lists them
 all. A single unnamed list of settings, e.g. a saved configuration
 or the value of \verb{$defaults}, is also accepted.}
-      \item{\code{depth, nodes, movetime}}{Default search limits: depth in plies,
-number of positions, or time in milliseconds.}
-      \item{\code{multipv, threads, hash}}{Engine options \code{MultiPV} (lines to
-report), \code{Threads} and \code{Hash} (table size in MB).}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A new \code{Stockfish} object.
-  }
-}
 
+\item{\code{depth, nodes, movetime}}{Default search limits: depth in plies,
+number of positions, or time in milliseconds.}
+
+\item{\code{multipv, threads, hash}}{Engine options \code{MultiPV} (lines to
+report), \code{Threads} and \code{Hash} (table size in MB).}
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+A new \code{Stockfish} object.
+}
+}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Stockfish-is_alive"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-is_alive}{}}}
-\subsection{\code{Stockfish$is_alive()}}{
-  Whether the engine process is still running.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$is_alive()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    \code{TRUE} or \code{FALSE}.
-  }
+\subsection{Method \code{is_alive()}}{
+Whether the engine process is still running.
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Stockfish$is_alive()}\if{html}{\out{</div>}}
 }
 
+\subsection{Returns}{
+\code{TRUE} or \code{FALSE}.
+}
+}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Stockfish-quit"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-quit}{}}}
-\subsection{\code{Stockfish$quit()}}{
-  Ask the engine to exit, killing it if it hasn't after two seconds.
+\subsection{Method \code{quit()}}{
+Ask the engine to exit, killing it if it hasn't after two seconds.
 Safe to call on an engine that has already stopped.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$quit()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The object, invisibly.
-  }
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Stockfish$quit()}\if{html}{\out{</div>}}
 }
 
+\subsection{Returns}{
+The object, invisibly.
+}
+}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Stockfish-restart"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-restart}{}}}
-\subsection{\code{Stockfish$restart()}}{
-  Stop the engine if it is running and start a fresh process from the
+\subsection{Method \code{restart()}}{
+Stop the engine if it is running and start a fresh process from the
 same binary, re-applying every option set so far (the engine's
 defaults are kept). Use this after the engine has exited. (An illegal
 move in \verb{$position()} restarts it by itself: Stockfish 17+ exits on
 one.) The position is reset to the starting position.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$restart()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The object, invisibly.
-  }
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Stockfish$restart()}\if{html}{\out{</div>}}
 }
 
+\subsection{Returns}{
+The object, invisibly.
+}
+}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Stockfish-send"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-send}{}}}
-\subsection{\code{Stockfish$send()}}{
-  Write one raw UCI command to the engine. With \code{until}, block until an
+\subsection{Method \code{send()}}{
+Write one raw UCI command to the engine. With \code{until}, block until an
 output line matches it. This is the escape hatch for anything the
 higher-level methods don't cover; prefer them where they exist, since
 they keep the object's cached state (\code{fen}, option values) in step.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$send(cmd, until = NULL, timeout = 60)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{cmd}}{Command string, without a trailing newline.}
-      \item{\code{until}}{Optional regex. If given, read until a line matches it.}
-      \item{\code{timeout}}{Seconds to wait for a match.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Every line read up to and including the match, or an empty
-character vector (invisibly) when \code{until} is \code{NULL}.
-  }
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Stockfish$send(cmd, until = NULL, timeout = 60)}\if{html}{\out{</div>}}
 }
 
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{cmd}}{Command string, without a trailing newline.}
+
+\item{\code{until}}{Optional regex. If given, read until a line matches it.}
+
+\item{\code{timeout}}{Seconds to wait for a match.}
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+Every line read up to and including the match, or an empty
+character vector (invisibly) when \code{until} is \code{NULL}.
+}
+}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Stockfish-sync"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-sync}{}}}
-\subsection{\code{Stockfish$sync()}}{
-  Block until the engine has processed everything sent so far, using the
+\subsection{Method \code{sync()}}{
+Block until the engine has processed everything sent so far, using the
 \code{isready}/\code{readyok} handshake.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$sync(timeout = 30)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{timeout}}{Seconds to wait for \code{readyok}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The object, invisibly.
-  }
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Stockfish$sync(timeout = 30)}\if{html}{\out{</div>}}
 }
 
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{timeout}}{Seconds to wait for \code{readyok}.}
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+The object, invisibly.
+}
+}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Stockfish-command"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-command}{}}}
-\subsection{\code{Stockfish$command()}}{
-  Run a command that has no end marker of its own (e.g. \code{"d"}, \code{"eval"},
+\subsection{Method \code{command()}}{
+Run a command that has no end marker of its own (e.g. \code{"d"}, \code{"eval"},
 \code{"compiler"}) and capture what it prints, using \code{isready} as the
 terminator. Not reliable for \verb{go perft}, which can print after
 \code{readyok}; use \verb{$legal_moves()} for that.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$command(cmd, timeout = 60)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{cmd}}{Command string.}
-      \item{\code{timeout}}{Seconds to wait.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The lines the command printed.
-  }
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Stockfish$command(cmd, timeout = 60)}\if{html}{\out{</div>}}
 }
 
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{cmd}}{Command string.}
+
+\item{\code{timeout}}{Seconds to wait.}
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+The lines the command printed.
+}
+}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Stockfish-set_option"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-set_option}{}}}
-\subsection{\code{Stockfish$set_option()}}{
-  Set a UCI option, by the engine's own name. The name is matched
+\subsection{Method \code{set_option()}}{
+Set a UCI option, by the engine's own name. The name is matched
 case-insensitively against the options the engine advertised at
 startup (see the \code{options} field). The value stays until changed, so
 it's the engine's default for that option: \code{sf$set_option("Hash", 256)} is the same as \code{sf$set_defaults(hash = 256)}. This is also how
 to press a button option such as \code{"Clear Hash"}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$set_option(name, value = NULL)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{name}}{Option name, e.g. \code{"Threads"} or \code{"skill level"}.}
-      \item{\code{value}}{Value to set. Logicals become \code{true}/\code{false}; numbers are
-written without scientific notation. Leave \code{NULL} for button-type
-options such as \code{"Clear Hash"}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The object, invisibly, for chaining.
-  }
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Stockfish$set_option(name, value = NULL)}\if{html}{\out{</div>}}
 }
 
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{name}}{Option name, e.g. \code{"Threads"} or \code{"skill level"}.}
+
+\item{\code{value}}{Value to set. Logicals become \code{true}/\code{false}; numbers are
+written without scientific notation. Leave \code{NULL} for button-type
+options such as \code{"Clear Hash"}.}
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+The object, invisibly, for chaining.
+}
+}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Stockfish-get_option"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-get_option}{}}}
-\subsection{\code{Stockfish$get_option()}}{
-  The current value of a UCI option: the value last set with
+\subsection{Method \code{get_option()}}{
+The current value of a UCI option: the value last set with
 \verb{$set_option()}, or else the engine's advertised default. (UCI has no
 command to query an option, so this is the object's record.)
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$get_option(name)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{name}}{Option name, matched case-insensitively.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The value: as set, or the default as a string (converted to
-a number for \code{spin} options and a logical for \code{check} options).
-  }
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Stockfish$get_option(name)}\if{html}{\out{</div>}}
 }
 
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{name}}{Option name, matched case-insensitively.}
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+The value: as set, or the default as a string (converted to
+a number for \code{spin} options and a logical for \code{check} options).
+}
+}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Stockfish-set_defaults"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-set_defaults}{}}}
-\subsection{\code{Stockfish$set_defaults()}}{
-  Set or unset this engine's defaults: search limits and engine
+\subsection{Method \code{set_defaults()}}{
+Set or unset this engine's defaults: search limits and engine
 options that apply to every search unless the search is given its
 own. Works like base R's \code{\link[=options]{options()}}: settings are given by name
 (or as one unnamed list), \code{name = NULL} unsets one, and the previous
@@ -383,110 +372,101 @@ search; a default \code{timeout} still applies.
 A default option is set on the engine and left there, so an expensive
 option such as \code{hash} is changed once rather than on every search.
 Unsetting it (\code{hash = NULL}) puts back the engine's own default.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$set_defaults(...)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{...}}{Settings as \code{name = value}, or \code{name = NULL} to unset one:
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Stockfish$set_defaults(...)}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{...}}{Settings as \code{name = value}, or \code{name = NULL} to unset one:
 search limits (\code{depth}, \code{nodes}, \code{movetime}, \code{mate}, \code{timeout}) and
 any engine option, named as for \verb{$new()}. A single unnamed list
 (as returned by an earlier call, or \verb{$defaults}) is also accepted.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The previous values of the settings given, invisibly, as a
-named list (\code{NULL} for one that wasn't set).
-  }
 }
-
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+The previous values of the settings given, invisibly, as a
+named list (\code{NULL} for one that wasn't set).
+}
+}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Stockfish-new_game"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-new_game}{}}}
-\subsection{\code{Stockfish$new_game()}}{
-  Clear the hash table and search history (\code{ucinewgame}). Do this
+\subsection{Method \code{new_game()}}{
+Clear the hash table and search history (\code{ucinewgame}). Do this
 between unrelated positions if you want results that don't depend on
 what was searched before.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$new_game()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The object, invisibly, for chaining.
-  }
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Stockfish$new_game()}\if{html}{\out{</div>}}
 }
 
+\subsection{Returns}{
+The object, invisibly, for chaining.
+}
+}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Stockfish-position"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-position}{}}}
-\subsection{\code{Stockfish$position()}}{
-  Set the position to search: a starting position plus moves played
+\subsection{Method \code{position()}}{
+Set the position to search: a starting position plus moves played
 from it. Afterwards the \code{fen} and \code{stm} fields describe the new
 position.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$position(fen = NULL, moves = character())}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{fen}}{FEN string, or \code{NULL} for the standard starting position.}
-      \item{\code{moves}}{Moves to play from that position, in SAN, e.g.
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Stockfish$position(fen = NULL, moves = character())}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{fen}}{FEN string, or \code{NULL} for the standard starting position.}
+
+\item{\code{moves}}{Moves to play from that position, in SAN, e.g.
 \code{c("e4", "e5", "Nf3")}, or UCI, e.g. \code{c("e2e4", "e7e5", "g1f3")}.
 SAN is converted to UCI first (with \code{\link[=san_to_uci]{san_to_uci()}}); the engine
 only understands UCI.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The object, invisibly, for chaining.
-  }
 }
-
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+The object, invisibly, for chaining.
+}
+}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Stockfish-legal_moves"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-legal_moves}{}}}
-\subsection{\code{Stockfish$legal_moves()}}{
-  Legal moves in the current position, in UCI notation, from the
+\subsection{Method \code{legal_moves()}}{
+Legal moves in the current position, in UCI notation, from the
 engine's own move generator (\verb{go perft 1}). Cached until the position
 changes.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$legal_moves()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Character vector of UCI moves (empty at checkmate or
-stalemate).
-  }
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Stockfish$legal_moves()}\if{html}{\out{</div>}}
 }
 
+\subsection{Returns}{
+Character vector of UCI moves (empty at checkmate or
+stalemate).
+}
+}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Stockfish-in_check"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-in_check}{}}}
-\subsection{\code{Stockfish$in_check()}}{
-  Whether the side to move is in check in the current position.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$in_check()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    \code{TRUE} or \code{FALSE}.
-  }
+\subsection{Method \code{in_check()}}{
+Whether the side to move is in check in the current position.
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Stockfish$in_check()}\if{html}{\out{</div>}}
 }
 
+\subsection{Returns}{
+\code{TRUE} or \code{FALSE}.
+}
+}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Stockfish-go"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-go}{}}}
-\subsection{\code{Stockfish$go()}}{
-  Search the current position. At least one limit is required, since an
+\subsection{Method \code{go()}}{
+Search the current position. At least one limit is required, since an
 unlimited search never returns: given here, or else the engine's
 default limits (see \verb{$set_defaults()}). If several are given, the
 search stops at whichever is reached first. For reproducible results
@@ -499,9 +479,8 @@ In interactive sessions a search that runs for more than a couple of
 seconds shows a progress bar, filled in the units of its limit;
 see \link{stockfishR-progress}. \code{options(stockfishR.progress = FALSE)}
 turns it off.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$go(
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Stockfish$go(
   depth = NULL,
   nodes = NULL,
   movetime = NULL,
@@ -509,40 +488,45 @@ turns it off.
   searchmoves = NULL,
   timeout = NULL,
   progress = getOption("stockfishR.progress", TRUE)
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{depth}}{Search depth in plies.}
-      \item{\code{nodes}}{Number of positions to search.}
-      \item{\code{movetime}}{Time to search, in milliseconds.}
-      \item{\code{mate}}{Search for a mate in this many moves.}
-      \item{\code{searchmoves}}{Optional character vector of UCI moves. If given,
+)}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{depth}}{Search depth in plies.}
+
+\item{\code{nodes}}{Number of positions to search.}
+
+\item{\code{movetime}}{Time to search, in milliseconds.}
+
+\item{\code{mate}}{Search for a mate in this many moves.}
+
+\item{\code{searchmoves}}{Optional character vector of UCI moves. If given,
 only these moves are searched at the root. Each must be legal in the
 current position.}
-      \item{\code{timeout}}{Seconds R waits for \code{bestmove} before giving up:
+
+\item{\code{timeout}}{Seconds R waits for \code{bestmove} before giving up:
 the engine's default \code{timeout} if it has one, else 3600.}
-      \item{\code{progress}}{Whether to show a progress bar if the search runs
+
+\item{\code{progress}}{Whether to show a progress bar if the search runs
 long (interactive sessions only; see \link{stockfishR-progress}).
 Defaults to the \code{stockfishR.progress} option, \code{TRUE} if unset.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    An \code{sf_search} object (see \link{sf_search}): a list with
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+An \code{sf_search} object (see \link{sf_search}): a list with
 \code{bestmove}, \code{ponder} (the expected reply), \code{final} (one row per
 principal variation, with its first move as \code{move} in UCI and \code{san}
 in SAN) and \code{info} (every scored info line the engine printed).
-  }
 }
-
+}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Stockfish-analyse"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-analyse}{}}}
-\subsection{\code{Stockfish$analyse()}}{
-  Set a position and search it: \verb{$position()} followed by \verb{$go()}.
+\subsection{Method \code{analyse()}}{
+Set a position and search it: \verb{$position()} followed by \verb{$go()}.
 
 Everything given here applies to this search only. Engine options
 (e.g. \code{multipv = 3}, \code{hash = 256}) are put back to the engine's
@@ -550,38 +534,38 @@ defaults when it returns, even on error or interrupt; search limits
 not given come from the engine's defaults (see \verb{$set_defaults()}).
 Unlike the function \code{\link[=analyse]{analyse()}}, the method has no fallback search
 limit: with none given and no default, it's an error.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$analyse(
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Stockfish$analyse(
   fen = NULL,
   moves = character(),
   ...,
   progress = getOption("stockfishR.progress", TRUE)
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{fen, moves}}{The position, as for \verb{$position()}.}
-      \item{\code{...}}{Search limits, passed to \verb{$go()} (\code{depth}, \code{nodes},
+)}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{fen, moves}}{The position, as for \verb{$position()}.}
+
+\item{\code{...}}{Search limits, passed to \verb{$go()} (\code{depth}, \code{nodes},
 \code{movetime}, ...), and UCI options for this search only, by name.
 Option names are matched ignoring case, spaces and underscores, so
 \code{multipv}, \code{MultiPV} and \code{skill_level} all work.}
-      \item{\code{progress}}{Whether to show a progress bar, as for \verb{$go()}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    An \code{sf_search} object, as from \verb{$go()}.
-  }
-}
 
+\item{\code{progress}}{Whether to show a progress bar, as for \verb{$go()}.}
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+An \code{sf_search} object, as from \verb{$go()}.
+}
+}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Stockfish-compare_moves"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-compare_moves}{}}}
-\subsection{\code{Stockfish$compare_moves()}}{
-  Score a set of candidate moves in one position.
+\subsection{Method \code{compare_moves()}}{
+Score a set of candidate moves in one position.
 
 All candidates are ranked in a single search restricted to them
 (\verb{go ... searchmoves}), with \code{MultiPV} raised to the number of
@@ -589,83 +573,81 @@ candidates for that search and restored afterwards. By default the
 engine's own best move is found first with an unrestricted search and
 added to the candidates, so that \code{score_gap} is measured against the
 best move in the position rather than the best of the candidates.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$compare_moves(
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Stockfish$compare_moves(
   candidates,
   fen = NULL,
   moves = character(),
   include_best = TRUE,
   ...,
   progress = getOption("stockfishR.progress", TRUE)
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{candidates}}{Character vector of candidate moves, each a
+)}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{candidates}}{Character vector of candidate moves, each a
 separate alternative from the position (not a sequence), in SAN,
 e.g. \code{c("a4", "Nf3", "O-O")}, or UCI, e.g. \code{c("a2a4", "g1f3")}.
 The two can be mixed: UCI-shaped strings are read as UCI, the rest
 as SAN.}
-      \item{\code{fen, moves}}{The position, as for \verb{$position()}: \code{moves} are the
+
+\item{\code{fen, moves}}{The position, as for \verb{$position()}: \code{moves} are the
 moves played to reach it, not the candidates.}
-      \item{\code{include_best}}{Whether to add the engine's best move to the
+
+\item{\code{include_best}}{Whether to add the engine's best move to the
 candidates. Costs one extra search, with the same limits.}
-      \item{\code{...}}{Search limits, passed to \verb{$go()}, and UCI options for this
+
+\item{\code{...}}{Search limits, passed to \verb{$go()}, and UCI options for this
 call only, as for \verb{$analyse()} (except \code{MultiPV}, which this method
 sets itself).}
-      \item{\code{progress}}{Whether to show a progress bar, as for \verb{$go()}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    An \code{sf_search} object, as from \verb{$go()}, with one row of
+
+\item{\code{progress}}{Whether to show a progress bar, as for \verb{$go()}.}
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+An \code{sf_search} object, as from \verb{$go()}, with one row of
 \code{final} per candidate, best first. \code{final$requested} is \code{FALSE} for
 the engine's best move when it wasn't one of the candidates given.
-  }
 }
-
+}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Stockfish-board"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-board}{}}}
-\subsection{\code{Stockfish$board()}}{
-  Print the current board, FEN and position key (Stockfish's \code{d}
+\subsection{Method \code{board()}}{
+Print the current board, FEN and position key (Stockfish's \code{d}
 command).
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$board()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The object, invisibly.
-  }
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Stockfish$board()}\if{html}{\out{</div>}}
 }
 
+\subsection{Returns}{
+The object, invisibly.
+}
+}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Stockfish-print"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-print}{}}}
-\subsection{\code{Stockfish$print()}}{
-  Print a short summary: the engine name, whether it's running, its
+\subsection{Method \code{print()}}{
+Print a short summary: the engine name, whether it's running, its
 defaults, and the current position as its FEN and as a text diagram
 (drawn by \code{\link[=print_board]{print_board()}}). The engine's path is not shown; it is in
 \verb{$path}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$print(...)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{...}}{Passed to \code{\link[=print_board]{print_board()}}'s print method: \code{flip}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The object, invisibly.
-  }
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Stockfish$print(...)}\if{html}{\out{</div>}}
 }
 
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{...}}{Passed to \code{\link[=print_board]{print_board()}}'s print method: \code{flip}.}
+}
+\if{html}{\out{</div>}}
+}
+\subsection{Returns}{
+The object, invisibly.
+}
+}
 }

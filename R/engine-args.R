@@ -227,14 +227,12 @@ fallback_doc <- function(kind) format_limits(fallback_limits[[kind]])
 #' @seealso [sf_default()] for the shared engine; [Stockfish] for the
 #'   engine object, `$set_defaults()` and `$defaults`.
 #' @export
-#' @examples
-#' if (!is.na(stockfish_path(required = FALSE))) {
-#'   sf_options()
-#'   old <- sf_options(depth = 10, multipv = 3)
-#'   analyse(moves = "e4")              # depth 10, three lines
-#'   analyse(moves = "e4", nodes = 1e4) # nodes instead of depth, this call only
-#'   sf_options(old)
-#' }
+#' @examplesIf !is.na(stockfish_path(required = FALSE))
+#' sf_options()
+#' old <- sf_options(depth = 10, multipv = 3)
+#' analyse(moves = "e4")              # depth 10, three lines
+#' analyse(moves = "e4", nodes = 1e4) # nodes instead of depth, this call only
+#' sf_options(old)
 sf_options <- function(..., engine = sf_default()) {
   if (!...length()) return(settings_table(engine))
   engine$set_defaults(...)

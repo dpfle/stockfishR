@@ -42,16 +42,14 @@
 #'   condition naming the move). For alternatives, `san_to_uci()` also
 #'   errors, while `uci_to_san()` gives `NA` for an illegal or `NA` move.
 #' @export
-#' @examples
-#' if (!is.na(stockfish_path(required = FALSE))) {
-#'   sf <- Stockfish$new()
-#'   san_to_uci(c("e4", "e5", "Nf3", "Nc6", "Bb5"), engine = sf)
-#'   uci_to_san(c("e2e4", "e7e5", "g1f3"), engine = sf)
+#' @examplesIf !is.na(stockfish_path(required = FALSE))
+#' sf <- Stockfish$new()
+#' san_to_uci(c("e4", "e5", "Nf3", "Nc6", "Bb5"), engine = sf)
+#' uci_to_san(c("e2e4", "e7e5", "g1f3"), engine = sf)
 #'
-#'   # Alternatives from one position: three first moves for White
-#'   uci_to_san(c("e2e4", "d2d4", "g1f3"), sequence = FALSE, engine = sf)
-#'   sf$quit()
-#' }
+#' # Alternatives from one position: three first moves for White
+#' uci_to_san(c("e2e4", "d2d4", "g1f3"), sequence = FALSE, engine = sf)
+#' sf$quit()
 san_to_uci <- function(
   san,
   fen      = NULL,
@@ -156,7 +154,20 @@ uci_to_san <- function(
 #' @return A list with `san` (moves as written, e.g. `"Nxe5+"`), `uci`
 #'   (engine notation, e.g. `"f3e5"`), `fen` (the starting FEN from a `FEN`
 #'   tag, or `NULL`) and `headers` (named character vector of the PGN tags).
+#' @seealso [as_pgn()] and [write_pgn()] for the reverse.
 #' @export
+#' @examplesIf !is.na(stockfish_path(required = FALSE))
+#' # A PGN file: the Opera Game (1858), shipped with the package
+#' path <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
+#' game <- read_pgn_moves(path)
+#' game$headers[c("White", "Black", "Result")]
+#' head(game$san)
+#' head(game$uci)
+#'
+#' # PGN text works too; comments and annotations are dropped
+#' pgn <- "1. e4 e5 2. Nf3!? {the usual move} Nc6 3. Bb5 a6 *"
+#' ruy <- read_pgn_moves(pgn)
+#' ruy$san
 read_pgn_moves <- function(pgn, engine = sf_default()) {
   is_file <- length(pgn) == 1L && !grepl("\n", pgn) && file.exists(pgn)
   text    <- if (is_file) readLines(pgn, warn = FALSE) else pgn

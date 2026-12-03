@@ -67,15 +67,15 @@ engine's business; see the Stockfish documentation,
 }
 
 \examples{
-if (!is.na(stockfish_path(required = FALSE))) {
-  weak   <- sf_player(skill = 0, limits = list(depth = 4))
-  strong <- sf_player(limits = list(depth = 8))
-  set.seed(1)
-  game <- self_play(weak, strong, random_plies = 2)
-  game
-  weak$engine$quit()
-  strong$engine$quit()
-}
+\dontshow{if (!is.na(stockfish_path(required = FALSE))) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+weak   <- sf_player(skill = 0, limits = list(depth = 4))
+strong <- sf_player(limits = list(depth = 8))
+set.seed(1)
+game <- self_play(weak, strong, random_plies = 2)
+game
+weak$engine$quit()
+strong$engine$quit()
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=self_play]{self_play()}}.

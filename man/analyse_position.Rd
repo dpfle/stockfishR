@@ -193,15 +193,15 @@ The engine used is the shared one from \code{\link[=sf_default]{sf_default()}} u
 given.
 }
 \examples{
-if (!is.na(stockfish_path(required = FALSE))) {
-  ruy <- c("e4", "e5", "Nf3", "Nc6", "Bb5")   # or UCI: c("e2e4", "e7e5", ...)
-  analyse_position(moves = ruy, depth = 12)
-  analyse(moves = ruy, depth = 12, multipv = 3)   # same function; top three lines
-  best_move(moves = ruy, depth = 12)                    # SAN, e.g. "a6"
-  best_move(moves = ruy, depth = 12, notation = "uci")   # e.g. "a7a6"
-  position_eval(moves = ruy, depth = 12)
-  compare_moves(c("a6", "Nf6", "f5"), moves = ruy, depth = 10)
-}
+\dontshow{if (!is.na(stockfish_path(required = FALSE))) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+ruy <- c("e4", "e5", "Nf3", "Nc6", "Bb5")   # or UCI: c("e2e4", "e7e5", ...)
+analyse_position(moves = ruy, depth = 12)
+analyse(moves = ruy, depth = 12, multipv = 3)   # same function; top three lines
+best_move(moves = ruy, depth = 12)                    # SAN, e.g. "a6"
+best_move(moves = ruy, depth = 12, notation = "uci")   # e.g. "a7a6"
+position_eval(moves = ruy, depth = 12)
+compare_moves(c("a6", "Nf6", "f5"), moves = ruy, depth = 10)
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=legal_moves]{legal_moves()}} and \code{\link[=fen_after]{fen_after()}} for position queries;

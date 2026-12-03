@@ -44,9 +44,17 @@ given; other tags follow in the order given. A \code{fen} adds the \code{SetUp}
 and \code{FEN} tags, and numbers the moves from that position.
 }
 \examples{
-cat(as_pgn(
+pgn <- as_pgn(
   c("e4", "e5", "Qh5", "Nc6", "Bc4", "Nf6", "Qxf7#"),
   tags   = c(Event = "Casual game", White = "A", Black = "B"),
   result = "1-0"
-))
+)
+cat(pgn)
+
+# Write it to a file, and read the moves back
+file <- tempfile(fileext = ".pgn")
+write_pgn(pgn, file)
+\dontshow{if (!is.na(stockfish_path(required = FALSE))) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+read_pgn_moves(file)$san
+\dontshow{\}) # examplesIf}
 }

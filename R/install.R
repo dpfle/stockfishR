@@ -245,6 +245,10 @@ install_stockfish <- function(
 #' @export
 #' @examples
 #' stockfish_installed()
+#'
+#' \dontrun{
+#' uninstall_stockfish("16")   # removes that engine's files
+#' }
 stockfish_installed <- function() {
   paths <- installed_engines()
   if (!length(paths)) {

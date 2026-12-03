@@ -122,13 +122,13 @@ engine's business; see the Stockfish documentation,
 }
 
 \examples{
-if (!is.na(stockfish_path(required = FALSE))) {
-  sf_options()
-  old <- sf_options(depth = 10, multipv = 3)
-  analyse(moves = "e4")              # depth 10, three lines
-  analyse(moves = "e4", nodes = 1e4) # nodes instead of depth, this call only
-  sf_options(old)
-}
+\dontshow{if (!is.na(stockfish_path(required = FALSE))) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+sf_options()
+old <- sf_options(depth = 10, multipv = 3)
+analyse(moves = "e4")              # depth 10, three lines
+analyse(moves = "e4", nodes = 1e4) # nodes instead of depth, this call only
+sf_options(old)
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=sf_default]{sf_default()}} for the shared engine; \link{Stockfish} for the

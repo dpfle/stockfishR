@@ -60,6 +60,16 @@
 #' `$set_option()` or [sf_options()]; those are for the engine's own
 #' settings.
 #'
+#' @examples
+#' # No bars for the rest of the session ...
+#' old <- options(stockfishR.progress = FALSE)
+#' # ... and back to how it was
+#' options(old)
+#'
+#' @examplesIf !is.na(stockfish_path(required = FALSE))
+#' # One search without a bar, whatever the option says
+#' analyse(moves = "e4", depth = 12, progress = FALSE)
+#'
 #' @name stockfishR-progress
 NULL
 

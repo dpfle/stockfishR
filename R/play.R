@@ -30,10 +30,8 @@
 #'   `pgn` (see [as_pgn()]).
 #' @inheritSection sf_options Engine strength
 #' @export
-#' @examples
-#' if (interactive() && !is.na(stockfish_path(required = FALSE))) {
-#'   play_engine(you = "white", elo = 1500)
-#' }
+#' @examplesIf interactive() && !is.na(stockfish_path(required = FALSE))
+#' play_engine(you = "white", elo = 1500)
 play_engine <- function(
   you      = c("white", "black"),
   elo      = NULL,

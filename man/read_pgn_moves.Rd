@@ -23,3 +23,21 @@ tag, or \code{NULL}) and \code{headers} (named character vector of the PGN tags)
 \description{
 Read the moves of one game from a PGN
 }
+\examples{
+\dontshow{if (!is.na(stockfish_path(required = FALSE))) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+# A PGN file: the Opera Game (1858), shipped with the package
+path <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
+game <- read_pgn_moves(path)
+game$headers[c("White", "Black", "Result")]
+head(game$san)
+head(game$uci)
+
+# PGN text works too; comments and annotations are dropped
+pgn <- "1. e4 e5 2. Nf3!? {the usual move} Nc6 3. Bb5 a6 *"
+ruy <- read_pgn_moves(pgn)
+ruy$san
+\dontshow{\}) # examplesIf}
+}
+\seealso{
+\code{\link[=as_pgn]{as_pgn()}} and \code{\link[=write_pgn]{write_pgn()}} for the reverse.
+}

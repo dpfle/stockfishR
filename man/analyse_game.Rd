@@ -140,12 +140,12 @@ used.
 }
 
 \examples{
-if (!is.na(stockfish_path(required = FALSE))) {
-  pgn    <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
-  review <- analyse_game(pgn, depth = 10)
-  review
-  summary(review)
-}
+\dontshow{if (!is.na(stockfish_path(required = FALSE))) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+pgn    <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
+review <- analyse_game(pgn, depth = 10)
+review
+summary(review)
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=move_table]{move_table()}}, \link[=plot.sf_review]{plot()}.

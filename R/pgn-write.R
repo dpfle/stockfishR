@@ -24,11 +24,18 @@
 #' @return `as_pgn()`: a single string with the PGN, ending in a newline.
 #' @export
 #' @examples
-#' cat(as_pgn(
+#' pgn <- as_pgn(
 #'   c("e4", "e5", "Qh5", "Nc6", "Bc4", "Nf6", "Qxf7#"),
 #'   tags   = c(Event = "Casual game", White = "A", Black = "B"),
 #'   result = "1-0"
-#' ))
+#' )
+#' cat(pgn)
+#'
+#' # Write it to a file, and read the moves back
+#' file <- tempfile(fileext = ".pgn")
+#' write_pgn(pgn, file)
+#' @examplesIf !is.na(stockfish_path(required = FALSE))
+#' read_pgn_moves(file)$san
 as_pgn <- function(san, tags = character(), result = "*", fen = NULL) {
   result <- match.arg(result, c("1-0", "0-1", "1/2-1/2", "*"))
   tags   <- unlist(tags)
