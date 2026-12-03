@@ -22,3 +22,6 @@ vignettes/*.R
 doc/
 Meta/
 inst/doc/
+
+# Stray plot output from interactive sessions
+Rplots.pdf
