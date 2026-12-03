@@ -10,6 +10,14 @@ test_that("score_to_cp() ranks mates above every cp score, faster first", {
   expect_equal(score_to_cp(1, "mate", mate_cp = 100), 99)
 })
 
+test_that("score_to_cp() puts mate 0 (side to move is mated) at the bottom", {
+  s <- score_to_cp(c(0, -1, -900), c("mate", "mate", "cp"))
+  expect_equal(s[1], -10000)
+  expect_true(all(s[1] < s[-1]))
+  expect_equal(score_to_cp(0, "mate", mate_cp = 100), -100)
+  expect_equal(score_to_cp(0, "cp"), 0)   # a level cp score stays 0
+})
+
 # A hand-made review: 1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#
 toy_review <- function() {
   structure(

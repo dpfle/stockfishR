@@ -300,7 +300,8 @@ uninstall_stockfish <- function(version = NULL) {
     sf_abort("Stockfish ", version, " is not installed.", class = "stockfishR_no_engine")
   }
   # Don't leave the shared engine running from a file that's gone
-  if (!is.null(the$engine) && startsWith(the$engine$path, normalizePath(target))) {
+  # (Compare whole directories: "stockfish-17" is a prefix of "stockfish-17.1")
+  if (!is.null(the$engine) && identical(dirname(the$engine$path), normalizePath(target))) {
     sf_set_default(NULL)
   }
   unlink(target, recursive = TRUE)

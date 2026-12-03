@@ -69,6 +69,20 @@ sf_player <- function(
       class = "stockfishR_bad_argument"
     )
   }
+  # Checked now rather than at the first move of a game, possibly hours of
+  # games later. Engine options go in `options`, not here.
+  bad <- setdiff(names(limits), setdiff(search_limit_names(), "searchmoves"))
+  if (length(bad) || !any(names(limits) %in% budget_limits)) {
+    sf_abort(
+      "`limits` takes search limits (",
+      paste0("`", budget_limits, "`", collapse = ", "), ", and `timeout`), ",
+      "with at least one of the first four",
+      if (length(bad)) paste0("; not ", paste0("`", bad, "`", collapse = ", ")),
+      ". Engine options go in `options`.",
+      class = "stockfishR_bad_argument"
+    )
+  }
+  for (nm in names(limits)) check_limit_value(nm, limits[[nm]])
 
   limited <- !is.null(elo) || !is.null(skill)
   opts    <- list(

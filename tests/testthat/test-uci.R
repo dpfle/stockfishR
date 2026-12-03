@@ -86,3 +86,14 @@ test_that("FEN helpers count plies like Stockfish does", {
   expect_identical(fen_field("a b c", 2L), "b")
   expect_true(is.na(fen_field("a b c", 6L)))
 })
+
+test_that("print_pv_table() wraps long lines within the pv column", {
+  withr::local_options(width = 40)
+  pv  <- paste(rep(c("e2e4", "e7e5", "g1f3", "b8c6"), 6), collapse = " ")
+  out <- utils::capture.output(print_pv_table(c(1L, 2L), c(pv, NA)))
+  expect_identical(out[1], "multipv  pv")
+  expect_true(all(nchar(out) <= 40))
+  expect_gt(length(out), 3)                       # the long line wrapped
+  expect_match(out[3], "^         \\S")           # continuation is indented
+  expect_identical(out[length(out)], "      2  ")  # a missing pv is blank
+})
