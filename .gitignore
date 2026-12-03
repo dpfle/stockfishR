@@ -14,3 +14,4 @@ stockfishR_*.tar.gz
 
 # Output of the last ./test_fish.sh run
 dev/test_fish.log
+*.Rproj
