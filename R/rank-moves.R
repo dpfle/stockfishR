@@ -57,12 +57,10 @@
 #'   `limits` (search limits) and `options` (engine options given).
 #' @seealso [analyse_game()] for a best-move-only review.
 #' @export
-#' @examples
-#' if (!is.na(stockfish_path(required = FALSE))) {
-#'   ranked <- rank_moves(c("e4", "e5", "Nf3"), depth = 6)
-#'   head(ranked)
-#'   ranked[ranked$played, c("ply", "san", "rank", "n_legal", "score")]
-#' }
+#' @examplesIf !is.na(stockfish_path(required = FALSE))
+#' ranked <- rank_moves(c("e4", "e5", "Nf3"), depth = 6)
+#' head(ranked)
+#' ranked[ranked$played, c("ply", "san", "rank", "n_legal", "score")]
 rank_moves <- function(
   game,
   depth    = NULL,

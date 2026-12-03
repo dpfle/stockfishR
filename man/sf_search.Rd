@@ -73,3 +73,19 @@ account, so the same evaluation can give different probabilities in
 different positions, and in different Stockfish versions.
 }
 
+\examples{
+\dontshow{if (!is.na(stockfish_path(required = FALSE))) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+sf     <- Stockfish$new(depth = 12, multipv = 3)
+search <- sf$analyse(moves = c("e4", "e5", "Nf3"))
+search                         # compact summary of the three lines
+search$bestmove
+search$final[, c("multipv", "san", "score", "score_gap", "depth")]
+wdl(search)                    # the engine's own win/draw/loss
+
+# How the best line's score changed with depth
+best <- search$info[search$info$multipv == 1, ]
+best[, c("depth", "score", "nodes")]
+
+sf$quit()
+\dontshow{\}) # examplesIf}
+}

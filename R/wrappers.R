@@ -88,16 +88,14 @@
 #' @seealso [legal_moves()] and [fen_after()] for position queries;
 #'   [sf_options()] to list arguments and set defaults.
 #' @export
-#' @examples
-#' if (!is.na(stockfish_path(required = FALSE))) {
-#'   ruy <- c("e4", "e5", "Nf3", "Nc6", "Bb5")   # or UCI: c("e2e4", "e7e5", ...)
-#'   analyse_position(moves = ruy, depth = 12)
-#'   analyse(moves = ruy, depth = 12, multipv = 3)   # same function; top three lines
-#'   best_move(moves = ruy, depth = 12)                    # SAN, e.g. "a6"
-#'   best_move(moves = ruy, depth = 12, notation = "uci")   # e.g. "a7a6"
-#'   position_eval(moves = ruy, depth = 12)
-#'   compare_moves(c("a6", "Nf6", "f5"), moves = ruy, depth = 10)
-#' }
+#' @examplesIf !is.na(stockfish_path(required = FALSE))
+#' ruy <- c("e4", "e5", "Nf3", "Nc6", "Bb5")   # or UCI: c("e2e4", "e7e5", ...)
+#' analyse_position(moves = ruy, depth = 12)
+#' analyse(moves = ruy, depth = 12, multipv = 3)   # same function; top three lines
+#' best_move(moves = ruy, depth = 12)                    # SAN, e.g. "a6"
+#' best_move(moves = ruy, depth = 12, notation = "uci")   # e.g. "a7a6"
+#' position_eval(moves = ruy, depth = 12)
+#' compare_moves(c("a6", "Nf6", "f5"), moves = ruy, depth = 10)
 analyse_position <- function(
   fen      = NULL,
   moves    = character(),
@@ -276,15 +274,14 @@ search_position <- function(engine, fen, moves, args, fn, progress) {
 #'   stalemate). `in_check()`: `TRUE` or `FALSE`. `fen_after()`: a FEN
 #'   string. `side_to_move()`: `"w"` or `"b"`.
 #' @export
-#' @examples
-#' if (!is.na(stockfish_path(required = FALSE))) {
-#'   legal_moves()                              # the 20 first moves
-#'   legal_moves(moves = "e4", notation = "san")
-#'   fools_mate <- c("f3", "e5", "g4", "Qh4#")
-#'   in_check(moves = fools_mate)               # TRUE
-#'   legal_moves(moves = fools_mate)            # none: it's mate
-#'   fen_after(c("e4", "c5"))
-#' }
+#' @examplesIf !is.na(stockfish_path(required = FALSE))
+#' legal_moves()                              # the 20 first moves
+#' legal_moves(moves = "e4", notation = "san")
+#' fools_mate <- c("f3", "e5", "g4", "Qh4#")
+#' in_check(moves = fools_mate)               # TRUE
+#' legal_moves(moves = fools_mate)            # none: it's mate
+#' fen_after(c("e4", "c5"))
+#' side_to_move(moves = c("e4", "c5"))        # "w"
 legal_moves <- function(
   fen      = NULL,
   moves    = character(),

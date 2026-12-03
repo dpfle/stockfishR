@@ -57,6 +57,19 @@
 #'
 #' @param x An `sf_search` object.
 #' @param ... Ignored.
+#' @examplesIf !is.na(stockfish_path(required = FALSE))
+#' sf     <- Stockfish$new(depth = 12, multipv = 3)
+#' search <- sf$analyse(moves = c("e4", "e5", "Nf3"))
+#' search                         # compact summary of the three lines
+#' search$bestmove
+#' search$final[, c("multipv", "san", "score", "score_gap", "depth")]
+#' wdl(search)                    # the engine's own win/draw/loss
+#'
+#' # How the best line's score changed with depth
+#' best <- search$info[search$info$multipv == 1, ]
+#' best[, c("depth", "score", "nodes")]
+#'
+#' sf$quit()
 #' @name sf_search
 NULL
 

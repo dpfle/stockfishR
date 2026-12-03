@@ -92,11 +92,11 @@ as \code{score_type = "mate"} with the engine's \eqn{n} (moves to mate,
 negative when being mated); \code{\link[=score_to_cp]{score_to_cp()}} puts them on one scale.
 }
 \examples{
-if (!is.na(stockfish_path(required = FALSE))) {
-  ranked <- rank_moves(c("e4", "e5", "Nf3"), depth = 6)
-  head(ranked)
-  ranked[ranked$played, c("ply", "san", "rank", "n_legal", "score")]
-}
+\dontshow{if (!is.na(stockfish_path(required = FALSE))) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+ranked <- rank_moves(c("e4", "e5", "Nf3"), depth = 6)
+head(ranked)
+ranked[ranked$played, c("ply", "san", "rank", "n_legal", "score")]
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=analyse_game]{analyse_game()}} for a best-move-only review.

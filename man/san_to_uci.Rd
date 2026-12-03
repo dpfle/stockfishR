@@ -57,13 +57,13 @@ for legality. The engine's position is changed while converting and is
 set back to \code{fen} + \code{moves} afterwards.
 }
 \examples{
-if (!is.na(stockfish_path(required = FALSE))) {
-  sf <- Stockfish$new()
-  san_to_uci(c("e4", "e5", "Nf3", "Nc6", "Bb5"), engine = sf)
-  uci_to_san(c("e2e4", "e7e5", "g1f3"), engine = sf)
+\dontshow{if (!is.na(stockfish_path(required = FALSE))) (if (getRversion() >= "3.4") withAutoprint else force)(\{ # examplesIf}
+sf <- Stockfish$new()
+san_to_uci(c("e4", "e5", "Nf3", "Nc6", "Bb5"), engine = sf)
+uci_to_san(c("e2e4", "e7e5", "g1f3"), engine = sf)
 
-  # Alternatives from one position: three first moves for White
-  uci_to_san(c("e2e4", "d2d4", "g1f3"), sequence = FALSE, engine = sf)
-  sf$quit()
-}
+# Alternatives from one position: three first moves for White
+uci_to_san(c("e2e4", "d2d4", "g1f3"), sequence = FALSE, engine = sf)
+sf$quit()
+\dontshow{\}) # examplesIf}
 }
