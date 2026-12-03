@@ -1,0 +1,114 @@
+---
+title: "Win, draw and loss probabilities"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Win, draw and loss probabilities}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse  = TRUE,
+  comment   = "#>",
+  fig.path  = "figures/wdl-",
+  dpi       = 144,
+  out.width = "100%"
+)
+```
+
+```{r}
+library(stockfishR)
+```
+
+Besides its evaluation, Stockfish estimates the chances of each result from
+a position: win, draw or loss. It reports them when its UCI option
+`UCI_ShowWDL` is on, which stockfishR turns on when it starts an engine.
+`wdl()` extracts them from a result, the way `coef()` extracts coefficients
+from a fitted model: it doesn't search or compute anything.
+
+## From a search
+
+Keep the search, then extract:
+
+```{r}
+ruy    <- c("e4", "e5", "Nf3", "Nc6", "Bb5")
+search <- analyse_position(moves = ruy, depth = 18, multipv = 3)
+wdl(search)
+```
+
+One row per line, best first. The probabilities are between 0 and 1 and add
+up to 1.
+
+### Point of view
+
+`pov = "white"` (the default) gives White's chances. `pov = "mover"` gives
+them for the side to move, here Black:
+
+```{r}
+wdl(search, pov = "mover")
+```
+
+## From a game review
+
+For an `analyse_game()` review, one row per move: the probabilities in the
+position after it.
+
+```{r}
+game    <- sf_example("carlsen-ernst")
+review  <- analyse_game(game, depth = 16)
+chances <- wdl(review)
+head(chances, 12)
+tail(chances, 6)
+```
+
+With `pov = "mover"`, each row is from the point of view of the player who
+made that move. The starting position's probabilities are kept in the
+review's attributes:
+
+```{r}
+attr(review, "start_eval")
+```
+
+```{r wdl-game, fig.width = 7, fig.height = 3.5}
+chances <- wdl(review)
+matplot(
+  chances$ply,
+  chances[c("white_win", "draw", "black_win")],
+  type = "l",
+  lty  = 1,
+  lwd  = 2,
+  col  = c("grey70", "grey40", "black"),
+  xlab = "Ply",
+  ylab = "Probability"
+)
+legend("left", c("White wins", "Draw", "Black wins"), col = c("grey70", "grey40", "black"), lwd = 2, bty = "n")
+```
+
+## What the numbers are
+
+The probabilities are **Stockfish's own model**, not a property of the
+position:
+
+* Stockfish fits the model to its own games, so they are the chances of
+  Stockfish against itself (at a fixed time control) reaching each result,
+  not of two human players.
+* Since Stockfish 15.1, the evaluation is scaled so that +1.00 means a 50%
+  chance of winning in this model. From Stockfish 16, the model also uses
+  the material on the board, so the same evaluation can give different
+  probabilities in different positions, and in different Stockfish
+  versions.
+* stockfishR never computes them itself. With an engine that doesn't report
+  them (Stockfish older than 12, or other engines without the option), they
+  are `NA`. The one exception is a game that is already over, where the
+  engine reports nothing: checkmate is filled in as a loss for the side to
+  move and stalemate as a draw, since those are the result.
+
+## Turning them off
+
+`uci_showwdl = FALSE`, like any engine option, for one call or as a default:
+
+```{r}
+no_wdl <- analyse_position(moves = ruy, depth = 12, uci_showwdl = FALSE)
+wdl(no_wdl)
+```

@@ -1,0 +1,153 @@
+---
+title: "Getting started with stockfishR"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with stockfishR}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- Generated from stockfishR.Rmd.orig by dev/precompute-vignettes.R. Edit that file, not this one. -->
+
+
+
+## About Stockfish
+
+[Stockfish](https://stockfishchess.org) is a free and open-source chess
+engine, developed by the Stockfish developers and a large community of
+contributors, and released under the GPL-3. Its source code is on GitHub at
+[official-stockfish/Stockfish](https://github.com/official-stockfish/Stockfish).
+All of the chess analysis in this package, every evaluation, best move and
+win/draw/loss probability, is computed by Stockfish.
+
+stockfishR is an **independent, unofficial** R package. It is not affiliated
+with, endorsed by or supported by the Stockfish project or its developers.
+It does not include the engine: it starts a Stockfish program installed on
+your computer and talks to it over UCI (the Universal Chess Interface), the
+standard text protocol that chess programs use to talk to engines. Please
+report problems with stockfishR at
+<https://github.com/dpfle/stockfishR/issues>, not to the Stockfish team.
+
+## What the package does
+
+stockfishR gives Stockfish an R interface:
+
+* searches of a position, returned as data frames;
+* conversion between move notations (SAN such as `"Nf3"`, UCI such as
+  `"g1f3"`) and reading and writing PGN;
+* game review: the engine's evaluation, best move and win/draw/loss
+  probabilities after every move, as a table and a plot;
+* scores for every legal move at every point of a game;
+* engine settings by name, in one style across the interface;
+* engine-vs-engine games, and games against the engine in the console;
+* an installer for official Stockfish builds.
+
+It reports what the engine reports. Measures built on top of engine output,
+such as accuracy scores or labels like "blunder", depend on definitions and
+thresholds chosen by whoever designs them, and are not part of the package.
+
+## A first session
+
+Install the package and an engine once:
+
+
+```r
+# install.packages("pak")
+pak::pak("dpfle/stockfishR")
+
+library(stockfishR)
+install_stockfish()       # downloads an official build for this computer
+```
+
+Every function uses a shared engine that starts the first time it is
+needed, so there is nothing else to set up:
+
+
+```r
+library(stockfishR)
+
+ruy <- c("e4", "e5", "Nf3", "Nc6", "Bb5")   # moves in SAN
+print_board(moves = ruy)
+#> 8  r . b q k b n r
+#> 7  p p p p . p p p
+#> 6  . . n . . . . .
+#> 5  . B . . p . . .
+#> 4  . . . . P . . .
+#> 3  . . . . . N . .
+#> 2  P P P P . P P P
+#> 1  R N B Q K . . R
+#> 
+#>    a b c d e f g h
+#> 
+#> Black to move (move 3). Last move: 3. Bb5
+#> Castling: KQkq
+
+search <- analyse_position(moves = ruy, depth = 18)
+search
+#> multipv  pv
+#>       1  g8f6 e1g1 f6e4 f1e1 e4d6 b5f1 f8e7 f3e5 c6e5 e1e5 e8g8 d2d4 e7f6 e5e1
+#>          f8e8 b1c3 e8e1 d1e1 d6f5
+#> 
+#> bestmove g8f6  (ponder e1g1)
+#>  multipv san move depth score_type score score_gap score_white  nodes  Knps
+#>        1 Nf6 g8f6    18         cp   -30         0          30 296443 687.8
+```
+
+The output in these vignettes was computed in advance with
+Stockfish 19, so the engine you run may print slightly different
+numbers, in particular with another Stockfish version.
+
+## The vignettes
+
+Each vignette covers one part of the package, so you can go straight to the
+one you need.
+
+**Getting set up**
+
+* *Installing and finding the engine*: `install_stockfish()`,
+  `stockfish_path()`, other Stockfish versions and forks.
+* *Example games*: the games that come with the package, and
+  `sf_example()`.
+
+**Positions and moves**
+
+* *Positions and boards*: `print_board()`, `legal_moves()`, `fen_after()`,
+  `in_check()`, `side_to_move()`.
+* *Move notation: SAN, UCI and PGN*: `san_to_uci()`, `uci_to_san()`,
+  `read_pgn_moves()`, `as_pgn()`, `write_pgn()`.
+
+**Searching**
+
+* *Searching a position*: `analyse_position()` and what its result holds.
+* *Search limits: depth, nodes and time*: how a search is stopped, and
+  reproducibility.
+* *Best move and evaluation*: `best_move()`, `position_eval()`.
+* *Several lines and candidate moves*: `multipv`, `compare_moves()`,
+  `score_to_cp()`.
+* *What the opponent threatens*: `threats()`.
+* *Win, draw and loss probabilities*: `wdl()` and the engine's own model.
+
+**Games**
+
+* *Reviewing a game*: `analyse_game()`, `move_table()`, `summary()`.
+* *Plotting a game review*: `plot()` on a review.
+* *Backward and forward analysis*: the `direction` argument, and which to
+  use when.
+* *Ranking every legal move*: `rank_moves()`.
+
+**Engines and settings**
+
+* *Engine settings and defaults*: `sf_options()`, precedence, the
+  `stockfishR.defaults` option.
+* *Weakening the engine*: `skill_level`, `uci_limitstrength`, `uci_elo`.
+* *Managing engines directly*: the `Stockfish` class.
+
+**Playing**
+
+* *Engine vs engine*: `sf_player()`, `self_play()`.
+* *Playing against Stockfish*: `play_engine()`.
+
+**Practicalities**
+
+* *Progress bars*: the `stockfishR.progress` option.
+* *Errors and how to catch them*: the classed errors.

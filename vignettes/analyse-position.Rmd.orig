@@ -1,0 +1,130 @@
+---
+title: "Searching a position"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Searching a position}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse  = TRUE,
+  comment   = "#>",
+  fig.path  = "figures/analyse-position-",
+  dpi       = 144,
+  out.width = "100%"
+)
+```
+
+```{r}
+library(stockfishR)
+```
+
+`analyse_position()` sets a position and asks the engine to search it. It
+is the central function of the package; `analyse()` and `analyse_fen()` are
+other names for it.
+
+## The position
+
+A position is a starting `fen` (the standard starting position if `NULL`)
+plus the `moves` played from it, in SAN or UCI:
+
+```{r}
+ruy    <- c("e4", "e5", "Nf3", "Nc6", "Bb5")
+search <- analyse_position(moves = ruy, depth = 18)
+search
+```
+
+The same position from its FEN, or from a FEN plus moves:
+
+```{r, eval = FALSE}
+analyse_position("r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3", depth = 18)
+analyse_position(fen_after(c("e4", "e5")), moves = c("Nf3", "Nc6", "Bb5"), depth = 18)
+```
+
+Scores are in centipawns (hundredths of a pawn) or moves to mate. The
+engine reports them from the **side to move's** point of view, as UCI
+specifies; every result also has them from **White's** point of view, which
+is usually what you want for a game.
+
+## What a search returns
+
+The result is an `sf_search`, a plain list:
+
+```{r}
+names(search)
+search$bestmove      # the engine's move, UCI
+search$ponder        # the reply it expects
+```
+
+`search$final` is the engine's final report: one row per line of play (one
+unless `multipv` is above 1), best first:
+
+```{r}
+search$final[c("depth", "move", "san", "score_type", "score", "score_white")]
+search$final$pv      # the principal variation, UCI
+```
+
+Its other columns are the search figures: `seldepth` (the deepest a line
+was followed), `nodes`, `nps` (nodes per second), `hashfull`, `time_ms`,
+`bound` (whether a score is only a lower or upper bound), `stm` (side to
+move), `score_gap` (centipawns behind the best line), and the engine's
+win/draw/loss probabilities `win`, `draw`, `loss` (see the vignette on win,
+draw and loss).
+
+`as.data.frame(search)` returns `final`.
+
+## How the search developed
+
+`search$info` keeps every scored line the engine printed while it searched,
+in order. This shows how the evaluation and the preferred move changed as
+the search went deeper:
+
+```{r}
+iterations <- search$info
+iterations[iterations$multipv == 1, c("depth", "seldepth", "score_white", "nodes", "time_ms")]
+```
+
+```{r eval-by-depth, fig.width = 6, fig.height = 3.5}
+by_depth   <- iterations[iterations$multipv == 1 & is.na(iterations$bound), ]
+plot(
+  by_depth$depth,
+  by_depth$score_white / 100,
+  type = "b",
+  xlab = "Depth (plies)",
+  ylab = "Evaluation (pawns, White's view)"
+)
+```
+
+## Engine options for one search
+
+Engine options go in the same call, by name. The common ones, `multipv`,
+`threads` and `hash`, are named arguments; any other UCI option goes in
+`...`, named in snake_case. They apply to this search only: the engine's
+previous values are restored when it returns.
+
+```{r}
+top3 <- analyse_position(moves = ruy, depth = 18, multipv = 3)
+top3$final[c("multipv", "san", "score", "score_gap")]
+```
+
+```{r, eval = FALSE}
+analyse_position(moves = ruy, depth = 18, threads = 4, hash = 256)
+analyse_position(moves = ruy, depth = 18, skill_level = 5)
+```
+
+How searches are limited (`depth`, `nodes`, `movetime`, `mate`) has its own
+vignette, as do several lines at once, engine settings and defaults, and
+the engine's win/draw/loss probabilities.
+
+## A finished game
+
+In a position that is already over there is nothing to search. The engine
+reports mate 0 (checkmate) or a score of 0 (stalemate), and no best move:
+
+```{r}
+mated <- analyse_position(moves = c("f3", "e5", "g4", "Qh4#"), depth = 10)
+mated$bestmove
+mated$final[c("score_type", "score")]
+```

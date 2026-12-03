@@ -1,0 +1,217 @@
+---
+title: "Ranking every legal move"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Ranking every legal move}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- Generated from rank-moves.Rmd.orig by dev/precompute-vignettes.R. Edit that file, not this one. -->
+
+
+
+
+```r
+library(stockfishR)
+```
+
+`rank_moves()` scores **every legal move at every position** of a game. For
+each ply it searches the position before the move with `MultiPV` high
+enough to cover all the legal moves, and records each move's score, its
+rank, and which one was played. The result is a tidy data frame with one
+row per legal move per ply.
+
+## Running it
+
+
+```r
+game   <- sf_example("opera-game")
+ranked <- rank_moves(game, depth = 10)
+dim(ranked)
+#> [1] 1046   15
+head(ranked[c("ply", "move_no", "side", "n_legal", "rank", "san", "played", "score")], 12)
+#> <sf_move_scores> 12 moves scored over 1 plies
+#>  ply move_no side rank san played score n_legal
+#>    1       1    w    1  e4   TRUE    25      20
+#>    1       1    w    2  d4  FALSE    19      20
+#>    1       1    w    3  e3  FALSE    18      20
+#>    1       1    w    4 Nf3  FALSE    17      20
+#>    1       1    w    5  c4  FALSE     9      20
+#>    1       1    w    6  g3  FALSE     4      20
+#>    1       1    w    7  c3  FALSE     3      20
+#>    1       1    w    8  b3  FALSE    -1      20
+#>    1       1    w    9 Nc3  FALSE    -4      20
+#>    1       1    w   10  a3  FALSE    -7      20
+#> # ... 2 more rows
+```
+
+`game` takes the same forms as in `analyse_game()`: a PGN path or text, a
+`read_pgn_moves()` list, or a vector of SAN or UCI moves.
+
+## Where the played move ranked
+
+
+```r
+played <- ranked[ranked$played, c("ply", "move_no", "side", "san", "rank", "n_legal", "score")]
+print(played, n = 33)
+#> <sf_move_scores> 33 moves scored over 33 plies
+#>  ply move_no side rank   san score n_legal
+#>    1       1    w    1    e4    25      20
+#>    2       1    b    2    e5   -34      20
+#>    3       2    w    1   Nf3    36      29
+#>    4       2    b    1    d6   -35      29
+#>    5       3    w    1    d4    54      27
+#>    6       3    b    6   Bg4   -98      33
+#>    7       4    w    1  dxe5    98      35
+#>    8       4    b    7  Bxf3  -160      36
+#>    9       5    w    1  Qxf3   157      35
+#>   10       5    b    1  dxe5  -151      29
+#>   11       6    w    1   Bc4   154      40
+#>   12       6    b    4   Nf6  -234      37
+#>   13       7    w    1   Qb3   271      45
+#>   14       7    b    2   Qe7  -329      36
+#>   15       8    w    2   Nc3   230      44
+#>   16       8    b    1    c6  -231      29
+#>   17       9    w    1   Bg5   246      41
+#>   18       9    b   12    b5  -500      27
+#>   19      10    w    1  Nxb5   518      43
+#>   20      10    b    1  cxb5  -432      27
+#>   21      11    w    1 Bxb5+   505      44
+#>   22      11    b    2  Nbd7  -603       5
+#>   23      12    w    1 O-O-O   558      49
+#>   24      12    b    4   Rd8  -687      22
+#>   25      13    w    1  Rxd7   687      51
+#>   26      13    b    1  Rxd7  -682      22
+#>   27      14    w    1   Rd1   614      42
+#>   28      14    b    3   Qe6  -791      18
+#>   29      15    w   14 Bxd7+   353      47
+#>   30      15    b    1  Nxd7  -305       4
+#>   31      16    w    1  Qb8+     2      46
+#>   32      16    b    1  Nxb8    -1       1
+#>   33      17    w    1  Rd8#     1      33
+```
+
+
+```r
+plot(
+  played$ply,
+  played$rank,
+  type = "h",
+  lwd  = 3,
+  xlab = "Ply",
+  ylab = "Rank of the move played (1 = engine's first choice)"
+)
+```
+
+<div class="figure">
+<img src="figures/rank-moves-played-rank-1.png" alt="plot of chunk played-rank" width="100%" />
+<p class="caption">plot of chunk played-rank</p>
+</div>
+
+## The spread of choices in one position
+
+All the legal moves at one ply, here Black's 9th move:
+
+
+```r
+one_ply <- ranked[ranked$ply == 18, c("ply", "rank", "san", "played", "score_type", "score")]
+print(one_ply, n = 30)
+#> <sf_move_scores> 27 moves scored over 1 plies
+#>  ply rank  san played score_type score
+#>   18    1  Na6  FALSE         cp  -246
+#>   18    2  Kd8  FALSE         cp  -247
+#>   18    3  Qc7  FALSE         cp  -290
+#>   18    4   a6  FALSE         cp  -298
+#>   18    5   b6  FALSE         cp  -305
+#>   18    6  Qb4  FALSE         cp  -305
+#>   18    7   h6  FALSE         cp  -330
+#>   18    8   h5  FALSE         cp  -347
+#>   18    9   a5  FALSE         cp  -393
+#>   18   10  Qd7  FALSE         cp  -431
+#>   18   11  Rg8  FALSE         cp  -452
+#>   18   12   b5   TRUE         cp  -500
+#>   18   13 Nbd7  FALSE         cp  -573
+#>   18   14   g6  FALSE         cp  -662
+#>   18   15   c5  FALSE         cp  -779
+#>   18   16  Qd6  FALSE         cp  -796
+#>   18   17  Kd7  FALSE         cp  -807
+#>   18   18 Nfd7  FALSE         cp  -810
+#>   18   19  Qc5  FALSE         cp  -843
+#>   18   20  Qd8  FALSE         cp  -858
+#>   18   21  Nh5  FALSE         cp  -877
+#>   18   22  Nd5  FALSE         cp  -907
+#>   18   23 Nxe4  FALSE         cp  -916
+#>   18   24  Ng4  FALSE         cp  -922
+#>   18   25  Qe6  FALSE         cp -1026
+#>   18   26  Ng8  FALSE         cp -1061
+#>   18   27  Qa3  FALSE         cp -1085
+```
+
+
+```r
+cp <- score_to_cp(one_ply$score, one_ply$score_type)
+barplot(
+  rev(pmax(pmin(cp, 1000), -1000)) / 100,
+  names.arg = rev(one_ply$san),
+  horiz     = TRUE,
+  las       = 1,
+  cex.names = 0.8,
+  col       = rev(ifelse(one_ply$played, "black", "grey75")),
+  xlab      = "Score (pawns, mover's view; mates at +/-10)"
+)
+```
+
+<div class="figure">
+<img src="figures/rank-moves-one-ply-1.png" alt="plot of chunk one-ply" width="100%" />
+<p class="caption">plot of chunk one-ply</p>
+</div>
+
+## Scores and columns
+
+Scores are from the **mover's** point of view (the player choosing the
+move), so the comparison reads the same for both colours; `score_white`
+gives White's view. Mates stay as `score_type = "mate"` with the number of
+moves (negative when being mated); `score_to_cp()` puts them on one scale
+for sorting.
+
+| Column | Meaning |
+|--------|---------|
+| `ply`, `move_no`, `side` | the position |
+| `fen` | FEN of the position before the move |
+| `n_legal` | number of legal moves there |
+| `rank` | the move's place in the engine's ordering (1 = best) |
+| `uci`, `san` | the move |
+| `played` | whether it was the move played |
+| `score_type`, `score`, `score_white` | its score |
+| `depth`, `seldepth`, `nodes` | of the search as a whole |
+
+## Cost
+
+With `MultiPV`, every root move is searched to the full depth, so one
+position costs roughly the number of legal moves times a single-line search
+at the same depth. Lines far from the top are searched less precisely than
+those near it. A modest depth (8 to 12) is usually plenty for a picture of
+the whole distribution.
+
+`rank_moves()` needs a search limit (it has no one-second fallback).
+`multipv` defaults to 256, the engine's maximum, which covers every legal
+move in any position; a lower value keeps only the top moves, with a
+warning for each position where moves were left out:
+
+
+```r
+top3 <- suppressWarnings(rank_moves(c("e4", "e5", "Nf3"), depth = 8, multipv = 3))
+top3[c("ply", "rank", "san", "played", "score")]
+#> <sf_move_scores> 9 moves scored over 3 plies
+#>  ply rank san played score
+#>    1    1  e4   TRUE    30
+#>    1    2  d4  FALSE    17
+#>    1    3 Nf3  FALSE    13
+#>    2    1  e5   TRUE   -28
+#>    2    2  e6  FALSE   -29
+#>    2    3  c5  FALSE   -31
+#>    3    1 Nf3   TRUE    32
+#>    3    2 Nc3  FALSE    17
+#>    3    3 Ne2  FALSE     8
+```

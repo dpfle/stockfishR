@@ -1,0 +1,81 @@
+---
+title: "What the opponent threatens"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{What the opponent threatens}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse  = TRUE,
+  comment   = "#>",
+  fig.path  = "figures/threats-",
+  dpi       = 144,
+  out.width = "100%"
+)
+```
+
+```{r}
+library(stockfishR)
+```
+
+`threats()` answers the question "what would my opponent do if it were
+their move?". It lets the side to move pass (a "null move") and searches
+the resulting position, so the lines it returns are the opponent's threats.
+It takes the same arguments as `analyse_position()`.
+
+## A mate threat
+
+After 1. e4 e5 2. Bc4 Nc6 3. Qh5, White threatens Qxf7, mate:
+
+```{r}
+scholar <- c("e4", "e5", "Bc4", "Nc6", "Qh5")
+print_board(moves = scholar)
+
+threat <- threats(moves = scholar, depth = 14)
+threat
+```
+
+The scores are from the opponent's point of view (here White, the side that
+would move after the pass); `score_white` gives White's view, as always.
+
+## Several threats
+
+With `multipv`, the top few threats, best first:
+
+```{r}
+top_threats <- threats(moves = scholar, depth = 14, multipv = 3)
+top_threats$final[c("san", "score_type", "score")]
+```
+
+## How much a threat matters
+
+Compare with `position_eval()` on the real position. A threat that wins
+material or mates shows up as a much larger score for the opponent than the
+real evaluation:
+
+```{r}
+real <- position_eval(moves = scholar, depth = 14)
+real[c("stm", "score_type", "score_white", "bestmove")]
+threat$final[c("san", "score_type", "score_white")]
+```
+
+In a quiet position the two differ by little more than the value of the
+move that was passed:
+
+```{r}
+quiet        <- c("e4", "e5", "Nf3", "Nc6")
+quiet_eval   <- position_eval(moves = quiet, depth = 14)
+quiet_threat <- threats(moves = quiet, depth = 14)
+c(real = quiet_eval$score_white, after_pass = quiet_threat$final$score_white)
+```
+
+## Rules
+
+* Passing is not a legal chess move, so the side to move must not be in
+  check (the opponent could take the king). That is an error.
+* The en passant square is cleared, since the right lapses when a move is
+  passed.
+* Afterwards the engine is in the passed position.

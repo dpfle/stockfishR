@@ -1,0 +1,97 @@
+---
+title: "Several lines and candidate moves"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Several lines and candidate moves}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse  = TRUE,
+  comment   = "#>",
+  fig.path  = "figures/candidate-moves-",
+  dpi       = 144,
+  out.width = "100%"
+)
+```
+
+```{r}
+library(stockfishR)
+```
+
+The engine normally reports only its best line. Two ways to see more:
+
+* `multipv` asks for the top *n* lines, whatever they are;
+* `compare_moves()` scores the moves you name, against each other and the
+  engine's best.
+
+## The top few lines: `multipv`
+
+```{r}
+ruy    <- c("e4", "e5", "Nf3", "Nc6", "Bb5")
+search <- analyse_position(moves = ruy, depth = 18, multipv = 4)
+search
+search$final[c("multipv", "san", "score", "score_gap")]
+```
+
+`score_gap` is each line's score minus the best line's, in centipawns (0
+for the best, negative for the others; `NA` when a score is a mate).
+
+`multipv` applies to that search only. A higher value costs time: every
+line is searched to the full depth. To change it for every search, see the
+vignette on engine settings (`sf_options(multipv = 3)`).
+
+## Candidate moves: `compare_moves()`
+
+`compare_moves()` takes the moves you want to compare, `candidates`, in the
+position given by `fen` and `moves`. Note the two different arguments:
+`moves` are the moves *played to reach* the position, and `candidates` are
+the *alternatives* in it.
+
+```{r}
+choices <- compare_moves(c("a6", "d6", "f5"), moves = ruy, depth = 16)
+choices$final[c("san", "requested", "score", "score_gap")]
+```
+
+By default, the engine's own best move is added if it isn't among the
+candidates (here Nf6, with `requested` `FALSE`), so `score_gap` is measured
+against the best move in the position. `include_best = FALSE` compares the
+candidates only, saving one search:
+
+```{r}
+choices_only <- compare_moves(c("a6", "d6", "f5"), moves = ruy, depth = 16, include_best = FALSE)
+choices_only$final[c("san", "score", "score_gap")]
+```
+
+Candidates can be SAN or UCI, mixed:
+
+```{r}
+mixed <- compare_moves(c("a7a6", "Nf6"), moves = ruy, depth = 16, include_best = FALSE)
+mixed$final[c("move", "san", "score")]
+```
+
+```{r candidate-bars, fig.width = 6, fig.height = 3}
+scores <- choices$final
+barplot(
+  scores$score / 100,
+  names.arg = scores$san,
+  ylab      = "Evaluation (pawns, Black's view)",
+  main      = "Black's candidate moves after 3. Bb5"
+)
+```
+
+## Putting mates and centipawns on one scale
+
+A score is either centipawns or moves to mate, in two columns. To sort or
+rank moves on one scale, `score_to_cp()` maps mate in *n* to
+\(\pm(10000 - n)\), so every mate outranks every centipawn score and faster
+mates outrank slower ones:
+
+```{r}
+score_to_cp(c(35, -120, 2, 5, -3), c("cp", "cp", "mate", "mate", "mate"))
+```
+
+The mapped values are an ordering, not an evaluation. To score every legal
+move at every point of a game, see `rank_moves()` in its own vignette.

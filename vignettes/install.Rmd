@@ -1,0 +1,135 @@
+---
+title: "Installing and finding the engine"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Installing and finding the engine}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- Generated from install.Rmd.orig by dev/precompute-vignettes.R. Edit that file, not this one. -->
+
+
+
+
+```r
+library(stockfishR)
+```
+
+stockfishR does not include Stockfish. The engine is a separate program,
+licensed under the GPL-3 and built for each operating system and CPU, so it
+is installed on its own. This vignette covers the ways to get one and how
+the package finds it.
+
+## Installing an official build
+
+`install_stockfish()` downloads an official build from the Stockfish
+project's [GitHub releases](https://github.com/official-stockfish/Stockfish/releases),
+chooses the file that suits your operating system and processor, test-runs
+it and installs it in a directory of its own:
+
+
+```r
+install_stockfish()           # the latest release
+install_stockfish("17.1")     # a specific release, kept alongside
+install_stockfish(16)         # numbers work too
+```
+
+Each version goes in its own directory under `stockfish_engines_dir()`, a
+per-user data directory that survives reinstalling the package. The
+engine's licence file is installed next to it.
+
+`stockfish_installed()` lists what is there, newest first (one row per
+version, with the release file it came from and when it was installed), and
+`uninstall_stockfish()` removes one:
+
+
+```r
+stockfish_installed()
+uninstall_stockfish("16")
+```
+
+The package uses the newest installed version unless told otherwise. To
+start an engine from a particular one:
+
+
+```r
+engine_16 <- Stockfish$new(path = stockfish_path(version = "16"))
+```
+
+### Arguments
+
+| Argument  | What it does |
+|-----------|--------------|
+| `version` | `"latest"` (the default) or a release such as `"17.1"`. Official builds are on GitHub from Stockfish 16 on. |
+| `dir`     | Where to install. The default, `stockfish_engines_dir()`, is the only directory `stockfish_path()` searches. |
+| `asset`   | A specific release file, e.g. `"stockfish-ubuntu-x86-64-avx2.tar"`, instead of the automatic choice. |
+| `force`   | Reinstall a version that is already installed. |
+| `verify`  | Test-run the engine before installing it (the default). |
+| `quiet`   | Hide progress messages. |
+
+The download needs access to `api.github.com` and `github.com` (which
+redirects to `release-assets.githubusercontent.com`). Setting `GITHUB_PAT`
+avoids GitHub's rate limit for anonymous requests.
+
+## Using an engine you already have
+
+A Stockfish installed some other way works just as well, for example from
+the system's package manager:
+
+
+```bash
+sudo apt install stockfish    # Debian and Ubuntu
+brew install stockfish        # macOS
+```
+
+## How the package finds an engine
+
+`stockfish_path()` looks in this order and uses the first engine it finds:
+
+1. the R option `stockfishR.path`;
+2. the environment variable `STOCKFISH_PATH` (for example in `~/.Renviron`);
+3. engines installed by `install_stockfish()`, newest first;
+4. `stockfish` on the system `PATH`, then `/usr/games` (Debian and Ubuntu)
+   and Homebrew's `bin` directories (macOS).
+
+
+```r
+options(stockfishR.path = "~/engines/stockfish-11/stockfish")
+```
+
+An option or variable that points at a file that doesn't exist is an error
+rather than being skipped, since that is almost always a typo.
+
+`stockfish_path(required = FALSE)` returns `NA` instead of an error when no
+engine is found, which is how the package's own examples decide whether to
+run:
+
+
+```r
+has_engine <- !is.na(stockfish_path(required = FALSE))
+has_engine
+#> [1] TRUE
+```
+
+When the package is attached and no engine can be found, `library(stockfishR)`
+prints a short note on how to get one.
+
+The path of the engine in use is not printed by default (printing an engine
+shows its name and settings only). Ask for it explicitly with
+`sf_default()$path`.
+
+## Other Stockfish versions and forks
+
+Any Stockfish binary works, including versions older than the installer
+offers (Stockfish 11, the last version with only the classical hand-written
+evaluation, for example) and forks such as
+[Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish). The
+engine options differ between versions; `sf_options()` lists the ones a
+binary has. Stockfish 11 has no `UCI_ShowWDL`, so it reports no
+win/draw/loss probabilities.
+
+Variant forks play standard chess, but variant positions are not supported:
+the package's FEN, SAN and PGN code is for standard chess only. Engines that
+are not based on Stockfish, such as Leela Chess Zero, do not work, since the
+package uses Stockfish's own `d` and `perft` commands.

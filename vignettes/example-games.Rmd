@@ -1,0 +1,153 @@
+---
+title: "Example games"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Example games}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- Generated from example-games.Rmd.orig by dev/precompute-vignettes.R. Edit that file, not this one. -->
+
+
+
+
+```r
+library(stockfishR)
+```
+
+The package comes with a few well-known games as PGN files, one game per
+file with annotations removed. They are used throughout the documentation
+and are handy for trying things out.
+
+## Listing and finding them
+
+`sf_example()` with no argument lists the files:
+
+
+```r
+sf_example()
+#> [1] "carlsen-ernst.pgn"    "double-bongcloud.pgn" "immortal-game.pgn"   
+#> [4] "opera-game.pgn"
+```
+
+| File | Game |
+|------|------|
+| `carlsen-ernst.pgn` | Magnus Carlsen vs Sipke Ernst, Corus C, Wijk aan Zee 2004, 1-0 |
+| `double-bongcloud.pgn` | Magnus Carlsen vs Hikaru Nakamura, Magnus Carlsen Invitational (online) 2021, 1/2-1/2 |
+| `immortal-game.pgn` | Adolf Anderssen vs Lionel Kieseritzky, London 1851, 1-0 |
+| `opera-game.pgn` | Paul Morphy vs Duke Karl / Count Isouard, Paris 1858, 1-0 |
+
+With a name, with or without the `.pgn` extension, it returns the path to
+that file, which any function that reads PGN accepts:
+
+
+```r
+game <- sf_example("double-bongcloud")
+cat(readLines(game), sep = "\n")
+#> [Event "Magnus Carlsen Invitational"]
+#> [Site "chess24.com INT"]
+#> [Date "2021.03.15"]
+#> [Round "15.3"]
+#> [White "Magnus Carlsen"]
+#> [Black "Hikaru Nakamura"]
+#> [Result "1/2-1/2"]
+#> [EventDate "2021.03.13"]
+#> [ECO "C20"]
+#> [WhiteElo "2847"]
+#> [BlackElo "2736"]
+#> [PlyCount "12"]
+#> 
+#> 1. e4 e5 2. Ke2 Ke7 3. Ke1 Ke8 4. Ke2 Ke7 5. Ke1 Ke8 6. Ke2 Ke7 1/2-1/2
+```
+
+## Reading a game
+
+`read_pgn_moves()` reads the first game of a PGN file (or PGN text) and
+returns its moves in SAN and UCI, the starting FEN and the tags:
+
+
+```r
+bongcloud <- read_pgn_moves(game)
+bongcloud$san
+#>  [1] "e4"  "e5"  "Ke2" "Ke7" "Ke1" "Ke8" "Ke2" "Ke7" "Ke1" "Ke8" "Ke2" "Ke7"
+bongcloud$uci
+#>  [1] "e2e4" "e7e5" "e1e2" "e8e7" "e2e1" "e7e8" "e1e2" "e8e7" "e2e1" "e7e8"
+#> [11] "e1e2" "e8e7"
+bongcloud$headers[c("White", "Black", "Result")]
+#>             White             Black            Result 
+#>  "Magnus Carlsen" "Hikaru Nakamura"         "1/2-1/2"
+```
+
+In this game, from an online event in 2021, both players walked their king
+forward on move 2 (the "Bongcloud", an opening played as a joke) and back
+again until the position had been repeated three times, a draw.
+
+## The shortest review
+
+Every game-level function takes a game in any of these forms: the path, the
+list from `read_pgn_moves()`, or a vector of moves.
+
+
+```r
+review <- analyse_game(game, depth = 16)
+review
+#> Magnus Carlsen vs Hikaru Nakamura
+#> 
+#>  move white w_eval black b_eval
+#>     1    e4  +0.31    e5  +0.32
+#>     2   Ke2  -1.32   Ke7  +0.26
+#>     3   Ke1  +0.21   Ke8  +0.20
+#>     4   Ke2  -0.89   Ke7  +0.24
+#>     5   Ke1  +0.19   Ke8  +0.19
+#>     6   Ke2  -0.83   Ke7  +0.26
+```
+
+The engine's evaluation and its win/draw/loss probabilities after each move
+(see the vignettes on game review and on win, draw and loss):
+
+
+```r
+wdl(review)
+#>    ply move_no side san white_win  draw black_win
+#> 1    1       1    w  e4     0.060 0.935     0.005
+#> 2    2       1    b  e5     0.062 0.933     0.005
+#> 3    3       2    w Ke2     0.000 0.221     0.779
+#> 4    4       2    b Ke7     0.050 0.943     0.007
+#> 5    5       3    w Ke1     0.041 0.951     0.008
+#> 6    6       3    b Ke8     0.041 0.951     0.008
+#> 7    7       4    w Ke2     0.001 0.607     0.392
+#> 8    8       4    b Ke7     0.046 0.947     0.007
+#> 9    9       5    w Ke1     0.038 0.953     0.009
+#> 10  10       5    b Ke8     0.038 0.953     0.009
+#> 11  11       6    w Ke2     0.001 0.662     0.337
+#> 12  12       6    b Ke7     0.050 0.943     0.007
+```
+
+The board after the last move:
+
+
+```r
+print_board(moves = bongcloud$san)
+#> 8  r n b q . b n r
+#> 7  p p p p k p p p
+#> 6  . . . . . . . .
+#> 5  . . . . p . . .
+#> 4  . . . . P . . .
+#> 3  . . . . . . . .
+#> 2  P P P P K P P P
+#> 1  R N B Q . B N R
+#> 
+#>    a b c d e f g h
+#> 
+#> White to move (move 7). Last move: 6... Ke7
+#> Castling: none
+```
+
+## Which game for what
+
+* **Short games** (`double-bongcloud`, `opera-game`) suit examples that
+  search every position, since they run quickly.
+* **Decisive games with tactics** (`carlsen-ernst`, `immortal-game`) show
+  more in a game review: a sacrifice, an evaluation that swings, a forced
+  mate at the end.

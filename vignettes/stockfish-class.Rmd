@@ -1,0 +1,284 @@
+---
+title: "Managing engines directly"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Managing engines directly}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- Generated from stockfish-class.Rmd.orig by dev/precompute-vignettes.R. Edit that file, not this one. -->
+
+
+
+
+```r
+library(stockfishR)
+```
+
+The functions in stockfishR all drive one **shared engine**, which starts
+the first time it is needed. For more control (several engines at once,
+different versions or settings side by side) create engines yourself with
+the `Stockfish` class. Each object is a running engine process with its own
+current position and its own defaults.
+
+## The shared engine
+
+
+```r
+shared <- sf_default()
+shared
+#> <Stockfish> Stockfish 19 (running)
+#>   fen:  rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+#> 
+#>   8  r n b q k b n r
+#>   7  p p p p p p p p
+#>   6  . . . . . . . .
+#>   5  . . . . . . . .
+#>   4  . . . . . . . .
+#>   3  . . . . . . . .
+#>   2  P P P P P P P P
+#>   1  R N B Q K B N R
+#> 
+#>      a b c d e f g h
+#> 
+#>   White to move (move 1).
+#>   Castling: KQkq
+```
+
+`sf_set_default()` replaces it with an engine of your own (stopping the old
+one), or clears it with `NULL`, after which the next `sf_default()` call
+starts a new one:
+
+
+```r
+sf_set_default(Stockfish$new(threads = 2, hash = 128, depth = 16))
+sf_set_default(NULL)
+```
+
+## Creating an engine
+
+Settings given to `Stockfish$new()` are the engine's defaults, named as in
+the search functions:
+
+
+```r
+engine <- Stockfish$new(threads = 1, hash = 64, depth = 16)
+engine
+#> <Stockfish> Stockfish 19 (running)
+#>   defaults: depth = 16, hash = 64
+#>   fen:  rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+#> 
+#>   8  r n b q k b n r
+#>   7  p p p p p p p p
+#>   6  . . . . . . . .
+#>   5  . . . . . . . .
+#>   4  . . . . . . . .
+#>   3  . . . . . . . .
+#>   2  P P P P P P P P
+#>   1  R N B Q K B N R
+#> 
+#>      a b c d e f g h
+#> 
+#>   White to move (move 1).
+#>   Castling: KQkq
+engine$id
+#> [1] "Stockfish 19"
+engine$is_alive()
+#> [1] TRUE
+```
+
+`path` chooses the binary (by default `stockfish_path()`; see the vignette
+on installing). Printing an engine shows its name, state, defaults and
+position, not its path; `engine$path` gives that when you need it.
+
+## Methods mirror the functions
+
+Every search function has a method of the same name, and every function
+takes `engine =` to use a particular engine:
+
+
+```r
+ruy    <- c("e4", "e5", "Nf3", "Nc6", "Bb5")
+search <- engine$analyse(moves = ruy)              # depth 16, the default
+search$final[c("depth", "san", "score")]
+#>   depth san score
+#> 1    16  a6   -38
+
+wide <- engine$analyse(moves = ruy, multipv = 3)   # one-off
+wide$final[c("multipv", "san", "score")]
+#>   multipv san score
+#> 1       1 Nf6   -28
+#> 2       2  a6   -40
+#> 3       3 Nd4   -40
+
+choices <- engine$compare_moves(c("a6", "Nf6"), moves = ruy)
+choices$final[c("san", "requested", "score")]
+#>   san requested score
+#> 1 Nf6      TRUE   -20
+#> 2  a6      TRUE   -36
+
+best_move(moves = ruy, engine = engine)            # a function, with engine =
+#> [1] "Nf6"
+```
+
+Unlike the functions, the methods have no fallback search limit: with no
+limit given and no default, a method search is an error.
+
+## Position and state
+
+`$position()` sets the position; the read-only fields `fen` and `stm`
+describe it, and `$legal_moves()` and `$in_check()` query it:
+
+
+```r
+engine$position(moves = ruy)
+engine$fen
+#> [1] "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3"
+engine$stm
+#> [1] "b"
+engine$in_check()
+#> [1] FALSE
+head(engine$legal_moves())
+#> [1] "a7a6" "b7b6" "d7d6" "f7f6" "g7g6" "h7h6"
+```
+
+`$go()` searches the current position, with search limits only:
+
+
+```r
+search <- engine$go(depth = 12)
+search$bestmove
+#> [1] "g8f6"
+```
+
+Read-only fields can't be assigned to:
+
+
+```r
+engine$fen <- "8/8/8/8/8/8/8/8 w - - 0 1"
+#> Error: `fen` is read-only.
+```
+
+## Defaults
+
+
+```r
+old <- engine$set_defaults(multipv = 2, depth = 10)   # a lasting change
+engine$defaults
+#> $depth
+#> [1] 10
+#> 
+#> $hash
+#> [1] 64
+#> 
+#> $multipv
+#> [1] 2
+engine$set_defaults(old)                              # undo
+engine$defaults
+#> $depth
+#> [1] 16
+#> 
+#> $hash
+#> [1] 64
+```
+
+## Engine options directly
+
+`$set_option()` and `$get_option()` use the engine's own option names; the
+`options` field lists every option the engine advertises:
+
+
+```r
+head(engine$options)
+#>             name   type default min      max vars
+#> 1 Debug Log File string <empty>  NA       NA     
+#> 2     NumaPolicy string    auto  NA       NA     
+#> 3        Threads   spin       1   1     1024     
+#> 4           Hash   spin      16   1 33554432     
+#> 5     Clear Hash button          NA       NA     
+#> 6         Ponder  check   false  NA       NA
+engine$get_option("Hash")
+#> [1] 64
+engine$set_option("Hash", 32)
+engine$get_option("Hash")
+#> [1] 32
+engine$set_option("Clear Hash")    # a button option takes no value
+```
+
+A value set with `$set_option()` stays until changed, so it acts as a
+default: `engine$set_option("Hash", 32)` is the same as
+`engine$set_defaults(hash = 32)`.
+
+`$new_game()` clears the hash table and search history, so the next search
+doesn't depend on earlier ones.
+
+## Raw UCI
+
+For anything the methods don't cover:
+
+* `$send(cmd, until = )` writes a raw UCI command and, with `until` (a
+  regular expression), reads until a line matches;
+* `$command(cmd)` runs a command with no end marker of its own (such as
+  `"eval"`) and returns what it printed;
+* `$sync()` waits until the engine has processed everything sent so far;
+* `$board()` prints Stockfish's own display of the position.
+
+
+```r
+engine$position(moves = ruy)
+evaluation <- engine$command("eval")
+tail(evaluation, 3)
+#> [1] "NNUE evaluation        +0.29 (white side)"                       
+#> [2] "Final evaluation      +0.36 (white side) [with scaled NNUE, ...]"
+#> [3] ""
+```
+
+Prefer the methods where they exist, since they keep the object's record of
+the engine's state (`fen`, option values) in step.
+
+## Several engines at once
+
+Engines are independent, so you can run different versions or settings
+side by side:
+
+
+```r
+fast     <- Stockfish$new(nodes = 1e4)
+thorough <- Stockfish$new(depth = 20)
+c(
+  fast     = best_move(moves = ruy, engine = fast),
+  thorough = best_move(moves = ruy, engine = thorough)
+)
+#>     fast thorough 
+#>     "a6"    "Nf6"
+fast$quit()
+thorough$quit()
+```
+
+## Stopping and restarting
+
+
+```r
+engine$quit()
+engine$is_alive()
+#> [1] FALSE
+engine$restart()     # a fresh process, same binary, options re-applied
+engine$is_alive()
+#> [1] TRUE
+engine$quit()
+```
+
+Engines are also stopped when the object is garbage collected or R exits.
+
+## Design
+
+* **R6.** An engine is a long-lived external process with one current
+  position: state that changes. R6 objects have reference semantics
+  (`engine2 <- engine` is the same engine), which matches that, and their
+  finalizers stop the process when the object is garbage collected.
+* **Not a singleton.** `sf_default()` is a convenience; any number of
+  engines can run.
+* **Synchronous.** Every command that changes the engine's state waits for
+  the engine to acknowledge it, so an error surfaces at the call that caused
+  it. `$go()` blocks until the search ends; Esc or Ctrl-C stops it cleanly.

@@ -1,0 +1,95 @@
+---
+title: "Best move and evaluation"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Best move and evaluation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- Generated from best-move.Rmd.orig by dev/precompute-vignettes.R. Edit that file, not this one. -->
+
+
+
+
+```r
+library(stockfishR)
+```
+
+When you need one answer rather than the whole search, two functions give
+it directly. Both take the same arguments as `analyse_position()`: the
+position (`fen`, `moves`), search limits and engine options.
+
+## The best move
+
+`best_move()` returns the engine's move as a single string, in SAN by
+default:
+
+
+```r
+ruy <- c("e4", "e5", "Nf3", "Nc6", "Bb5")
+best_move(moves = ruy, depth = 18)
+#> [1] "Nf6"
+best_move(moves = ruy, depth = 18, notation = "uci")
+#> [1] "g8f6"
+```
+
+At checkmate or stalemate there is no move, and the result is `NA`:
+
+
+```r
+best_move(moves = c("f3", "e5", "g4", "Qh4#"), depth = 10)
+#> [1] NA
+```
+
+It makes playing through a line easy:
+
+
+```r
+line <- character()
+for (i in 1:8) {
+  line <- c(line, best_move(moves = line, depth = 14))
+}
+line
+#> [1] "e4"  "e5"  "Nf3" "Nc6" "Bc4" "Nf6" "d3"  "Bc5"
+```
+
+## The evaluation
+
+`position_eval()` returns the evaluation as a one-row data frame: the side
+to move, the score from its point of view and from White's, the engine's
+win/draw/loss probabilities for the side to move, the depth, the best move
+and the FEN:
+
+
+```r
+evaluation <- position_eval(moves = ruy, depth = 18)
+evaluation[c("stm", "score_type", "score", "score_white", "depth", "bestmove")]
+#>   stm score_type score score_white depth bestmove
+#> 1   b         cp   -24          24    18     g8f6
+evaluation[c("win", "draw", "loss")]
+#>     win  draw  loss
+#> 1 0.007 0.947 0.046
+```
+
+Because it is one row, evaluations of several positions bind into a table:
+
+
+```r
+openings <- list(
+  ruy_lopez = c("e4", "e5", "Nf3", "Nc6", "Bb5"),
+  sicilian  = c("e4", "c5"),
+  french    = c("e4", "e6"),
+  queens    = c("d4", "d5", "c4")
+)
+evaluations <- do.call(rbind, lapply(openings, function(m) position_eval(moves = m, depth = 16)))
+evaluations[c("stm", "score_white", "bestmove")]
+#>           stm score_white bestmove
+#> ruy_lopez   b          24     g8f6
+#> sicilian    w          37     g1f3
+#> french      w          37     d2d4
+#> queens      b          28     c7c6
+```
+
+For more than the top move and score, use `analyse_position()`, which
+returns the whole search.

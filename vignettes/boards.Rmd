@@ -1,0 +1,242 @@
+---
+title: "Positions and boards"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Positions and boards}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- Generated from boards.Rmd.orig by dev/precompute-vignettes.R. Edit that file, not this one. -->
+
+
+
+
+```r
+library(stockfishR)
+```
+
+Most functions in stockfishR describe a position the same way: a starting
+position `fen` (the standard starting position when `NULL`) and the `moves`
+played from it. Moves can be in SAN (`"Nf3"`) or UCI (`"g1f3"`), or a mix.
+This vignette covers the functions that answer simple questions about a
+position.
+
+## Drawing the board
+
+`print_board()` draws a position as text: White's pieces in capitals,
+Black's in lower case, as in a FEN, and empty squares as dots.
+
+
+```r
+print_board()   # the starting position
+#> 8  r n b q k b n r
+#> 7  p p p p p p p p
+#> 6  . . . . . . . .
+#> 5  . . . . . . . .
+#> 4  . . . . . . . .
+#> 3  . . . . . . . .
+#> 2  P P P P P P P P
+#> 1  R N B Q K B N R
+#> 
+#>    a b c d e f g h
+#> 
+#> White to move (move 1).
+#> Castling: KQkq
+```
+
+Given moves, the engine plays them (checking that each is legal), and the
+diagram also shows the last move and whether the side to move is in check:
+
+
+```r
+ruy <- c("e4", "e5", "Nf3", "Nc6", "Bb5")
+print_board(moves = ruy)
+#> 8  r . b q k b n r
+#> 7  p p p p . p p p
+#> 6  . . n . . . . .
+#> 5  . B . . p . . .
+#> 4  . . . . P . . .
+#> 3  . . . . . N . .
+#> 2  P P P P . P P P
+#> 1  R N B Q K . . R
+#> 
+#>    a b c d e f g h
+#> 
+#> Black to move (move 3). Last move: 3. Bb5
+#> Castling: KQkq
+```
+
+`flip = TRUE` draws the board from Black's side:
+
+
+```r
+print_board(moves = ruy, flip = TRUE)
+#> 1  R . . K Q B N R
+#> 2  P P P . P P P P
+#> 3  . . N . . . . .
+#> 4  . . . P . . . .
+#> 5  . . . p . . B .
+#> 6  . . . . . n . .
+#> 7  p p p . p p p p
+#> 8  r n b k q b . r
+#> 
+#>    h g f e d c b a
+#> 
+#> Black to move (move 3). Last move: 3. Bb5
+#> Castling: KQkq
+```
+
+A FEN on its own needs no engine:
+
+
+```r
+endgame <- "8/8/8/4k3/8/8/4P3/4K3 w - - 0 1"
+print_board(endgame)
+#> 8  . . . . . . . .
+#> 7  . . . . . . . .
+#> 6  . . . . . . . .
+#> 5  . . . . k . . .
+#> 4  . . . . . . . .
+#> 3  . . . . . . . .
+#> 2  . . . . P . . .
+#> 1  . . . . K . . .
+#> 
+#>    a b c d e f g h
+#> 
+#> White to move (move 1).
+#> Castling: none
+```
+
+`print_board()` returns the board invisibly, as an `sf_board`. It prints
+the same way again, and `as.matrix()` turns it into an 8 by 8 character
+matrix, rank 8 first, with `""` for an empty square:
+
+
+```r
+board <- print_board(endgame)
+#> 8  . . . . . . . .
+#> 7  . . . . . . . .
+#> 6  . . . . . . . .
+#> 5  . . . . k . . .
+#> 4  . . . . . . . .
+#> 3  . . . . . . . .
+#> 2  . . . . P . . .
+#> 1  . . . . K . . .
+#> 
+#>    a b c d e f g h
+#> 
+#> White to move (move 1).
+#> Castling: none
+as.matrix(board)
+#>   a  b  c  d  e   f  g  h 
+#> 8 "" "" "" "" ""  "" "" ""
+#> 7 "" "" "" "" ""  "" "" ""
+#> 6 "" "" "" "" ""  "" "" ""
+#> 5 "" "" "" "" "k" "" "" ""
+#> 4 "" "" "" "" ""  "" "" ""
+#> 3 "" "" "" "" ""  "" "" ""
+#> 2 "" "" "" "" "P" "" "" ""
+#> 1 "" "" "" "" "K" "" "" ""
+```
+
+A checkmate:
+
+
+```r
+fools_mate <- c("f3", "e5", "g4", "Qh4#")
+print_board(moves = fools_mate)
+#> 8  r n b . k b n r
+#> 7  p p p p . p p p
+#> 6  . . . . . . . .
+#> 5  . . . . p . . .
+#> 4  . . . . . . P q
+#> 3  . . . . . P . .
+#> 2  P P P P P . . P
+#> 1  R N B Q K B N R
+#> 
+#>    a b c d e f g h
+#> 
+#> White to move, in check (move 3). Last move: 2... Qh4#
+#> Castling: KQkq
+```
+
+## Questions about a position
+
+These use the engine's own move generator.
+
+
+```r
+legal_moves()                                  # the 20 first moves, UCI
+#>  [1] "a2a3" "b2b3" "c2c3" "d2d3" "e2e3" "f2f3" "g2g3" "h2h3" "a2a4" "b2b4"
+#> [11] "c2c4" "d2d4" "e2e4" "f2f4" "g2g4" "h2h4" "b1a3" "b1c3" "g1f3" "g1h3"
+legal_moves(moves = "e4", notation = "san")    # Black's replies, SAN
+#>  [1] "a6"  "b6"  "c6"  "d6"  "e6"  "f6"  "g6"  "h6"  "a5"  "b5"  "c5"  "d5" 
+#> [13] "e5"  "f5"  "g5"  "h5"  "Na6" "Nc6" "Nf6" "Nh6"
+```
+
+
+```r
+in_check(moves = fools_mate)
+#> [1] TRUE
+legal_moves(moves = fools_mate)                # none: it's mate
+#> character(0)
+side_to_move(moves = ruy)
+#> [1] "b"
+```
+
+`fen_after()` gives the FEN reached after the moves, which also checks that
+each one is legal:
+
+
+```r
+fen_after(c("e4", "c5"))
+#> [1] "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+fen_after(ruy)
+#> [1] "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3"
+```
+
+Moves and FEN combine: the moves are played from the FEN.
+
+
+```r
+fen_after("e4", fen = endgame)
+#> [1] "8/8/8/4k3/4P3/8/8/4K3 b - - 0 1"
+```
+
+## The engine's own display
+
+An engine object (see the vignette on managing engines directly) prints its
+current position too, and its `$board()` method shows Stockfish's own
+display, including the FEN and the position key:
+
+
+```r
+engine <- Stockfish$new()
+engine$position(moves = ruy)
+engine$board()
+#> 
+#>  +---+---+---+---+---+---+---+---+
+#>  | r |   | b | q | k | b | n | r | 8
+#>  +---+---+---+---+---+---+---+---+
+#>  | p | p | p | p |   | p | p | p | 7
+#>  +---+---+---+---+---+---+---+---+
+#>  |   |   | n |   |   |   |   |   | 6
+#>  +---+---+---+---+---+---+---+---+
+#>  |   | B |   |   | p |   |   |   | 5
+#>  +---+---+---+---+---+---+---+---+
+#>  |   |   |   |   | P |   |   |   | 4
+#>  +---+---+---+---+---+---+---+---+
+#>  |   |   |   |   |   | N |   |   | 3
+#>  +---+---+---+---+---+---+---+---+
+#>  | P | P | P | P |   | P | P | P | 2
+#>  +---+---+---+---+---+---+---+---+
+#>  | R | N | B | Q | K |   |   | R | 1
+#>  +---+---+---+---+---+---+---+---+
+#>    a   b   c   d   e   f   g   h
+#> 
+#> Fen: r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3
+#> Key: 9C5550F2302B1CF0
+#> Checkers:
+engine$quit()
+```

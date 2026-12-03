@@ -1,0 +1,114 @@
+---
+title: "Plotting a game review"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Plotting a game review}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- Generated from review-plot.Rmd.orig by dev/precompute-vignettes.R. Edit that file, not this one. -->
+
+
+
+
+```r
+library(stockfishR)
+```
+
+`plot()` on an `analyse_game()` review draws the engine's evaluation after
+every move as a bar chart. It needs the ggplot2 package.
+
+> The design of this plot is not final yet; its appearance may change.
+
+
+```r
+game   <- sf_example("carlsen-ernst")
+review <- analyse_game(game, depth = 18)
+```
+
+
+```r
+plot(review)
+```
+
+<div class="figure">
+<img src="figures/review-plot-carlsen-ernst-1.png" alt="plot of chunk carlsen-ernst" width="100%" />
+<p class="caption">plot of chunk carlsen-ernst</p>
+</div>
+
+How to read it:
+
+* One bar per ply (half-move). The axis is labelled with move numbers, at
+  White's moves.
+* The evaluation is from White's point of view, in pawns. A white bar with
+  a black border, above the line, means White is better; a black bar with a
+  white border, below it, that Black is better.
+* Evaluations are clipped to ±`cap` pawns (10 by default), so that one
+  lopsided position doesn't flatten the rest of the game. Forced mates are
+  drawn at the cap.
+* The caption names the engine as it reports itself, the search limits and
+  the median number of nodes searched per position.
+
+## The cap
+
+`cap` sets the largest evaluation drawn. A smaller cap shows the early,
+close part of a game in more detail:
+
+
+```r
+plot(review, cap = 3)
+```
+
+<div class="figure">
+<img src="figures/review-plot-cap-3-1.png" alt="plot of chunk cap-3" width="100%" />
+<p class="caption">plot of chunk cap-3</p>
+</div>
+
+## Other games
+
+
+```r
+immortal <- analyse_game(sf_example("immortal-game"), depth = 18)
+plot(immortal)
+```
+
+<div class="figure">
+<img src="figures/review-plot-immortal-1.png" alt="plot of chunk immortal" width="100%" />
+<p class="caption">plot of chunk immortal</p>
+</div>
+
+
+```r
+bongcloud <- analyse_game(sf_example("double-bongcloud"), depth = 18)
+plot(bongcloud, cap = 1)
+```
+
+<div class="figure">
+<img src="figures/review-plot-bongcloud-1.png" alt="plot of chunk bongcloud" width="100%" />
+<p class="caption">plot of chunk bongcloud</p>
+</div>
+
+## It is a ggplot
+
+`plot()` returns a ggplot object, so it can be changed and saved like any
+other:
+
+
+```r
+eval_plot <- plot(review)
+eval_plot +
+  ggplot2::labs(subtitle = "Corus C, Wijk aan Zee 2004")
+```
+
+<div class="figure">
+<img src="figures/review-plot-themed-1.png" alt="plot of chunk themed" width="100%" />
+<p class="caption">plot of chunk themed</p>
+</div>
+
+
+```r
+ggplot2::ggsave("carlsen-ernst.png", eval_plot, width = 7, height = 3.5)
+```
+
+In a script (rather than at the console), call `print()` on it to draw it.

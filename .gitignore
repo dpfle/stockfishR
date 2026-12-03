@@ -15,3 +15,10 @@ stockfishR_*.tar.gz
 # Output of the last ./test_fish.sh run
 dev/test_fish.log
 *.Rproj
+
+# Rendered vignettes (the .Rmd files are committed; see dev/precompute-vignettes.R)
+vignettes/*.html
+vignettes/*.R
+doc/
+Meta/
+inst/doc/

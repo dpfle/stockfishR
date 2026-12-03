@@ -141,7 +141,7 @@ used.
 
 \examples{
 if (!is.na(stockfish_path(required = FALSE))) {
-  pgn    <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
+  pgn    <- sf_example("opera-game")
   review <- analyse_game(pgn, depth = 10)
   review
   summary(review)
