@@ -29,8 +29,11 @@ Imports:
     utils
 Suggests:
     ggplot2 (>= 3.4.0),
+    knitr,
+    rmarkdown,
     testthat (>= 3.1.7),
     withr (>= 2.5.0)
+VignetteBuilder: knitr
 Config/testthat/edition: 3
 SystemRequirements: Stockfish chess engine (tested with version 16 and
     later; GPL-3; not bundled, install with install_stockfish() or from

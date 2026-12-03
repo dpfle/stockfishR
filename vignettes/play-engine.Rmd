@@ -1,0 +1,150 @@
+---
+title: "Playing against Stockfish"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Playing against Stockfish}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- Generated from play-engine.Rmd.orig by dev/precompute-vignettes.R. Edit that file, not this one. -->
+
+
+
+
+```r
+library(stockfishR)
+```
+
+`play_engine()` plays a game against the engine in the R console. It shows
+the board, reads your move, and the engine replies.
+
+
+```r
+play_engine(you = "white", elo = 1500)
+```
+
+## Commands
+
+At the prompt, type:
+
+* a move, in SAN (`Nf3`, `exd5`, `O-O`, `e8=Q`) or UCI (`g1f3`);
+* `moves` to list the legal moves;
+* `undo` to take back your last move and the engine's reply;
+* `resign` or `quit` to end the game.
+
+## Arguments
+
+| Argument | Meaning |
+|----------|---------|
+| `you` | `"white"` or `"black"` |
+| `elo` | the engine's strength in Elo, or `NULL` for full strength |
+| `depth`, `nodes`, `movetime` | search limits for the engine's moves (by default `nodes = 100000`) |
+| `threads`, `hash`, `...` | engine options for this game |
+| `fen` | a starting position other than the standard one |
+| `input` | the function that reads your moves; `readline()` by default |
+| `engine` | the engine to play; the shared engine by default |
+
+The engine's strength and options are set for the game and restored
+afterwards.
+
+## A scripted game
+
+`input` can be replaced by any function that takes a prompt and returns
+one line, so a game can be scripted. Here the "player" opens with 1. f3 and
+2. g4, the quickest way to lose, then resigns if the game is still on:
+
+
+```r
+script <- c("f3", "g4", "resign")
+next_line <- function(prompt) {
+  line   <- script[1]
+  script <<- script[-1]
+  cat(prompt, line, "\n", sep = "")
+  line
+}
+
+game <- play_engine(you = "white", nodes = 1e5, input = next_line)
+#> 
+#> 
+#>  +---+---+---+---+---+---+---+---+
+#>  | r | n | b | q | k | b | n | r | 8
+#>  +---+---+---+---+---+---+---+---+
+#>  | p | p | p | p | p | p | p | p | 7
+#>  +---+---+---+---+---+---+---+---+
+#>  |   |   |   |   |   |   |   |   | 6
+#>  +---+---+---+---+---+---+---+---+
+#>  |   |   |   |   |   |   |   |   | 5
+#>  +---+---+---+---+---+---+---+---+
+#>  |   |   |   |   |   |   |   |   | 4
+#>  +---+---+---+---+---+---+---+---+
+#>  |   |   |   |   |   |   |   |   | 3
+#>  +---+---+---+---+---+---+---+---+
+#>  | P | P | P | P | P | P | P | P | 2
+#>  +---+---+---+---+---+---+---+---+
+#>  | R | N | B | Q | K | B | N | R | 1
+#>  +---+---+---+---+---+---+---+---+
+#>    a   b   c   d   e   f   g   h
+#> 
+#> Fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+#> Key: 8F8F01D4562F59FB
+#> Checkers: 
+#> Your move: f3
+#> Stockfish plays e5
+#> 
+#> 
+#>  +---+---+---+---+---+---+---+---+
+#>  | r | n | b | q | k | b | n | r | 8
+#>  +---+---+---+---+---+---+---+---+
+#>  | p | p | p | p |   | p | p | p | 7
+#>  +---+---+---+---+---+---+---+---+
+#>  |   |   |   |   |   |   |   |   | 6
+#>  +---+---+---+---+---+---+---+---+
+#>  |   |   |   |   | p |   |   |   | 5
+#>  +---+---+---+---+---+---+---+---+
+#>  |   |   |   |   |   |   |   |   | 4
+#>  +---+---+---+---+---+---+---+---+
+#>  |   |   |   |   |   | P |   |   | 3
+#>  +---+---+---+---+---+---+---+---+
+#>  | P | P | P | P | P |   | P | P | 2
+#>  +---+---+---+---+---+---+---+---+
+#>  | R | N | B | Q | K | B | N | R | 1
+#>  +---+---+---+---+---+---+---+---+
+#>    a   b   c   d   e   f   g   h
+#> 
+#> Fen: rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2
+#> Key: 19052480F50C43F4
+#> Checkers: 
+#> Your move: g4
+#> Stockfish plays Qh4#
+#> Game over: checkmate (0-1)
+```
+
+The result is returned invisibly, a list with the moves in SAN and UCI, the
+result, and the PGN:
+
+
+```r
+game$san
+#> [1] "f3"   "e5"   "g4"   "Qh4#"
+game$result
+#> [1] "0-1"
+cat(game$pgn)
+#> [Event "Casual game"]
+#> [Site "?"]
+#> [Date "????.??.??"]
+#> [Round "?"]
+#> [White "You"]
+#> [Black "Stockfish 19"]
+#> [Result "0-1"]
+#> 
+#> 1. f3 e5 2. g4 Qh4# 0-1
+```
+
+To play from Black's side, or from a position:
+
+
+```r
+play_engine(you = "black", elo = 1800)
+play_engine(fen = "8/8/8/4k3/8/8/4P3/4K3 w - - 0 1")   # can you win this?
+```

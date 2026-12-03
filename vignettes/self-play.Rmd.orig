@@ -1,0 +1,135 @@
+---
+title: "Engine vs engine"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Engine vs engine}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse  = TRUE,
+  comment   = "#>",
+  fig.path  = "figures/self-play-",
+  dpi       = 144,
+  out.width = "100%"
+)
+```
+
+```{r}
+library(stockfishR)
+```
+
+`self_play()` plays a game between two engine players and records every
+move, with the mover's own search figures. A player is made by
+`sf_player()`: an engine of its own plus the settings it plays with.
+
+## Players
+
+```{r}
+weak   <- sf_player(skill = 0, limits = list(depth = 6))
+strong <- sf_player(limits = list(depth = 10))
+weak
+strong
+```
+
+| Argument | Meaning |
+|----------|---------|
+| `elo` | target strength in Elo (`UCI_LimitStrength` + `UCI_Elo`) |
+| `skill` | strength as `Skill Level`, 0 to 20; give at most one of `elo` and `skill` |
+| `limits` | search limits per move, e.g. `list(nodes = 2e5)` or `list(depth = 12)` |
+| `threads`, `hash` | the engine's `Threads` and `Hash` |
+| `name` | a label for the PGN, built from the settings if `NULL` |
+| `path` | the engine binary (see the vignette on installing) |
+| `options` | further UCI options, as a named list |
+
+## A game
+
+```{r}
+set.seed(2004)
+game <- self_play(weak, strong, random_plies = 2)
+game
+```
+
+`game` is a list:
+
+```{r}
+game$result
+game$winner
+game$termination
+head(game$moves, 10)
+```
+
+`moves` has one row per ply: the move in SAN and UCI, its `source`
+(`"opening"`, `"random"` or `"engine"`), and for engine moves the mover's
+own evaluation (`score_white` in centipawns or `mate_white`, White's view),
+`depth`, `nodes` and `time_ms`.
+
+```{r self-play-eval, fig.width = 7, fig.height = 3.5}
+engine_moves <- game$moves[game$moves$source == "engine", ]
+plot(
+  engine_moves$ply,
+  pmin(pmax(engine_moves$score_white / 100, -10), 10),
+  type = "h",
+  lwd  = 2,
+  xlab = "Ply",
+  ylab = "Mover's evaluation (pawns, White's view)"
+)
+abline(h = 0, col = "grey60")
+```
+
+## Starting positions and variety
+
+* `opening` plays fixed moves first, in SAN or UCI;
+* `random_plies` then plays that many uniformly random legal moves, for
+  variety between games (with R's random numbers, so `set.seed()` makes
+  them reproducible);
+* `fen` starts from another position;
+* `max_plies` stops an unfinished game.
+
+```{r}
+sicilian <- self_play(strong, strong, opening = c("e4", "c5"), max_plies = 30)
+sicilian$moves$san
+sicilian$termination
+```
+
+A game ends at checkmate, stalemate, threefold repetition, the fifty-move
+rule, insufficient material, or after `max_plies`.
+
+## Many games
+
+```{r}
+set.seed(1)
+games <- lapply(1:6, function(i) self_play(weak, strong, random_plies = 4))
+table(vapply(games, `[[`, "", "result"))
+```
+
+Save them as PGN, which any chess program can read:
+
+```{r, eval = FALSE}
+write_pgn(games, "weak-vs-strong.pgn")
+```
+
+## Reviewing a game
+
+A game's PGN goes straight into `analyse_game()`:
+
+```{r}
+review <- analyse_game(games[[1]]$pgn, depth = 12)
+summary(review)
+```
+
+## Cleaning up
+
+Each player has its own engine. Stop them when done (they are also stopped
+when garbage collected):
+
+```{r}
+weak$engine$quit()
+strong$engine$quit()
+```
+
+Engine moves are reproducible only at full strength, with `threads = 1` and
+a `nodes` or `depth` limit; a weakened engine picks among its candidates
+with some randomness of its own.

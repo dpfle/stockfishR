@@ -1,0 +1,109 @@
+---
+title: "What the opponent threatens"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{What the opponent threatens}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- Generated from threats.Rmd.orig by dev/precompute-vignettes.R. Edit that file, not this one. -->
+
+
+
+
+```r
+library(stockfishR)
+```
+
+`threats()` answers the question "what would my opponent do if it were
+their move?". It lets the side to move pass (a "null move") and searches
+the resulting position, so the lines it returns are the opponent's threats.
+It takes the same arguments as `analyse_position()`.
+
+## A mate threat
+
+After 1. e4 e5 2. Bc4 Nc6 3. Qh5, White threatens Qxf7, mate:
+
+
+```r
+scholar <- c("e4", "e5", "Bc4", "Nc6", "Qh5")
+print_board(moves = scholar)
+#> 8  r . b q k b n r
+#> 7  p p p p . p p p
+#> 6  . . n . . . . .
+#> 5  . . . . p . . Q
+#> 4  . . B . P . . .
+#> 3  . . . . . . . .
+#> 2  P P P P . P P P
+#> 1  R N B . K . N R
+#> 
+#>    a b c d e f g h
+#> 
+#> Black to move (move 3). Last move: 3. Qh5
+#> Castling: KQkq
+
+threat <- threats(moves = scholar, depth = 14)
+threat
+#> multipv  pv
+#>       1  h5f7
+#> 
+#> bestmove h5f7
+#>  multipv   san move depth score_type score score_white nodes  Knps
+#>        1 Qxf7# h5f7    14       mate     1           1   608 304.0
+```
+
+The scores are from the opponent's point of view (here White, the side that
+would move after the pass); `score_white` gives White's view, as always.
+
+## Several threats
+
+With `multipv`, the top few threats, best first:
+
+
+```r
+top_threats <- threats(moves = scholar, depth = 14, multipv = 3)
+top_threats$final[c("san", "score_type", "score")]
+#>     san score_type score
+#> 1 Qxf7#       mate     1
+#> 2 Bxf7+         cp   484
+#> 3   Nc3         cp    30
+```
+
+## How much a threat matters
+
+Compare with `position_eval()` on the real position. A threat that wins
+material or mates shows up as a much larger score for the opponent than the
+real evaluation:
+
+
+```r
+real <- position_eval(moves = scholar, depth = 14)
+real[c("stm", "score_type", "score_white", "bestmove")]
+#>   stm score_type score_white bestmove
+#> 1   b         cp         -25     g7g6
+threat$final[c("san", "score_type", "score_white")]
+#>     san score_type score_white
+#> 1 Qxf7#       mate           1
+```
+
+In a quiet position the two differ by little more than the value of the
+move that was passed:
+
+
+```r
+quiet        <- c("e4", "e5", "Nf3", "Nc6")
+quiet_eval   <- position_eval(moves = quiet, depth = 14)
+quiet_threat <- threats(moves = quiet, depth = 14)
+c(real = quiet_eval$score_white, after_pass = quiet_threat$final$score_white)
+#>       real after_pass 
+#>         32        -19
+```
+
+## Rules
+
+* Passing is not a legal chess move, so the side to move must not be in
+  check (the opponent could take the king). That is an error.
+* The en passant square is cleared, since the right lapses when a move is
+  passed.
+* Afterwards the engine is in the passed position.

@@ -1,0 +1,152 @@
+---
+title: "Reviewing a game"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Reviewing a game}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse  = TRUE,
+  comment   = "#>",
+  fig.path  = "figures/game-review-",
+  dpi       = 144,
+  out.width = "100%"
+)
+```
+
+```{r}
+library(stockfishR)
+```
+
+`analyse_game()` searches every position of a game: the start, and the
+position after each move. For each move it reports the engine's evaluation
+after it, the engine's own choice before it, its win/draw/loss
+probabilities, and how many centipawns the move gave up. `analyse_pgn()` is
+another name for it.
+
+The example is Hikaru Nakamura's win against Magnus Carlsen in the final of
+the 2016 Speed Chess Championship, a 3+2 blitz game played online on
+Chess.com, which ended in checkmate.
+
+## Running a review
+
+```{r}
+game   <- sf_example("nakamura-carlsen-2016")
+review <- analyse_game(game, depth = 18)
+review
+```
+
+Printing shows the moves as a scoresheet, with the evaluation after each
+move in pawns from White's point of view: `+1.50` means White is better by
+about a pawn and a half, `M+3` that White mates in 3, `#` checkmate on the
+board.
+
+## The game argument
+
+`game` can be any of:
+
+```{r, eval = FALSE}
+analyse_game(sf_example("nakamura-carlsen-2016"))      # a PGN file
+analyse_game('1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#') # PGN text
+analyse_game(read_pgn_moves(sf_example("opera-game")))  # a read_pgn_moves() list
+analyse_game(c("e4", "e5", "Qh5", "Nc6", "Bc4", "Nf6", "Qxf7#"))      # SAN
+analyse_game(c("e2e4", "e7e5", "d1h5", "b8c6", "f1c4", "g8f6", "h5f7")) # UCI
+```
+
+`fen` starts the game from another position (by default the game's own
+`FEN` tag, or the standard start).
+
+## The full table
+
+A review is a data frame, one row per move (ply):
+
+```{r}
+names(review)
+review[66:74, c("move_no", "side", "san", "best_san", "eval", "mate", "cp_loss")]
+```
+
+| Column | Meaning |
+|--------|---------|
+| `ply`, `move_no`, `side` | half-move number, full-move number, the mover (`"w"`/`"b"`) |
+| `san`, `uci` | the move played |
+| `best_san`, `best_uci` | the engine's choice in the position before the move |
+| `eval` | evaluation after the move, in pawns, White's view (`NA` for a mate) |
+| `mate` | moves to mate after the move, White's view (`NA` if none) |
+| `white_win`, `draw`, `black_win` | the engine's win/draw/loss probabilities after the move |
+| `cp_loss` | centipawns the move gave up, from the mover's point of view |
+
+`cp_loss` is the evaluation before the move minus the evaluation after it,
+from the mover's point of view. It is a difference of two separate
+searches, so it can be a few centipawns either way even for the engine's
+own move, and negative when the position after the move searched better
+than the one before. It is reported as is: not rounded, floored or clipped,
+and `NA` when either side of it is a mate.
+
+The moves where the player's choice differed from the engine's:
+
+```{r}
+different <- review$san != review$best_san
+review[different, c("move_no", "side", "san", "best_san", "cp_loss")]
+```
+
+## Summaries
+
+`move_table()` returns the scoresheet that printing shows, as a data frame
+(one row per move number):
+
+```{r}
+head(move_table(review))
+```
+
+`summary()` gives one row per side: the number of moves, how many matched
+the engine's choice, and the mean `cp_loss` over the moves where it is
+defined:
+
+```{r}
+summary(review)
+```
+
+## What the review records
+
+The settings that produced the numbers are kept as attributes, so a saved
+review documents itself:
+
+```{r}
+attr(review, "engine")
+attr(review, "limits")
+attr(review, "direction")
+attr(review, "headers")[c("White", "Black", "Date", "Result")]
+```
+
+`attr(review, "nodes")` holds the nodes searched in each position, and
+`attr(review, "start_eval")` the evaluation of the starting position.
+
+## Settings
+
+`analyse_game()` takes search limits and engine options like the other
+search functions. The limits apply to every position; options are set once
+before the first search and restored afterwards:
+
+```{r, eval = FALSE}
+analyse_game(game, depth = 22, threads = 4, hash = 512)
+analyse_game(game, nodes = 1e6)
+```
+
+With no limit, here or as the engine's default, every position is searched
+to depth 18, the same for every move.
+
+Positions are searched from the last to the first by default
+(`direction = "backward"`); see the vignette on backward and forward
+analysis for why, and when to use `"forward"` instead. The plot of a review
+has its own vignette, as do the win/draw/loss probabilities.
+
+## Judgements are left to you
+
+The review reports engine output and plain differences of it. Labels such
+as "inaccuracy", "mistake" or "blunder", accuracy percentages and
+win-probability curves depend on thresholds and formulas that are a choice,
+so they are not part of the package; the table has what you need to apply
+your own.

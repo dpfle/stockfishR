@@ -91,7 +91,7 @@ print_board(moves = ruy)                                # text diagram
 analyse_position(moves = ruy, depth = 18)               # lines, best move, scores
 analyse_position("1n2B3/1KP2PPN/3k2nr/R7/8/8/8/8 w - - 0 1")   # any FEN; 1 s search by default
 
-pgn    <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
+pgn    <- sf_example("opera-game")
 review <- analyse_game(pgn, depth = 14)                 # one row per move
 summary(review)                                         # per side
 wdl(review)                                             # engine's win/draw/loss per move
@@ -100,6 +100,23 @@ wdl(review)                                             # engine's win/draw/loss
 `analyse()` and `analyse_fen()` are other names for `analyse_position()`,
 and `analyse_pgn()` for `analyse_game()`. With no `depth`,
 `nodes` or `movetime`, a search runs for one second and says so.
+
+## Vignettes
+
+A set of short vignettes, one per topic, shows every part of the package
+with examples and output: searching positions, game review and its plot,
+backward vs forward analysis, the engine's win/draw/loss probabilities,
+engine settings, the `Stockfish` class, self-play and more. Start with
+*Getting started with stockfishR*. They are in the
+[`vignettes/`](vignettes) folder, or install them with the package:
+
+```r
+remotes::install_github("dpfle/stockfishR", build_vignettes = TRUE)
+browseVignettes("stockfishR")
+```
+
+A few well-known games come with the package for trying things out;
+`sf_example()` lists them and returns their paths.
 
 ## More search functions
 
@@ -163,7 +180,7 @@ with `options(stockfishR.progress = FALSE)`; see `?stockfishR-progress`.
 ## Reviewing games
 
 ```r
-pgn <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
+pgn <- sf_example("opera-game")
 
 review <- analyse_game(pgn, depth = 18)   # one row per move: eval, best move, win/draw/loss
 review                                    # scoresheet with evaluations

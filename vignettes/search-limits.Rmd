@@ -1,0 +1,172 @@
+---
+title: "Search limits: depth, nodes and time"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Search limits: depth, nodes and time}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- Generated from search-limits.Rmd.orig by dev/precompute-vignettes.R. Edit that file, not this one. -->
+
+
+
+
+```r
+library(stockfishR)
+```
+
+A chess engine searches until it is told to stop. stockfishR's search
+functions take the limit as an argument:
+
+| Limit      | Stops the search after                          |
+|------------|-------------------------------------------------|
+| `depth`    | this many plies (half-moves) of iterative deepening |
+| `nodes`    | about this many positions searched              |
+| `movetime` | this many milliseconds                          |
+| `mate`     | a mate in this many moves is found (or the search proves there is none) |
+
+With several, the search stops at whichever is reached first. `timeout`
+(seconds) is not a chess limit: it is how long R waits for an answer before
+giving up.
+
+
+```r
+ruy <- c("e4", "e5", "Nf3", "Nc6", "Bb5")
+
+by_depth <- analyse_position(moves = ruy, depth = 15)
+by_nodes <- analyse_position(moves = ruy, nodes = 5e5)
+by_time  <- analyse_position(moves = ruy, movetime = 500)
+
+rbind(
+  depth    = by_depth$final[c("depth", "nodes", "time_ms", "san", "score")],
+  nodes    = by_nodes$final[c("depth", "nodes", "time_ms", "san", "score")],
+  movetime = by_time$final[c("depth", "nodes", "time_ms", "san", "score")]
+)
+#>          depth  nodes time_ms san score
+#> depth       15 132836     274  a6   -48
+#> nodes       21 500583     889 Nf6   -25
+#> movetime    20 327922     500 Nf6   -25
+```
+
+## Without a limit
+
+A search with no limit, here or as the engine's default (see the vignette
+on engine settings), runs for one second, and the first time that happens
+in a session a message says so:
+
+
+```r
+quick <- analyse_position(moves = ruy)
+#> No search limit given, so analyse_position() is using `movetime = 1000` (1 second).
+#> Choose one with `depth`, `nodes`, `movetime` or `mate`, or set a
+#> default with sf_options(); see ?analyse_position. (Shown once per session.)
+```
+
+## Depth is not linear in time
+
+Each extra ply costs more than the last. Searching one position to
+increasing depths, from a cleared hash each time:
+
+
+```r
+engine <- Stockfish$new()
+depths <- 4:22
+cost   <- t(vapply(
+  depths,
+  function(d) {
+    engine$new_game()
+    result <- engine$analyse(moves = ruy, depth = d)
+    c(nodes = result$final$nodes, score = result$final$score_white)
+  },
+  numeric(2)
+))
+```
+
+
+```r
+plot(
+  depths,
+  cost[, "nodes"],
+  log  = "y",
+  type = "b",
+  xlab = "Depth (plies)",
+  ylab = "Nodes searched (log scale)"
+)
+```
+
+<div class="figure">
+<img src="figures/search-limits-depth-cost-1.png" alt="plot of chunk depth-cost" width="100%" />
+<p class="caption">plot of chunk depth-cost</p>
+</div>
+
+
+```r
+plot(
+  depths,
+  cost[, "score"] / 100,
+  type = "b",
+  xlab = "Depth (plies)",
+  ylab = "Evaluation (pawns, White's view)"
+)
+```
+
+<div class="figure">
+<img src="figures/search-limits-depth-score-1.png" alt="plot of chunk depth-score" width="100%" />
+<p class="caption">plot of chunk depth-score</p>
+</div>
+
+The evaluation settles as the search deepens, but not monotonically: each
+extra ply can reveal something new.
+
+## Reproducible results
+
+A search is reproducible run to run when
+
+* it uses one thread (`threads = 1`, the shared engine's default),
+* it is limited by `nodes` or `depth`, not `movetime` (a time limit
+  reaches a different depth on a different, or busier, computer), and
+* it starts from the same hash table: `$new_game()` clears it.
+
+
+```r
+engine$new_game()
+first  <- engine$analyse(moves = ruy, nodes = 2e5)
+engine$new_game()
+second <- engine$analyse(moves = ruy, nodes = 2e5)
+identical(first$final$pv, second$final$pv)
+#> [1] TRUE
+engine$quit()
+```
+
+Without the `$new_game()`, the second search starts with what the first
+put in the hash table, and can differ.
+
+## Searching for a mate
+
+`mate` asks the engine to look for a mate in that many moves:
+
+
+```r
+scholar <- c("e4", "e5", "Qh5", "Nc6", "Bc4", "Nf6")
+mate_search <- analyse_position(moves = scholar, mate = 1)
+mate_search$final[c("san", "score_type", "score")]
+#>     san score_type score
+#> 1 Qxf7#       mate     1
+```
+
+## Restricting the moves searched
+
+`searchmoves` (UCI) searches only the given moves at the root, and reports
+the best of them:
+
+
+```r
+restricted <- analyse_position(moves = ruy, depth = 15, searchmoves = c("g8f6", "f7f5"))
+restricted$final[c("san", "score")]
+#>   san score
+#> 1 Nf6   -20
+```
+
+The vignette on several lines and candidate moves shows `compare_moves()`,
+which does this for you in SAN or UCI and reports every candidate.

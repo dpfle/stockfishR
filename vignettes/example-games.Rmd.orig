@@ -1,0 +1,96 @@
+---
+title: "Example games"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Example games}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse  = TRUE,
+  comment   = "#>",
+  fig.path  = "figures/example-games-",
+  dpi       = 144,
+  out.width = "100%"
+)
+```
+
+```{r}
+library(stockfishR)
+```
+
+The package comes with a few well-known games as PGN files, one game per
+file with annotations removed. They are used throughout the documentation
+and are handy for trying things out.
+
+## Listing and finding them
+
+`sf_example()` with no argument lists the files:
+
+```{r}
+sf_example()
+```
+
+| File | Game |
+|------|------|
+| `double-bongcloud.pgn` | Magnus Carlsen vs Hikaru Nakamura, Magnus Carlsen Invitational (online) 2021, 1/2-1/2 |
+| `immortal-game.pgn` | Adolf Anderssen vs Lionel Kieseritzky, London 1851, 1-0 |
+| `nakamura-carlsen-2016.pgn` | Hikaru Nakamura vs Magnus Carlsen, Speed Chess Championship final (online, 3+2 blitz) 2016, 1-0 |
+| `opera-game.pgn` | Paul Morphy vs Duke Karl / Count Isouard, Paris 1858, 1-0 |
+
+With a name, with or without the `.pgn` extension, it returns the path to
+that file, which any function that reads PGN accepts:
+
+```{r}
+game <- sf_example("double-bongcloud")
+cat(readLines(game), sep = "\n")
+```
+
+## Reading a game
+
+`read_pgn_moves()` reads the first game of a PGN file (or PGN text) and
+returns its moves in SAN and UCI, the starting FEN and the tags:
+
+```{r}
+bongcloud <- read_pgn_moves(game)
+bongcloud$san
+bongcloud$uci
+bongcloud$headers[c("White", "Black", "Result")]
+```
+
+In this game, from an online event in 2021, both players walked their king
+forward on move 2 (the "Bongcloud", an opening played as a joke) and back
+again until the position had been repeated three times, a draw.
+
+## The shortest review
+
+Every game-level function takes a game in any of these forms: the path, the
+list from `read_pgn_moves()`, or a vector of moves.
+
+```{r}
+review <- analyse_game(game, depth = 16)
+review
+```
+
+The engine's evaluation and its win/draw/loss probabilities after each move
+(see the vignettes on game review and on win, draw and loss):
+
+```{r}
+wdl(review)
+```
+
+The board after the last move:
+
+```{r}
+print_board(moves = bongcloud$san)
+```
+
+## Which game for what
+
+* **Short games** (`double-bongcloud`, `opera-game`) suit examples that
+  search every position, since they run quickly.
+* **Decisive games with tactics** (`nakamura-carlsen-2016`, `immortal-game`) show
+  more in a game review: a sacrifice, an evaluation that swings, a forced
+  mate at the end.

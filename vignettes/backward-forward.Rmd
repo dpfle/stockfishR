@@ -1,0 +1,170 @@
+---
+title: "Backward and forward analysis"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Backward and forward analysis}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- Generated from backward-forward.Rmd.orig by dev/precompute-vignettes.R. Edit that file, not this one. -->
+
+
+
+
+```r
+library(stockfishR)
+```
+
+`analyse_game()` searches one position after another, and the engine keeps
+a hash table of what it has already searched. The review keeps that table
+from one position to the next (it is cleared once, before the first), so
+each search starts out knowing what the earlier ones found. That makes the
+**order** of the searches matter. The `direction` argument sets it:
+
+* `"backward"` (the default): from the final position back to the start;
+* `"forward"`: in game order.
+
+The result is in game order either way, and `attr(review, "direction")`
+records which was used.
+
+## Backward: for reviewing one game
+
+Searching backward is known as *backward analysis* (the term is used by
+ChessBase and Arena, among others). It suits **reviewing a single game**.
+When an earlier position is searched, the later positions of the game are
+already in the hash table, so the engine sees a tactic a few moves ahead
+sooner, makes fewer horizon errors, and the loss is pinned on the move that
+caused it rather than a move or two later.
+
+## Forward: for statistics across games
+
+Searching forward suits **statistics across many games**: average
+centipawn loss by rating, comparisons between players or time controls, and
+so on. Going backward, the line actually played is in effect searched more
+deeply than the alternatives, since its later positions are already in the
+hash. How precise an evaluation is then depends on which move was played,
+and the same position can get a different evaluation in different games.
+Forward searches give more even precision from position to position.
+
+## The two side by side
+
+The same game, the same limits, both directions:
+
+
+```r
+game     <- sf_example("immortal-game")
+backward <- analyse_game(game, depth = 14, direction = "backward")
+forward  <- analyse_game(game, depth = 14, direction = "forward")
+
+side_by_side <- data.frame(
+  move_no  = backward$move_no,
+  side     = backward$side,
+  san      = backward$san,
+  backward = backward$eval,
+  forward  = forward$eval,
+  mate_bwd = backward$mate,
+  mate_fwd = forward$mate
+)
+side_by_side
+#>    move_no side   san backward forward mate_bwd mate_fwd
+#> 1        1    w    e4     0.27    0.27       NA       NA
+#> 2        1    b    e5     0.46    0.39       NA       NA
+#> 3        2    w    f4    -0.42   -0.39       NA       NA
+#> 4        2    b  exf4    -0.41   -0.38       NA       NA
+#> 5        3    w   Bc4    -0.39   -0.53       NA       NA
+#> 6        3    b  Qh4+    -0.45   -0.43       NA       NA
+#> 7        4    w   Kf1    -0.53   -0.46       NA       NA
+#> 8        4    b    b5     0.43    0.17       NA       NA
+#> 9        5    w  Bxb5     0.32    0.20       NA       NA
+#> 10       5    b   Nf6     0.36    0.20       NA       NA
+#> 11       6    w   Nf3     0.36    0.19       NA       NA
+#> 12       6    b   Qh6     0.26    0.26       NA       NA
+#> 13       7    w    d3    -0.12   -0.08       NA       NA
+#> 14       7    b   Nh5     0.54    0.74       NA       NA
+#> 15       8    w   Nh4    -0.45   -0.46       NA       NA
+#> 16       8    b   Qg5    -0.45   -0.57       NA       NA
+#> 17       9    w   Nf5    -0.44   -0.57       NA       NA
+#> 18       9    b    c6     0.03    0.30       NA       NA
+#> 19      10    w    g4    -1.49   -1.00       NA       NA
+#> 20      10    b   Nf6    -0.40   -0.33       NA       NA
+#> 21      11    w   Rg1    -0.18   -0.33       NA       NA
+#> 22      11    b  cxb5     1.78    1.72       NA       NA
+#> 23      12    w    h4     2.03    1.69       NA       NA
+#> 24      12    b   Qg6     2.03    1.80       NA       NA
+#> 25      13    w    h5     2.03    2.13       NA       NA
+#> 26      13    b   Qg5     2.89    2.57       NA       NA
+#> 27      14    w   Qf3     2.89    2.62       NA       NA
+#> 28      14    b   Ng8     2.96    2.78       NA       NA
+#> 29      15    w  Bxf4     2.90    2.59       NA       NA
+#> 30      15    b   Qf6     2.90    2.67       NA       NA
+#> 31      16    w   Nc3     2.85    2.79       NA       NA
+#> 32      16    b   Bc5     5.82    5.59       NA       NA
+#> 33      17    w   Nd5     3.64    3.62       NA       NA
+#> 34      17    b  Qxb2     3.32    3.76       NA       NA
+#> 35      18    w   Bd6     0.00    0.00       NA       NA
+#> 36      18    b  Bxg1     2.53    2.91       NA       NA
+#> 37      19    w    e5     2.09    2.05       NA       NA
+#> 38      19    b Qxa1+     2.87    1.94       NA       NA
+#> 39      20    w   Ke2     2.10    2.32       NA       NA
+#> 40      20    b   Na6       NA      NA        3        3
+#> 41      21    w Nxg7+       NA      NA        2        2
+#> 42      21    b   Kd8       NA      NA        2        2
+#> 43      22    w  Qf6+       NA      NA        1        1
+#> 44      22    b  Nxf6       NA      NA        1        1
+#> 45      23    w  Be7#       NA      NA        0        0
+```
+
+
+```r
+# Evaluations in pawns, clipped to +/-10, with mates at the cap. Mate 0
+# (checkmate on the board) is a win for the side that just moved.
+capped <- function(review) {
+  eval   <- pmin(pmax(review$eval, -10), 10)
+  mate   <- !is.na(review$mate)
+  winner <- ifelse(review$mate == 0, ifelse(review$side == "w", 1, -1), sign(review$mate))
+  eval[mate] <- 10 * winner[mate]
+  eval
+}
+plot(
+  backward$ply,
+  capped(backward),
+  type = "b",
+  pch  = 19,
+  ylim = c(-10, 10),
+  xlab = "Ply",
+  ylab = "Evaluation (pawns, White's view)"
+)
+lines(forward$ply, capped(forward), type = "b", pch = 1, lty = 2)
+abline(h = 0, col = "grey60")
+legend("topleft", c("backward", "forward"), pch = c(19, 1), lty = c(1, 2), bty = "n")
+```
+
+<div class="figure">
+<img src="figures/backward-forward-directions-1.png" alt="plot of chunk directions" width="100%" />
+<p class="caption">plot of chunk directions</p>
+</div>
+
+The per-side summaries:
+
+
+```r
+summary(backward)
+#>   side moves engine_moves mean_cp_loss
+#>  white    23           14         51.1
+#>  black    22           13         63.7
+summary(forward)
+#>   side moves engine_moves mean_cp_loss
+#>  white    23           14         48.5
+#>  black    22           11         61.9
+```
+
+At a shallow depth the two can differ noticeably; at the depths usually
+used for a review the differences are smaller, but they don't disappear,
+since each search sees a different hash table.
+
+## Reproducibility
+
+Both directions are reproducible run to run with `threads = 1` (the shared
+engine's default) and a `depth` or `nodes` limit. A `movetime` limit is
+not, in either direction.

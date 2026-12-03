@@ -1,0 +1,82 @@
+---
+title: "Progress bars"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Progress bars}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse  = TRUE,
+  comment   = "#>",
+  fig.path  = "figures/progress-",
+  dpi       = 144,
+  out.width = "100%"
+)
+```
+
+```{r}
+library(stockfishR)
+```
+
+A deep search can take minutes, and a game review longer. So that it can be
+told apart from a program that has stopped responding, a long search shows
+a progress bar in interactive sessions.
+
+## What they show
+
+A single search (`analyse_position()`, `best_move()`, `$go()` and the rest)
+fills the bar in the units of its limit: depth reached out of `depth`,
+nodes searched out of `nodes`, or time out of `movetime`. Next to it are
+the live evaluation (White's view), the current best move and the elapsed
+time:
+
+```
+⠙ depth 24/30 ■■■■■■■■■■■■■■■■■■■■■■■■■         80% | +0.31 Nf3 | 14s
+```
+
+With several limits, the bar follows whichever is closest to done, since
+that one will end the search. A search limited only by `mate` has no end
+point to measure, so it shows a spinner.
+
+Depth is not linear in time (each extra ply costs more than the last), so a
+depth bar slows down as it fills; a `nodes` or `movetime` bar fills at a
+roughly steady rate.
+
+`analyse_game()` and `rank_moves()` show one bar for the whole game,
+positions done out of the total, with an estimate of the time left, instead
+of one per search.
+
+## When they appear
+
+Bars appear only after the work has run for a couple of seconds (cli's
+`cli.progress_show_after` option, 2 seconds by default), are redrawn a few
+times a second at most, and are removed when the work is done. They never
+show in non-interactive sessions (`Rscript`, knitr, tests), which is why
+none appear in these vignettes.
+
+## Turning them off
+
+For one call, with the `progress` argument that every searching function
+takes:
+
+```{r, eval = FALSE}
+analyse_position(moves = "e4", depth = 30, progress = FALSE)
+```
+
+For the session (for example in your `.Rprofile`), with the
+`stockfishR.progress` R option, which is the default of every `progress`
+argument:
+
+```{r, eval = FALSE}
+options(stockfishR.progress = FALSE)
+analyse_position(moves = "e4", depth = 30, progress = TRUE)   # still shows one
+```
+
+For `analyse_game()` and `rank_moves()`, `progress = FALSE` also hides the
+bars of the searches inside them.
+
+This is a display setting, not an engine option, so it is not set with
+`sf_options()` or `$set_option()`.

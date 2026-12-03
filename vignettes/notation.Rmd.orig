@@ -1,0 +1,142 @@
+---
+title: "Move notation: SAN, UCI and PGN"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Move notation: SAN, UCI and PGN}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse  = TRUE,
+  comment   = "#>",
+  fig.path  = "figures/notation-",
+  dpi       = 144,
+  out.width = "100%"
+)
+```
+
+```{r}
+library(stockfishR)
+```
+
+Chess moves are written in two common notations:
+
+* **SAN** (Standard Algebraic Notation), as in books and PGN files: `"e4"`,
+  `"Nf3"`, `"exd5"`, `"O-O"`, `"e8=Q+"`. A SAN move only makes sense in its
+  position: `"Nf3"` names the piece and the target square, not where the
+  knight came from.
+* **UCI** (long algebraic) notation, which engines use: the from and to
+  squares, plus a promotion piece: `"e2e4"`, `"g1f3"`, `"e4d5"`, `"e1g1"`,
+  `"e7e8q"`.
+
+Every function that takes moves accepts either, or a mix. These functions
+convert between them, using the engine as the move generator, so every move
+is also checked for legality.
+
+## SAN to UCI and back
+
+```{r}
+ruy <- c("e4", "e5", "Nf3", "Nc6", "Bb5")
+san_to_uci(ruy)
+uci_to_san(c("e2e4", "e7e5", "g1f3"))
+```
+
+`uci_to_san()` adds disambiguation only where it's needed, and `+` or `#`
+for check and mate:
+
+```{r}
+uci_to_san(c("f2f3", "e7e5", "g2g4", "d8h4"))
+```
+
+On the way in, check marks and annotations are optional and ignored:
+
+```{r}
+san_to_uci(c("e4", "e5", "Qh5", "Nc6", "Bc4", "Nf6??", "Qxf7#"))
+```
+
+### A sequence, or alternatives
+
+By default the moves are a **sequence**: each is played after the one
+before, as in a game. With `sequence = FALSE` each move is a separate
+**alternative** from the same position, as for a list of candidate moves:
+
+```{r}
+uci_to_san(c("e2e4", "d2d4", "g1f3", "b1c3"), sequence = FALSE)
+```
+
+For alternatives, `uci_to_san()` gives `NA` for an illegal move rather than
+an error:
+
+```{r}
+uci_to_san(c("e2e4", "e2e5"), sequence = FALSE)
+```
+
+### From a position
+
+`fen` and `moves` give the position the moves start from:
+
+```{r}
+san_to_uci(c("Bxf7+", "Kxf7"), moves = c("e4", "e5", "Bc4", "Nc6", "Nf3", "d6"))
+```
+
+## Reading PGN
+
+`read_pgn_moves()` reads the first game of a PGN file, or PGN text given
+directly. Comments, variations, numeric annotation glyphs and move
+annotations are skipped:
+
+```{r}
+pgn_text <- '[White "A"]
+[Black "B"]
+[Result "1-0"]
+
+1. e4 {the king pawn} e5 2. Qh5 (2. Nf3 Nc6) Nc6 3. Bc4 Nf6?? 4. Qxf7# 1-0'
+
+scholar <- read_pgn_moves(pgn_text)
+scholar$san
+scholar$uci
+scholar$headers
+```
+
+A file works the same way; see the vignette on example games for the files
+that come with the package:
+
+```{r}
+opera <- read_pgn_moves(sf_example("opera-game"))
+head(opera$san, 10)
+```
+
+A `FEN` tag sets the starting position, returned as `$fen` (`NULL` for the
+standard start).
+
+## Writing PGN
+
+`as_pgn()` builds the PGN text of a game from its SAN moves and tags. The
+seven standard tags come first, with `"?"` for any not given:
+
+```{r}
+pgn <- as_pgn(
+  scholar$san,
+  tags   = c(Event = "Casual game", White = "A", Black = "B"),
+  result = "1-0"
+)
+cat(pgn)
+```
+
+With `fen`, the game starts from that position, and the `SetUp` and `FEN`
+tags are added:
+
+```{r}
+cat(as_pgn(c("Kd2", "Kd4"), fen = "8/8/8/4k3/8/8/4P3/4K3 w - - 0 1"))
+```
+
+`write_pgn()` writes one or more games to a file, separated by blank lines.
+It takes PGN text from `as_pgn()`, games from `self_play()`, or a list of
+either:
+
+```{r, eval = FALSE}
+write_pgn(pgn, "scholar.pgn")
+write_pgn(list(pgn, pgn), "two-games.pgn")
+```

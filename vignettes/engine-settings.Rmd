@@ -1,0 +1,232 @@
+---
+title: "Engine settings and defaults"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Engine settings and defaults}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- Generated from engine-settings.Rmd.orig by dev/precompute-vignettes.R. Edit that file, not this one. -->
+
+
+
+
+```r
+library(stockfishR)
+```
+
+Two kinds of setting control a search, and stockfishR gives both the same
+way: by name, flat, in snake_case.
+
+* **Search limits**, which say when to stop: `depth`, `nodes`,
+  `movetime`, `mate`, and `timeout` (how long R waits).
+* **Engine options**, the UCI options the engine advertises: `multipv`,
+  `threads`, `hash`, `skill_level`, `uci_showwdl` and so on. The argument
+  name is the engine's option name in snake_case, for one style across the
+  R interface (`UCI_LimitStrength` is `uci_limitstrength`, `Skill Level` is
+  `skill_level`), converted back to the engine's spelling internally. Names
+  are matched ignoring case, spaces, underscores and dots, so `MultiPV`
+  works as well.
+
+## The rule
+
+An argument to a call applies **to that call only**, as with
+`print(x, digits = 3)`. Defaults change only through a setter.
+
+
+```r
+ruy <- c("e4", "e5", "Nf3", "Nc6", "Bb5")
+
+one_off <- analyse_position(moves = ruy, depth = 12, multipv = 3)
+nrow(one_off$final)    # three lines, this call
+#> [1] 3
+again   <- analyse_position(moves = ruy, depth = 12)
+nrow(again$final)      # back to one
+#> [1] 1
+```
+
+## Listing everything: `sf_options()`
+
+With no arguments, `sf_options()` lists every setting the search functions
+accept, with its default: the search limits, then the options the engine
+binary advertises (so the list depends on the Stockfish version).
+
+
+```r
+settings <- sf_options()
+settings[c("arg", "name", "kind", "default", "min", "max")]
+#>                  arg              name   kind              default  min
+#> 1              depth             depth  limit                 <NA>   NA
+#> 2              nodes             nodes  limit                 <NA>   NA
+#> 3           movetime          movetime  limit                 <NA>   NA
+#> 4               mate              mate  limit                 <NA>   NA
+#> 5            timeout           timeout  limit                 3600   NA
+#> 6     debug_log_file    Debug Log File option              <empty>   NA
+#> 7         numapolicy        NumaPolicy option                 auto   NA
+#> 8            threads           Threads option                    1    1
+#> 9               hash              Hash option                   16    1
+#> 10            ponder            Ponder option                false   NA
+#> 11           multipv           MultiPV option                    1    1
+#> 12       skill_level       Skill Level option                   20    0
+#> 13     move_overhead     Move Overhead option                   10    0
+#> 14         nodestime         nodestime option                    0    0
+#> 15      uci_chess960      UCI_Chess960 option                false   NA
+#> 16 uci_limitstrength UCI_LimitStrength option                false   NA
+#> 17           uci_elo           UCI_Elo option                 1320 1320
+#> 18       uci_showwdl       UCI_ShowWDL option                 true   NA
+#> 19        syzygypath        SyzygyPath option              <empty>   NA
+#> 20  syzygyprobedepth  SyzygyProbeDepth option                    1    1
+#> 21  syzygy50moverule  Syzygy50MoveRule option                 true   NA
+#> 22  syzygyprobelimit  SyzygyProbeLimit option                    7    0
+#> 23          evalfile          EvalFile option nn-1a298aa575a0.nnue   NA
+#>         max
+#> 1        NA
+#> 2        NA
+#> 3        NA
+#> 4        NA
+#> 5        NA
+#> 6        NA
+#> 7        NA
+#> 8      1024
+#> 9  33554432
+#> 10       NA
+#> 11      256
+#> 12       20
+#> 13     5000
+#> 14    10000
+#> 15       NA
+#> 16       NA
+#> 17     3190
+#> 18       NA
+#> 19       NA
+#> 20      100
+#> 21       NA
+#> 22        7
+#> 23       NA
+```
+
+The other columns are `value` (the engine's default, if one is set; else
+`NA`, and `default` applies), `type` (`spin` for an integer, `check` for a
+logical, `combo` or `string`) and `vars` (the allowed values of a `combo`).
+
+## Changing the defaults
+
+`sf_options()` with settings changes the shared engine's defaults, like base
+R's `options()`. It returns the previous values invisibly, so they can be
+put back:
+
+
+```r
+old <- sf_options(depth = 12, multipv = 2)
+
+two_lines <- analyse_position(moves = ruy)                # depth 12, two lines
+two_lines$final[c("depth", "multipv", "san", "score")]
+#>   depth multipv san score
+#> 1    12       1 Nf6   -26
+#> 2    12       2  a6   -34
+
+one_line  <- analyse_position(moves = ruy, multipv = 1)   # one-off override
+one_line$final[c("depth", "multipv", "san", "score")]
+#>   depth multipv san score
+#> 1    12       1 Nf6   -24
+
+sf_options(old)                                           # undo
+```
+
+`name = NULL` unsets a single default:
+
+
+```r
+sf_options(hash = 64)
+sf_options(hash = NULL)
+```
+
+A default option is set on the engine and left there, so an expensive
+change such as `hash` (which clears the table) happens once, not on every
+call. A per-call option is put back when the call returns.
+
+## Precedence
+
+Highest first:
+
+1. an argument of the call itself;
+2. the engine's default (from `sf_options()`, `$set_defaults()` or
+   `Stockfish$new()`);
+3. the engine's own value, for options; or the function's fallback, for
+   limits.
+
+The fallback limits are:
+
+| Function | Fallback |
+|----------|----------|
+| `analyse_position()`, `best_move()`, `position_eval()`, `compare_moves()`, `threats()` | `movetime = 1000` (one second) |
+| `analyse_game()` | `depth = 18`, the same for every move |
+| `play_engine()` | `nodes = 100000` |
+| `rank_moves()` | none: a limit is required |
+
+The first time a fallback is used in a session, a message says so.
+
+A search given any of `depth`, `nodes`, `movetime` or `mate` uses those
+**instead of** the default ones, so a default `movetime` doesn't also cap a
+call's `depth`:
+
+
+```r
+old    <- sf_options(movetime = 200)
+deeper <- analyse_position(moves = ruy, depth = 20)   # depth 20, no time cap
+deeper$final$depth
+#> [1] 20
+sf_options(old)
+```
+
+## Defaults belong to an engine
+
+`sf_options()` changes the **shared** engine's defaults (it is
+`sf_default()$set_defaults()`). An engine you create has its own, given
+when it is created or changed with `$set_defaults()`:
+
+
+```r
+deep <- Stockfish$new(depth = 16, hash = 64)
+deep$defaults
+#> $depth
+#> [1] 16
+#> 
+#> $hash
+#> [1] 64
+search <- analyse_position(moves = ruy, engine = deep)   # depth 16
+search$final$depth
+#> [1] 16
+sf_options(depth = 10, engine = deep)                    # same as deep$set_defaults(depth = 10)
+deep$defaults
+#> $depth
+#> [1] 10
+#> 
+#> $hash
+#> [1] 64
+deep$quit()
+```
+
+## Defaults for every session
+
+The shared engine starts with the settings in the `stockfishR.defaults` R
+option, which defaults to `list(threads = 1)` so that results are
+reproducible. Put the settings you always want in your `.Rprofile`:
+
+
+```r
+options(stockfishR.defaults = list(threads = 1, hash = 256, depth = 18))
+```
+
+## Other R options
+
+| Option | Default | Meaning |
+|--------|---------|---------|
+| `stockfishR.path` | unset | the engine binary; see the vignette on installing |
+| `stockfishR.defaults` | `list(threads = 1)` | settings the shared engine starts with |
+| `stockfishR.progress` | `TRUE` | show progress bars; see the vignette on progress bars |
+| `stockfishR.startup_timeout` | `30` | seconds to wait for an engine to start |
+
+The progress bar is a display setting, not an engine option, so it is not
+set with `sf_options()`.

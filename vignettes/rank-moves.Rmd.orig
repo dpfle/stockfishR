@@ -1,0 +1,117 @@
+---
+title: "Ranking every legal move"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Ranking every legal move}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse  = TRUE,
+  comment   = "#>",
+  fig.path  = "figures/rank-moves-",
+  dpi       = 144,
+  out.width = "100%"
+)
+```
+
+```{r}
+library(stockfishR)
+```
+
+`rank_moves()` scores **every legal move at every position** of a game. For
+each ply it searches the position before the move with `MultiPV` high
+enough to cover all the legal moves, and records each move's score, its
+rank, and which one was played. The result is a tidy data frame with one
+row per legal move per ply.
+
+## Running it
+
+```{r}
+game   <- sf_example("opera-game")
+ranked <- rank_moves(game, depth = 10)
+dim(ranked)
+head(ranked[c("ply", "move_no", "side", "n_legal", "rank", "san", "played", "score")], 12)
+```
+
+`game` takes the same forms as in `analyse_game()`: a PGN path or text, a
+`read_pgn_moves()` list, or a vector of SAN or UCI moves.
+
+## Where the played move ranked
+
+```{r}
+played <- ranked[ranked$played, c("ply", "move_no", "side", "san", "rank", "n_legal", "score")]
+print(played, n = 33)
+```
+
+```{r played-rank, fig.width = 7, fig.height = 3.5}
+plot(
+  played$ply,
+  played$rank,
+  type = "h",
+  lwd  = 3,
+  xlab = "Ply",
+  ylab = "Rank of the move played (1 = engine's first choice)"
+)
+```
+
+## The spread of choices in one position
+
+All the legal moves at one ply, here Black's 9th move:
+
+```{r}
+one_ply <- ranked[ranked$ply == 18, c("ply", "rank", "san", "played", "score_type", "score")]
+print(one_ply, n = 30)
+```
+
+```{r one-ply, fig.width = 7, fig.height = 6}
+cp <- score_to_cp(one_ply$score, one_ply$score_type)
+barplot(
+  rev(pmax(pmin(cp, 1000), -1000)) / 100,
+  names.arg = rev(one_ply$san),
+  horiz     = TRUE,
+  las       = 1,
+  cex.names = 0.8,
+  col       = rev(ifelse(one_ply$played, "black", "grey75")),
+  xlab      = "Score (pawns, mover's view; mates at +/-10)"
+)
+```
+
+## Scores and columns
+
+Scores are from the **mover's** point of view (the player choosing the
+move), so the comparison reads the same for both colours; `score_white`
+gives White's view. Mates stay as `score_type = "mate"` with the number of
+moves (negative when being mated); `score_to_cp()` puts them on one scale
+for sorting.
+
+| Column | Meaning |
+|--------|---------|
+| `ply`, `move_no`, `side` | the position |
+| `fen` | FEN of the position before the move |
+| `n_legal` | number of legal moves there |
+| `rank` | the move's place in the engine's ordering (1 = best) |
+| `uci`, `san` | the move |
+| `played` | whether it was the move played |
+| `score_type`, `score`, `score_white` | its score |
+| `depth`, `seldepth`, `nodes` | of the search as a whole |
+
+## Cost
+
+With `MultiPV`, every root move is searched to the full depth, so one
+position costs roughly the number of legal moves times a single-line search
+at the same depth. Lines far from the top are searched less precisely than
+those near it. A modest depth (8 to 12) is usually plenty for a picture of
+the whole distribution.
+
+`rank_moves()` needs a search limit (it has no one-second fallback).
+`multipv` defaults to 256, the engine's maximum, which covers every legal
+move in any position; a lower value keeps only the top moves, with a
+warning for each position where moves were left out:
+
+```{r}
+top3 <- suppressWarnings(rank_moves(c("e4", "e5", "Nf3"), depth = 8, multipv = 3))
+top3[c("ply", "rank", "san", "played", "score")]
+```

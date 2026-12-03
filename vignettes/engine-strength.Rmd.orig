@@ -1,0 +1,79 @@
+---
+title: "Weakening the engine"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Weakening the engine}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse  = TRUE,
+  comment   = "#>",
+  fig.path  = "figures/engine-strength-",
+  dpi       = 144,
+  out.width = "100%"
+)
+```
+
+```{r}
+library(stockfishR)
+```
+
+At full strength Stockfish is far stronger than any human player. Three of
+its engine options make it play weaker moves on purpose, for practice games
+or to model weaker play:
+
+| Argument | UCI option | Values |
+|----------|------------|--------|
+| `skill_level` | `Skill Level` | 0 to 20; 20 is full strength |
+| `uci_limitstrength` | `UCI_LimitStrength` | `TRUE` turns Elo-based weakening on |
+| `uci_elo` | `UCI_Elo` | the target strength in Elo |
+
+`uci_elo` applies only with `uci_limitstrength = TRUE`, and then overrides
+`skill_level`. The Elo range depends on the engine version:
+
+```{r}
+settings <- sf_options()
+settings[settings$arg %in% c("skill_level", "uci_limitstrength", "uci_elo"), c("arg", "default", "min", "max")]
+```
+
+How these settings map to playing strength is defined by Stockfish; see the
+[Stockfish documentation](https://github.com/official-stockfish/Stockfish/wiki/UCI-&-Commands).
+
+## In a search
+
+Like any engine option, for one call:
+
+```{r}
+ruy <- c("e4", "e5", "Nf3", "Nc6", "Bb5")
+best_move(moves = ruy, depth = 12)
+best_move(moves = ruy, depth = 12, skill_level = 0)
+best_move(moves = ruy, depth = 12, uci_limitstrength = TRUE, uci_elo = 1400)
+```
+
+A weakened engine chooses among its candidate moves with some randomness,
+so the same call can give different moves. It also needs enough search for
+the weakening to work as designed: up to depth 20 at the strongest
+settings.
+
+## For a whole session or an engine
+
+As a default of the shared engine, or of an engine of your own:
+
+```{r, eval = FALSE}
+old <- sf_options(skill_level = 5)
+best_move(moves = ruy, depth = 12)
+sf_options(old)
+
+club_player <- Stockfish$new(uci_limitstrength = TRUE, uci_elo = 1500, depth = 12)
+best_move(moves = ruy, engine = club_player)
+club_player$quit()
+```
+
+## In games
+
+The playing functions take strength directly: `sf_player(elo = , skill = )`
+for engine-vs-engine games and `play_engine(elo = )` for a game against the
+engine. See their vignettes.

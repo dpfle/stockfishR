@@ -10,6 +10,8 @@
 #   ./test_fish.sh install         document, then install the package
 #   ./test_fish.sh check           full R CMD check (as CI runs it)
 #   ./test_fish.sh download        test install_stockfish() with real downloads
+#   ./test_fish.sh vignettes [names]  install, then precompute the vignettes
+#                                  (all, or only those named, e.g. game-review)
 #   ./test_fish.sh help            show this help
 #
 # Needs R with devtools installed. Tests that need an engine skip
@@ -58,8 +60,15 @@ run() {
       # Opt-in test that really downloads an engine from GitHub releases
       STOCKFISHR_TEST_DOWNLOAD=true r "devtools::test(filter = 'install')"
       ;;
+    vignettes | vignette)
+      # Knit vignettes/*.Rmd.orig into vignettes/*.Rmd with an engine; see
+      # dev/precompute-vignettes.R
+      r 'devtools::document(); devtools::install(upgrade = FALSE)'
+      shift || true
+      Rscript dev/precompute-vignettes.R "$@"
+      ;;
     help | -h | --help)
-      sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
       ;;
     *)
       echo "Unknown command: $cmd (try ./test_fish.sh help)" >&2
@@ -104,4 +113,4 @@ if [[ -z "${TEST_FISH_INNER:-}" ]]; then
   exit "$status"
 fi
 
-run
+run "$@"

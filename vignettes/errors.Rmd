@@ -1,0 +1,108 @@
+---
+title: "Errors and how to catch them"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Errors and how to catch them}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- Generated from errors.Rmd.orig by dev/precompute-vignettes.R. Edit that file, not this one. -->
+
+
+
+
+```r
+library(stockfishR)
+```
+
+Every error stockfishR raises has the class `stockfishR_error` and a more
+specific class, so code can catch exactly the failure it expects with
+`tryCatch()`, without matching on the message text.
+
+| Class | Raised when |
+|-------|-------------|
+| `stockfishR_no_engine` | no engine binary can be found |
+| `stockfishR_engine_dead` | the engine process has exited |
+| `stockfishR_timeout` | the engine didn't answer in time |
+| `stockfishR_interrupted` | a search was interrupted (Esc or Ctrl-C) |
+| `stockfishR_illegal_move` | a move is illegal or ambiguous |
+| `stockfishR_unknown_option` | an engine option name isn't recognised |
+| `stockfishR_bad_argument` | an argument has the wrong form |
+| `stockfishR_read_only` | assigning to a read-only field |
+| `stockfishR_missing_package` | a suggested package (ggplot2) is needed |
+| `stockfishR_no_asset` | no release build fits this computer |
+| `stockfishR_download_failed` | no release build could be installed |
+| `stockfishR_install_failed` | the install directory can't be written |
+
+## Examples
+
+An illegal move:
+
+
+```r
+san_to_uci(c("e4", "e5", "Ke3"))
+#> Error: Move 3 (2. Ke3) is illegal in this position.
+```
+
+Caught, by class:
+
+
+```r
+is_legal_line <- function(moves) {
+  tryCatch(
+    {
+      fen_after(moves)
+      TRUE
+    },
+    stockfishR_illegal_move = function(e) FALSE
+  )
+}
+is_legal_line(c("e4", "e5", "Ke2"))
+#> [1] TRUE
+is_legal_line(c("e4", "e5", "Ke3"))
+#> [1] FALSE
+```
+
+An option the engine doesn't have:
+
+
+```r
+analyse_position(moves = "e4", depth = 10, contempt = 20)
+#> Error: Unknown argument: `contempt`. Search limits are `depth`, `nodes`, `movetime`, `mate`, `searchmoves`, `timeout`; engine options are listed by sf_options().
+```
+
+A malformed argument:
+
+
+```r
+sf_example("no-such-game")
+#> Error: No example game called "no-such-game". Available: double-bongcloud, immortal-game, nakamura-carlsen-2016, opera-game.
+```
+
+All of the package's errors at once:
+
+
+```r
+result <- tryCatch(
+  wdl(42),
+  stockfishR_error = function(e) paste("stockfishR said:", conditionMessage(e))
+)
+result
+#> [1] "stockfishR said: wdl() needs a result from analyse_position() or analyse_game(), not numeric."
+```
+
+## Interrupting a search
+
+Pressing Esc or Ctrl-C during a search stops the engine cleanly and raises
+`stockfishR_interrupted`; the engine stays usable for the next search.
+
+## Illegal moves and engine versions
+
+Older engines (Stockfish 16 and earlier) silently stop at an illegal move.
+stockfishR detects that and raises `stockfishR_illegal_move`, leaving the
+engine in the position reached before the bad move. Newer engines
+(Stockfish 17 and later) exit on an illegal move; stockfishR then restarts
+the engine, with the same options, and raises the same error. A malformed
+FEN makes newer engines exit as well; that is reported as
+`stockfishR_engine_dead`, and `$restart()` starts a fresh process.

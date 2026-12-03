@@ -7,3 +7,4 @@
 ^engines$
 ^test_fish\.sh$
 ^dev$
+^vignettes/.*\.Rmd\.orig$

@@ -53,7 +53,7 @@ if (!is.na(stockfish_path(required = FALSE))) {
   wdl(search)                  # White's view, one row per line
   wdl(search, pov = "mover")   # Black (to move)'s view
 
-  pgn    <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
+  pgn    <- sf_example("opera-game")
   review <- analyse_game(pgn, depth = 10)
   wdl(review)                  # one row per move
 }

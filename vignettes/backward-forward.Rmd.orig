@@ -1,0 +1,115 @@
+---
+title: "Backward and forward analysis"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Backward and forward analysis}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse  = TRUE,
+  comment   = "#>",
+  fig.path  = "figures/backward-forward-",
+  dpi       = 144,
+  out.width = "100%"
+)
+```
+
+```{r}
+library(stockfishR)
+```
+
+`analyse_game()` searches one position after another, and the engine keeps
+a hash table of what it has already searched. The review keeps that table
+from one position to the next (it is cleared once, before the first), so
+each search starts out knowing what the earlier ones found. That makes the
+**order** of the searches matter. The `direction` argument sets it:
+
+* `"backward"` (the default): from the final position back to the start;
+* `"forward"`: in game order.
+
+The result is in game order either way, and `attr(review, "direction")`
+records which was used.
+
+## Backward: for reviewing one game
+
+Searching backward is known as *backward analysis* (the term is used by
+ChessBase and Arena, among others). It suits **reviewing a single game**.
+When an earlier position is searched, the later positions of the game are
+already in the hash table, so the engine sees a tactic a few moves ahead
+sooner, makes fewer horizon errors, and the loss is pinned on the move that
+caused it rather than a move or two later.
+
+## Forward: for statistics across games
+
+Searching forward suits **statistics across many games**: average
+centipawn loss by rating, comparisons between players or time controls, and
+so on. Going backward, the line actually played is in effect searched more
+deeply than the alternatives, since its later positions are already in the
+hash. How precise an evaluation is then depends on which move was played,
+and the same position can get a different evaluation in different games.
+Forward searches give more even precision from position to position.
+
+## The two side by side
+
+The same game, the same limits, both directions:
+
+```{r}
+game     <- sf_example("immortal-game")
+backward <- analyse_game(game, depth = 14, direction = "backward")
+forward  <- analyse_game(game, depth = 14, direction = "forward")
+
+side_by_side <- data.frame(
+  move_no  = backward$move_no,
+  side     = backward$side,
+  san      = backward$san,
+  backward = backward$eval,
+  forward  = forward$eval,
+  mate_bwd = backward$mate,
+  mate_fwd = forward$mate
+)
+side_by_side
+```
+
+```{r directions, fig.width = 7, fig.height = 3.5}
+# Evaluations in pawns, clipped to +/-10, with mates at the cap. Mate 0
+# (checkmate on the board) is a win for the side that just moved.
+capped <- function(review) {
+  eval   <- pmin(pmax(review$eval, -10), 10)
+  mate   <- !is.na(review$mate)
+  winner <- ifelse(review$mate == 0, ifelse(review$side == "w", 1, -1), sign(review$mate))
+  eval[mate] <- 10 * winner[mate]
+  eval
+}
+plot(
+  backward$ply,
+  capped(backward),
+  type = "b",
+  pch  = 19,
+  ylim = c(-10, 10),
+  xlab = "Ply",
+  ylab = "Evaluation (pawns, White's view)"
+)
+lines(forward$ply, capped(forward), type = "b", pch = 1, lty = 2)
+abline(h = 0, col = "grey60")
+legend("topleft", c("backward", "forward"), pch = c(19, 1), lty = c(1, 2), bty = "n")
+```
+
+The per-side summaries:
+
+```{r}
+summary(backward)
+summary(forward)
+```
+
+At a shallow depth the two can differ noticeably; at the depths usually
+used for a review the differences are smaller, but they don't disappear,
+since each search sees a different hash table.
+
+## Reproducibility
+
+Both directions are reproducible run to run with `threads = 1` (the shared
+engine's default) and a `depth` or `nodes` limit. A `movetime` limit is
+not, in either direction.

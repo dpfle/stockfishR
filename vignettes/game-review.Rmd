@@ -1,0 +1,281 @@
+---
+title: "Reviewing a game"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Reviewing a game}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- Generated from game-review.Rmd.orig by dev/precompute-vignettes.R. Edit that file, not this one. -->
+
+
+
+
+```r
+library(stockfishR)
+```
+
+`analyse_game()` searches every position of a game: the start, and the
+position after each move. For each move it reports the engine's evaluation
+after it, the engine's own choice before it, its win/draw/loss
+probabilities, and how many centipawns the move gave up. `analyse_pgn()` is
+another name for it.
+
+The example is Hikaru Nakamura's win against Magnus Carlsen in the final of
+the 2016 Speed Chess Championship, a 3+2 blitz game played online on
+Chess.com, which ended in checkmate.
+
+## Running a review
+
+
+```r
+game   <- sf_example("nakamura-carlsen-2016")
+review <- analyse_game(game, depth = 18)
+review
+#> Hikaru Nakamura vs Magnus Carlsen
+#> 
+#>  move white w_eval black b_eval
+#>     1    e4  +0.38    e5  +0.35
+#>     2   Nf3  +0.35   Nc6  +0.36
+#>     3   Bb5  +0.33   Nf6  +0.42
+#>     4   O-O  +0.36  Nxe4  +0.36
+#>     5   Re1  +0.39   Nd6  +0.38
+#>     6  Nxe5  +0.34   Be7  +0.37
+#>     7   Bf1  +0.31   O-O  +0.39
+#>     8   Nc3  +0.37  Nxe5  +0.35
+#>     9  Rxe5  +0.32   Ne8  +0.35
+#>    10   Nd5  +0.35   Bd6  +0.25
+#>    11   Re1  +0.21    c6  +0.26
+#>    12   Ne3  +0.32   Bc7  +0.39
+#>    13   Nf5  +0.37    d5  +0.45
+#>    14  Ne7+  +0.35   Kh8  +0.47
+#>    15  Nxc8  +0.36  Rxc8  +0.38
+#>    16    g3  +0.34   Nd6  +0.47
+#>    17   Bh3  +0.32    f5  +0.24
+#>    18    d3  +0.33   Qd7  +0.66
+#>    19   Qh5  +0.42  Rce8  +0.45
+#>    20   Bf4  +0.22    g6  +0.30
+#>    21   Qf3  +0.22   Nf7  +0.22
+#>    22   Bd2  +0.18 Rxe1+  +0.48
+#>    23  Rxe1  +0.44   Re8  +0.48
+#>    24   Qd1  +0.26   Kg8  +0.36
+#>    25    a4  +0.30    a6  +0.35
+#>    26    a5  +0.23   Qd8  +0.35
+#>    27    b4  +0.33 Rxe1+  +0.34
+#>    28  Qxe1  +0.38   Ne5  +0.40
+#>    29   Qe2  +0.39    d4  +0.41
+#>    30   Bg2  +0.39   Qd7  +0.38
+#>    31   Bf4  +0.46   Nf7  +0.46
+#>    32   Bd2  +0.40   Nd8  +0.68
+#>    33    c4  +0.71  dxc3  +0.75
+#>    34  Bxc3  +0.74   Ne6  +1.35
+#>    35    d4  +1.35   Bd8  +5.56
+#>    36    d5  +5.16  cxd5  +5.95
+#>    37   Qe5  +5.98    d4  +6.29
+#>    38   Bd5  +6.13   Kf7  +5.96
+#>    39  Bxd4  +5.28   Be7  +5.23
+#>    40  Qg7+  +4.11   Ke8  +4.23
+#>    41  Qg8+  +4.12   Nf8  +3.92
+#>    42  Qf7+  +3.66   Kd8  +2.89
+#>    43  Bb6+  +3.06   Kc8  +2.70
+#>    44   Bb3  +2.50   Bd6  +2.42
+#>    45  Qc4+  +2.34   Qc6  +3.08
+#>    46   Qd4  +3.05   Bc7  +4.41
+#>    47   Qg7  +2.40  Bxb6  +5.66
+#>    48  axb6  +5.15  Qc1+  +5.62
+#>    49   Kg2  +5.71  Qc6+  +5.53
+#>    50   Kh3  +5.31   Qd6  +4.72
+#>    51   Bd5  +5.12   Nd7  +4.59
+#>    52  Qg8+  +4.46   Nf8  +4.51
+#>    53   Qf7  +4.20   Nd7    M+1
+#>    54  Qe8#      #  <NA>   <NA>
+```
+
+Printing shows the moves as a scoresheet, with the evaluation after each
+move in pawns from White's point of view: `+1.50` means White is better by
+about a pawn and a half, `M+3` that White mates in 3, `#` checkmate on the
+board.
+
+## The game argument
+
+`game` can be any of:
+
+
+```r
+analyse_game(sf_example("nakamura-carlsen-2016"))      # a PGN file
+analyse_game('1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#') # PGN text
+analyse_game(read_pgn_moves(sf_example("opera-game")))  # a read_pgn_moves() list
+analyse_game(c("e4", "e5", "Qh5", "Nc6", "Bc4", "Nf6", "Qxf7#"))      # SAN
+analyse_game(c("e2e4", "e7e5", "d1h5", "b8c6", "f1c4", "g8f6", "h5f7")) # UCI
+```
+
+`fen` starts the game from another position (by default the game's own
+`FEN` tag, or the standard start).
+
+## The full table
+
+A review is a data frame, one row per move (ply):
+
+
+```r
+names(review)
+#>  [1] "ply"       "move_no"   "side"      "san"       "uci"       "best_uci" 
+#>  [7] "best_san"  "eval"      "mate"      "white_win" "draw"      "black_win"
+#> [13] "cp_loss"
+review[66:74, c("move_no", "side", "san", "best_san", "eval", "mate", "cp_loss")]
+#>    move_no side  san best_san eval mate cp_loss
+#> 66      33    b dxc3      Kf7 0.75   NA       4
+#> 67      34    w Bxc3     Bxc3 0.74   NA       1
+#> 68      34    b  Ne6      Qe6 1.35   NA      61
+#> 69      35    w   d4       d4 1.35   NA       0
+#> 70      35    b  Bd8      Kf8 5.56   NA     421
+#> 71      36    w   d5       d5 5.16   NA      40
+#> 72      36    b cxd5      Nc7 5.95   NA      79
+#> 73      37    w  Qe5      Qe5 5.98   NA      -3
+#> 74      37    b   d4      Nc7 6.29   NA      31
+```
+
+| Column | Meaning |
+|--------|---------|
+| `ply`, `move_no`, `side` | half-move number, full-move number, the mover (`"w"`/`"b"`) |
+| `san`, `uci` | the move played |
+| `best_san`, `best_uci` | the engine's choice in the position before the move |
+| `eval` | evaluation after the move, in pawns, White's view (`NA` for a mate) |
+| `mate` | moves to mate after the move, White's view (`NA` if none) |
+| `white_win`, `draw`, `black_win` | the engine's win/draw/loss probabilities after the move |
+| `cp_loss` | centipawns the move gave up, from the mover's point of view |
+
+`cp_loss` is the evaluation before the move minus the evaluation after it,
+from the mover's point of view. It is a difference of two separate
+searches, so it can be a few centipawns either way even for the engine's
+own move, and negative when the position after the move searched better
+than the one before. It is reported as is: not rounded, floored or clipped,
+and `NA` when either side of it is a mate.
+
+The moves where the player's choice differed from the engine's:
+
+
+```r
+different <- review$san != review$best_san
+review[different, c("move_no", "side", "san", "best_san", "cp_loss")]
+#>     move_no side   san best_san cp_loss
+#> 14        7    b   O-O     Nxe5       8
+#> 15        8    w   Nc3      Nf3       2
+#> 18        9    b   Ne8      Bf6       3
+#> 24       12    b   Bc7      Be7       7
+#> 31       16    w    g3       d3       4
+#> 32       16    b   Nd6       f5      13
+#> 33       17    w   Bh3       d3      15
+#> 36       18    b   Qd7      Qf6      33
+#> 37       19    w   Qh5      Bf4      24
+#> 39       20    w   Bf4      Bd2      23
+#> 41       21    w   Qf3      Qd1       8
+#> 43       22    w   Bd2      Bg2       4
+#> 44       22    b Rxe1+       h6      30
+#> 47       24    w   Qd1    Rxe8+      22
+#> 48       24    b   Kg8    Rxe1+      10
+#> 49       25    w    a4    Rxe8+       6
+#> 50       25    b    a6    Rxe1+       5
+#> 51       26    w    a5    Rxe8+      12
+#> 52       26    b   Qd8      Kf8      12
+#> 54       27    b Rxe1+      Be5       1
+#> 56       28    b   Ne5      Kf8       2
+#> 57       29    w   Qe2      Bg2       1
+#> 61       31    w   Bf4      Bc1      -8
+#> 64       32    b   Nd8      Be5      28
+#> 66       33    b  dxc3      Kf7       4
+#> 68       34    b   Ne6      Qe6      61
+#> 70       35    b   Bd8      Kf8     421
+#> 72       36    b  cxd5      Nc7      79
+#> 74       37    b    d4      Nc7      31
+#> 79       40    w  Qg7+      Bc3     112
+#> 85       43    w  Bb6+      Bf6     -17
+#> 87       44    w   Bb3      Bf3      20
+#> 90       45    b   Qc6      Kb8      74
+#> 92       46    b   Bc7      Be7     136
+#> 93       47    w   Qg7      Bd5     201
+#> 94       47    b  Bxb6     Qc1+     326
+#> 96       48    b  Qc1+      Qd6      47
+#> 104      52    b   Nf8      Qf8       5
+#> 106      53    b   Nd7      Kd8      NA
+```
+
+## Summaries
+
+`move_table()` returns the scoresheet that printing shows, as a data frame
+(one row per move number):
+
+
+```r
+head(move_table(review))
+#>   move white w_eval black b_eval
+#> 1    1    e4  +0.38    e5  +0.35
+#> 2    2   Nf3  +0.35   Nc6  +0.36
+#> 3    3   Bb5  +0.33   Nf6  +0.42
+#> 4    4   O-O  +0.36  Nxe4  +0.36
+#> 5    5   Re1  +0.39   Nd6  +0.38
+#> 6    6  Nxe5  +0.34   Be7  +0.37
+```
+
+`summary()` gives one row per side: the number of moves, how many matched
+the engine's choice, and the mean `cp_loss` over the moves where it is
+defined:
+
+
+```r
+summary(review)
+#>   side moves engine_moves mean_cp_loss
+#>  white    54           38         13.2
+#>  black    53           30         20.9
+```
+
+## What the review records
+
+The settings that produced the numbers are kept as attributes, so a saved
+review documents itself:
+
+
+```r
+attr(review, "engine")
+#> [1] "Stockfish 19"
+attr(review, "limits")
+#> $depth
+#> [1] 18
+attr(review, "direction")
+#> [1] "backward"
+attr(review, "headers")[c("White", "Black", "Date", "Result")]
+#>             White             Black              Date            Result 
+#> "Hikaru Nakamura"  "Magnus Carlsen"      "2016.10.27"             "1-0"
+```
+
+`attr(review, "nodes")` holds the nodes searched in each position, and
+`attr(review, "start_eval")` the evaluation of the starting position.
+
+## Settings
+
+`analyse_game()` takes search limits and engine options like the other
+search functions. The limits apply to every position; options are set once
+before the first search and restored afterwards:
+
+
+```r
+analyse_game(game, depth = 22, threads = 4, hash = 512)
+analyse_game(game, nodes = 1e6)
+```
+
+With no limit, here or as the engine's default, every position is searched
+to depth 18, the same for every move.
+
+Positions are searched from the last to the first by default
+(`direction = "backward"`); see the vignette on backward and forward
+analysis for why, and when to use `"forward"` instead. The plot of a review
+has its own vignette, as do the win/draw/loss probabilities.
+
+## Judgements are left to you
+
+The review reports engine output and plain differences of it. Labels such
+as "inaccuracy", "mistake" or "blunder", accuracy percentages and
+win-probability curves depend on thresholds and formulas that are a choice,
+so they are not part of the package; the table has what you need to apply
+your own.

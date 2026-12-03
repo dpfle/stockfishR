@@ -1,0 +1,163 @@
+---
+title: "Engine settings and defaults"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Engine settings and defaults}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse  = TRUE,
+  comment   = "#>",
+  fig.path  = "figures/engine-settings-",
+  dpi       = 144,
+  out.width = "100%"
+)
+```
+
+```{r}
+library(stockfishR)
+```
+
+Two kinds of setting control a search, and stockfishR gives both the same
+way: by name, flat, in snake_case.
+
+* **Search limits**, which say when to stop: `depth`, `nodes`,
+  `movetime`, `mate`, and `timeout` (how long R waits).
+* **Engine options**, the UCI options the engine advertises: `multipv`,
+  `threads`, `hash`, `skill_level`, `uci_showwdl` and so on. The argument
+  name is the engine's option name in snake_case, for one style across the
+  R interface (`UCI_LimitStrength` is `uci_limitstrength`, `Skill Level` is
+  `skill_level`), converted back to the engine's spelling internally. Names
+  are matched ignoring case, spaces, underscores and dots, so `MultiPV`
+  works as well.
+
+## The rule
+
+An argument to a call applies **to that call only**, as with
+`print(x, digits = 3)`. Defaults change only through a setter.
+
+```{r}
+ruy <- c("e4", "e5", "Nf3", "Nc6", "Bb5")
+
+one_off <- analyse_position(moves = ruy, depth = 12, multipv = 3)
+nrow(one_off$final)    # three lines, this call
+again   <- analyse_position(moves = ruy, depth = 12)
+nrow(again$final)      # back to one
+```
+
+## Listing everything: `sf_options()`
+
+With no arguments, `sf_options()` lists every setting the search functions
+accept, with its default: the search limits, then the options the engine
+binary advertises (so the list depends on the Stockfish version).
+
+```{r}
+settings <- sf_options()
+settings[c("arg", "name", "kind", "default", "min", "max")]
+```
+
+The other columns are `value` (the engine's default, if one is set; else
+`NA`, and `default` applies), `type` (`spin` for an integer, `check` for a
+logical, `combo` or `string`) and `vars` (the allowed values of a `combo`).
+
+## Changing the defaults
+
+`sf_options()` with settings changes the shared engine's defaults, like base
+R's `options()`. It returns the previous values invisibly, so they can be
+put back:
+
+```{r}
+old <- sf_options(depth = 12, multipv = 2)
+
+two_lines <- analyse_position(moves = ruy)                # depth 12, two lines
+two_lines$final[c("depth", "multipv", "san", "score")]
+
+one_line  <- analyse_position(moves = ruy, multipv = 1)   # one-off override
+one_line$final[c("depth", "multipv", "san", "score")]
+
+sf_options(old)                                           # undo
+```
+
+`name = NULL` unsets a single default:
+
+```{r}
+sf_options(hash = 64)
+sf_options(hash = NULL)
+```
+
+A default option is set on the engine and left there, so an expensive
+change such as `hash` (which clears the table) happens once, not on every
+call. A per-call option is put back when the call returns.
+
+## Precedence
+
+Highest first:
+
+1. an argument of the call itself;
+2. the engine's default (from `sf_options()`, `$set_defaults()` or
+   `Stockfish$new()`);
+3. the engine's own value, for options; or the function's fallback, for
+   limits.
+
+The fallback limits are:
+
+| Function | Fallback |
+|----------|----------|
+| `analyse_position()`, `best_move()`, `position_eval()`, `compare_moves()`, `threats()` | `movetime = 1000` (one second) |
+| `analyse_game()` | `depth = 18`, the same for every move |
+| `play_engine()` | `nodes = 100000` |
+| `rank_moves()` | none: a limit is required |
+
+The first time a fallback is used in a session, a message says so.
+
+A search given any of `depth`, `nodes`, `movetime` or `mate` uses those
+**instead of** the default ones, so a default `movetime` doesn't also cap a
+call's `depth`:
+
+```{r}
+old    <- sf_options(movetime = 200)
+deeper <- analyse_position(moves = ruy, depth = 20)   # depth 20, no time cap
+deeper$final$depth
+sf_options(old)
+```
+
+## Defaults belong to an engine
+
+`sf_options()` changes the **shared** engine's defaults (it is
+`sf_default()$set_defaults()`). An engine you create has its own, given
+when it is created or changed with `$set_defaults()`:
+
+```{r}
+deep <- Stockfish$new(depth = 16, hash = 64)
+deep$defaults
+search <- analyse_position(moves = ruy, engine = deep)   # depth 16
+search$final$depth
+sf_options(depth = 10, engine = deep)                    # same as deep$set_defaults(depth = 10)
+deep$defaults
+deep$quit()
+```
+
+## Defaults for every session
+
+The shared engine starts with the settings in the `stockfishR.defaults` R
+option, which defaults to `list(threads = 1)` so that results are
+reproducible. Put the settings you always want in your `.Rprofile`:
+
+```{r, eval = FALSE}
+options(stockfishR.defaults = list(threads = 1, hash = 256, depth = 18))
+```
+
+## Other R options
+
+| Option | Default | Meaning |
+|--------|---------|---------|
+| `stockfishR.path` | unset | the engine binary; see the vignette on installing |
+| `stockfishR.defaults` | `list(threads = 1)` | settings the shared engine starts with |
+| `stockfishR.progress` | `TRUE` | show progress bars; see the vignette on progress bars |
+| `stockfishR.startup_timeout` | `30` | seconds to wait for an engine to start |
+
+The progress bar is a display setting, not an engine option, so it is not
+set with `sf_options()`.
