@@ -27,13 +27,14 @@ after it, the engine's own choice before it, its win/draw/loss
 probabilities, and how many centipawns the move gave up. `analyse_pgn()` is
 another name for it.
 
-The example is Magnus Carlsen's win against Sipke Ernst at Wijk aan Zee in
-2004, played when Carlsen was 13.
+The example is Hikaru Nakamura's win against Magnus Carlsen in the final of
+the 2016 Speed Chess Championship, a 3+2 blitz game played online on
+Chess.com, which ended in checkmate.
 
 ## Running a review
 
 ```{r}
-game   <- sf_example("carlsen-ernst")
+game   <- sf_example("nakamura-carlsen-2016")
 review <- analyse_game(game, depth = 18)
 review
 ```
@@ -48,7 +49,7 @@ board.
 `game` can be any of:
 
 ```{r, eval = FALSE}
-analyse_game(sf_example("carlsen-ernst"))              # a PGN file
+analyse_game(sf_example("nakamura-carlsen-2016"))      # a PGN file
 analyse_game('1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#') # PGN text
 analyse_game(read_pgn_moves(sf_example("opera-game")))  # a read_pgn_moves() list
 analyse_game(c("e4", "e5", "Qh5", "Nc6", "Bc4", "Nf6", "Qxf7#"))      # SAN
@@ -64,7 +65,7 @@ A review is a data frame, one row per move (ply):
 
 ```{r}
 names(review)
-review[33:40, c("move_no", "side", "san", "best_san", "eval", "mate", "cp_loss")]
+review[66:74, c("move_no", "side", "san", "best_san", "eval", "mate", "cp_loss")]
 ```
 
 | Column | Meaning |

@@ -20,9 +20,9 @@ vignettes and trying things out. \code{sf_example()} with no argument lists
 them; with a name it returns the path to that file, ready for
 \code{\link[=read_pgn_moves]{read_pgn_moves()}}, \code{\link[=analyse_game]{analyse_game()}} or \code{\link[=rank_moves]{rank_moves()}}.\tabular{ll}{
    File \tab Game \cr
-   \code{carlsen-ernst.pgn} \tab Magnus Carlsen vs Sipke Ernst, Corus C, Wijk aan Zee 2004, 1-0 (29 moves) \cr
    \code{double-bongcloud.pgn} \tab Magnus Carlsen vs Hikaru Nakamura, Magnus Carlsen Invitational (online) 2021, 1/2-1/2 (6 moves, threefold repetition) \cr
    \code{immortal-game.pgn} \tab Adolf Anderssen vs Lionel Kieseritzky, London 1851, 1-0 (23 moves) \cr
+   \verb{nakamura-carlsen-2016.pgn} \tab Hikaru Nakamura vs Magnus Carlsen, Speed Chess Championship final (online, 3+2 blitz) 2016, 1-0 (54 moves, checkmate) \cr
    \code{opera-game.pgn} \tab Paul Morphy vs Duke Karl / Count Isouard, Paris 1858, 1-0 (17 moves) \cr
 }
 }

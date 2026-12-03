@@ -77,7 +77,7 @@ A malformed argument:
 
 ```r
 sf_example("no-such-game")
-#> Error: No example game called "no-such-game". Available: carlsen-ernst, double-bongcloud, immortal-game, opera-game.
+#> Error: No example game called "no-such-game". Available: double-bongcloud, immortal-game, nakamura-carlsen-2016, opera-game.
 ```
 
 All of the package's errors at once:

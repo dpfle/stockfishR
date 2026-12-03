@@ -6,8 +6,9 @@
   `dev/precompute-vignettes.R` or `./test_fish.sh vignettes`), so building
   the package needs no engine.
 * New `sf_example()` lists the example games that come with the package and
-  returns their paths. Two games are added: Carlsen vs Ernst (Wijk aan Zee
-  2004) and Carlsen vs Nakamura (Magnus Carlsen Invitational 2021).
+  returns their paths. Two games are added: Nakamura vs Carlsen (Speed Chess
+  Championship final 2016) and Carlsen vs Nakamura (Magnus Carlsen
+  Invitational 2021).
 * Engine settings are unified: search limits and engine options are given
   the same way everywhere, flat, by name, in snake_case (`multipv`,
   `skill_level`, `uci_showwdl`), and the rule is the one `print(x, digits =

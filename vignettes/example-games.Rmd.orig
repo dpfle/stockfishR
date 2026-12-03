@@ -35,9 +35,9 @@ sf_example()
 
 | File | Game |
 |------|------|
-| `carlsen-ernst.pgn` | Magnus Carlsen vs Sipke Ernst, Corus C, Wijk aan Zee 2004, 1-0 |
 | `double-bongcloud.pgn` | Magnus Carlsen vs Hikaru Nakamura, Magnus Carlsen Invitational (online) 2021, 1/2-1/2 |
 | `immortal-game.pgn` | Adolf Anderssen vs Lionel Kieseritzky, London 1851, 1-0 |
+| `nakamura-carlsen-2016.pgn` | Hikaru Nakamura vs Magnus Carlsen, Speed Chess Championship final (online, 3+2 blitz) 2016, 1-0 |
 | `opera-game.pgn` | Paul Morphy vs Duke Karl / Count Isouard, Paris 1858, 1-0 |
 
 With a name, with or without the `.pgn` extension, it returns the path to
@@ -91,6 +91,6 @@ print_board(moves = bongcloud$san)
 
 * **Short games** (`double-bongcloud`, `opera-game`) suit examples that
   search every position, since they run quickly.
-* **Decisive games with tactics** (`carlsen-ernst`, `immortal-game`) show
+* **Decisive games with tactics** (`nakamura-carlsen-2016`, `immortal-game`) show
   more in a game review: a sacrifice, an evaluation that swings, a forced
   mate at the end.

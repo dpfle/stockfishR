@@ -11,9 +11,9 @@
 #'
 #' | File | Game |
 #' |------|------|
-#' | `carlsen-ernst.pgn` | Magnus Carlsen vs Sipke Ernst, Corus C, Wijk aan Zee 2004, 1-0 (29 moves) |
 #' | `double-bongcloud.pgn` | Magnus Carlsen vs Hikaru Nakamura, Magnus Carlsen Invitational (online) 2021, 1/2-1/2 (6 moves, threefold repetition) |
 #' | `immortal-game.pgn` | Adolf Anderssen vs Lionel Kieseritzky, London 1851, 1-0 (23 moves) |
+#' | `nakamura-carlsen-2016.pgn` | Hikaru Nakamura vs Magnus Carlsen, Speed Chess Championship final (online, 3+2 blitz) 2016, 1-0 (54 moves, checkmate) |
 #' | `opera-game.pgn` | Paul Morphy vs Duke Karl / Count Isouard, Paris 1858, 1-0 (17 moves) |
 #'
 #' @param file Name of an example file, with or without the `.pgn`

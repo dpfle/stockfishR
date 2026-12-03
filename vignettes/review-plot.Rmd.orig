@@ -27,11 +27,11 @@ every move as a bar chart. It needs the ggplot2 package.
 > The design of this plot is not final yet; its appearance may change.
 
 ```{r}
-game   <- sf_example("carlsen-ernst")
+game   <- sf_example("nakamura-carlsen-2016")
 review <- analyse_game(game, depth = 18)
 ```
 
-```{r carlsen-ernst, fig.width = 7, fig.height = 3.5}
+```{r nakamura-carlsen, fig.width = 7, fig.height = 3.5}
 plot(review)
 ```
 
@@ -77,11 +77,11 @@ other:
 ```{r themed, fig.width = 7, fig.height = 3.5}
 eval_plot <- plot(review)
 eval_plot +
-  ggplot2::labs(subtitle = "Corus C, Wijk aan Zee 2004")
+  ggplot2::labs(subtitle = "Speed Chess Championship final, 2016")
 ```
 
 ```{r, eval = FALSE}
-ggplot2::ggsave("carlsen-ernst.png", eval_plot, width = 7, height = 3.5)
+ggplot2::ggsave("nakamura-carlsen.png", eval_plot, width = 7, height = 3.5)
 ```
 
 In a script (rather than at the console), call `print()` on it to draw it.

@@ -55,7 +55,7 @@ For an `analyse_game()` review, one row per move: the probabilities in the
 position after it.
 
 ```{r}
-game    <- sf_example("carlsen-ernst")
+game    <- sf_example("nakamura-carlsen-2016")
 review  <- analyse_game(game, depth = 16)
 chances <- wdl(review)
 head(chances, 12)

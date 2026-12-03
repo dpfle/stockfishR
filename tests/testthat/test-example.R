@@ -2,7 +2,7 @@ test_that("sf_example() lists the bundled games", {
   games <- sf_example()
   expect_type(games, "character")
   expect_true(all(grepl("\\.pgn$", games)))
-  expect_true(all(c("carlsen-ernst.pgn", "double-bongcloud.pgn", "opera-game.pgn") %in% games))
+  expect_true(all(c("nakamura-carlsen-2016.pgn", "double-bongcloud.pgn", "opera-game.pgn") %in% games))
 })
 
 test_that("sf_example() returns a path, with or without the extension", {

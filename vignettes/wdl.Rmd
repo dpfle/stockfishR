@@ -61,31 +61,31 @@ position after it.
 
 
 ```r
-game    <- sf_example("carlsen-ernst")
+game    <- sf_example("nakamura-carlsen-2016")
 review  <- analyse_game(game, depth = 16)
 chances <- wdl(review)
 head(chances, 12)
 #>    ply move_no side  san white_win  draw black_win
-#> 1    1       1    w   e4     0.053 0.941     0.006
-#> 2    2       1    b   c6     0.068 0.927     0.005
-#> 3    3       2    w   d4     0.065 0.930     0.005
-#> 4    4       2    b   d5     0.062 0.933     0.005
-#> 5    5       3    w  Nc3     0.040 0.952     0.008
-#> 6    6       3    b dxe4     0.039 0.954     0.007
-#> 7    7       4    w Nxe4     0.042 0.952     0.006
-#> 8    8       4    b  Bf5     0.085 0.912     0.003
-#> 9    9       5    w  Ng3     0.094 0.903     0.003
-#> 10  10       5    b  Bg6     0.102 0.896     0.002
-#> 11  11       6    w   h4     0.099 0.899     0.002
-#> 12  12       6    b   h6     0.085 0.912     0.003
+#> 1    1       1    w   e4     0.048 0.945     0.007
+#> 2    2       1    b   e5     0.048 0.945     0.007
+#> 3    3       2    w  Nf3     0.047 0.946     0.007
+#> 4    4       2    b  Nc6     0.039 0.953     0.008
+#> 5    5       3    w  Bb5     0.046 0.947     0.007
+#> 6    6       3    b  Nf6     0.046 0.947     0.007
+#> 7    7       4    w  O-O     0.042 0.950     0.008
+#> 8    8       4    b Nxe4     0.038 0.954     0.008
+#> 9    9       5    w  Re1     0.041 0.952     0.007
+#> 10  10       5    b  Nd6     0.044 0.949     0.007
+#> 11  11       6    w Nxe5     0.037 0.956     0.007
+#> 12  12       6    b  Be7     0.067 0.929     0.004
 tail(chances, 6)
-#>    ply move_no side  san white_win draw black_win
-#> 52  52      26    b  Rg6         1    0         0
-#> 53  53      27    w Qe5+         1    0         0
-#> 54  54      27    b Kxf7         1    0         0
-#> 55  55      28    w Qf5+         1    0         0
-#> 56  56      28    b  Rf6         1    0         0
-#> 57  57      29    w Qd7#         1    0         0
+#>     ply move_no side  san white_win draw black_win
+#> 102 102      51    b  Nd7         1    0         0
+#> 103 103      52    w Qg8+         1    0         0
+#> 104 104      52    b  Nf8         1    0         0
+#> 105 105      53    w  Qf7         1    0         0
+#> 106 106      53    b  Nd7         1    0         0
+#> 107 107      54    w Qe8#         1    0         0
 ```
 
 With `pov = "mover"`, each row is from the point of view of the player who
@@ -96,16 +96,16 @@ review's attributes:
 ```r
 attr(review, "start_eval")
 #> $cp
-#> [1] 28
+#> [1] 29
 #> 
 #> $mate
 #> [1] NA
 #> 
 #> $white_win
-#> [1] 0.054
+#> [1] 0.055
 #> 
 #> $draw
-#> [1] 0.94
+#> [1] 0.939
 #> 
 #> $black_win
 #> [1] 0.006
@@ -160,5 +160,5 @@ position:
 no_wdl <- analyse_position(moves = ruy, depth = 12, uci_showwdl = FALSE)
 wdl(no_wdl)
 #>   multipv move san white_win draw black_win
-#> 1       1 a7a6  a6        NA   NA        NA
+#> 1       1 g8f6 Nf6        NA   NA        NA
 ```

@@ -23,7 +23,7 @@ every move as a bar chart. It needs the ggplot2 package.
 
 
 ```r
-game   <- sf_example("carlsen-ernst")
+game   <- sf_example("nakamura-carlsen-2016")
 review <- analyse_game(game, depth = 18)
 ```
 
@@ -33,8 +33,8 @@ plot(review)
 ```
 
 <div class="figure">
-<img src="figures/review-plot-carlsen-ernst-1.png" alt="plot of chunk carlsen-ernst" width="100%" />
-<p class="caption">plot of chunk carlsen-ernst</p>
+<img src="figures/review-plot-nakamura-carlsen-1.png" alt="plot of chunk nakamura-carlsen" width="100%" />
+<p class="caption">plot of chunk nakamura-carlsen</p>
 </div>
 
 How to read it:
@@ -98,7 +98,7 @@ other:
 ```r
 eval_plot <- plot(review)
 eval_plot +
-  ggplot2::labs(subtitle = "Corus C, Wijk aan Zee 2004")
+  ggplot2::labs(subtitle = "Speed Chess Championship final, 2016")
 ```
 
 <div class="figure">
@@ -108,7 +108,7 @@ eval_plot +
 
 
 ```r
-ggplot2::ggsave("carlsen-ernst.png", eval_plot, width = 7, height = 3.5)
+ggplot2::ggsave("nakamura-carlsen.png", eval_plot, width = 7, height = 3.5)
 ```
 
 In a script (rather than at the console), call `print()` on it to draw it.
