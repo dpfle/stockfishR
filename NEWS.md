@@ -1,5 +1,8 @@
 # stockfishR (development version)
 
+* Package website at <https://dpfle.github.io/stockfishR>, built with
+  pkgdown (`_pkgdown.yml`). It is published by the manual-only `pkgdown`
+  workflow (Actions tab > pkgdown > Run workflow).
 * Vignettes: 22 short vignettes, one per topic, covering every function
   and argument with examples, output and figures. They are precomputed
   (sources in `vignettes/*.Rmd.orig`, knitted by

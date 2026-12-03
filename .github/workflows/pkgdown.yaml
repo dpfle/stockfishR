@@ -1,0 +1,73 @@
+# Build the pkgdown site and publish it to GitHub Pages at
+# https://dpfle.github.io/stockfishR.
+#
+# MANUAL ONLY, like R-CMD-check: nothing runs on push or PR. Run it by hand
+# from the Actions tab > pkgdown > Run workflow, on `main`. The site shows
+# whatever is on the branch it runs from, so run it after merging changes
+# that should appear there (docs, vignettes, NEWS, a release).
+#
+# One-time setup: Settings > Pages > Build and deployment > Source:
+# "GitHub Actions". No gh-pages branch is used; the built site is uploaded
+# straight to Pages.
+#
+# Stockfish is installed so the examples on the reference pages run and show
+# their output. Vignettes are precomputed (vignettes/*.Rmd.orig), so they
+# need no engine here.
+
+on:
+  workflow_dispatch:
+
+name: pkgdown
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Only one deployment at a time; a newer run waits rather than cancelling
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Stockfish
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y stockfish
+          echo "STOCKFISH_PATH=/usr/games/stockfish" >> "$GITHUB_ENV"
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::pkgdown, local::.
+          needs: website
+
+      - name: Build site
+        run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
+        shell: Rscript {0}
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

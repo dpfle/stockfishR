@@ -22,3 +22,7 @@ vignettes/*.R
 doc/
 Meta/
 inst/doc/
+
+# pkgdown site, built locally by pkgdown::build_site(); the published
+# copy is built by .github/workflows/pkgdown.yaml
+docs/
