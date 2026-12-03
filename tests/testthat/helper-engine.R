@@ -21,6 +21,14 @@ local_engine <- function(options = list(), env = parent.frame()) {
   sf
 }
 
+# Mark every fallback search limit as already announced until the calling
+# test ends, so tests that rely on a fallback don't print its message.
+local_quiet_fallbacks <- function(env = parent.frame()) {
+  old <- the$fallback_shown
+  the$fallback_shown <- names(fallback_limits)
+  withr::defer(the$fallback_shown <- old, envir = env)
+}
+
 # Morphy vs Duke Karl of Brunswick and Count Isouard, Paris 1858 (the
 # "Opera Game"). A public-domain game that exercises captures, checks,
 # long castling, disambiguation (Nbd7) and mate.

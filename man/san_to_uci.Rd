@@ -27,8 +27,8 @@ annotations (\code{+}, \verb{#}, \code{!}, \verb{?}) are optional and ignored.}
 
 \item{fen}{Starting FEN, or \code{NULL} for the standard starting position.}
 
-\item{moves}{UCI moves already played from \code{fen} before the moves being
-converted.}
+\item{moves}{Moves already played from \code{fen} before the moves being
+converted, in UCI (or SAN).}
 
 \item{sequence}{If \code{TRUE} (the default), the moves are a sequence: each is
 played after the one before it, as in a game. If \code{FALSE}, each move is

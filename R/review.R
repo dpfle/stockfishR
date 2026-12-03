@@ -128,9 +128,10 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #' @param game The game: a PGN file path or PGN text (read with
 #'   [read_pgn_moves()]), the list that function returns, or a character
 #'   vector of UCI moves.
-#' @inheritParams analyse
+#' @inheritParams analyse_position
 #' @param depth,nodes,movetime Search limits per position. With none given
-#'   here or in [sf_options()], `depth = 18`.
+#'   here or in [sf_options()], `r fallback_doc("review")`, the same for
+#'   every move.
 #' @param threads,hash,... Engine options for this run, and any other search
 #'   limits or engine options in `...`, as for [analyse()]. Options are set
 #'   once, before the first position, and restored afterwards.
@@ -188,7 +189,7 @@ analyse_game <- function(
   game   <- as_game(game, fen = fen, engine = engine)
   fen    <- game$fen
   limits <- args$limits
-  if (!any(names(limits) %in% budget_limits)) limits$depth <- 18
+  limits <- use_fallback_limit(limits, "review", "analyse_game")
 
   uci <- game$uci
   n   <- length(uci)
@@ -451,6 +452,23 @@ as_game <- function(game, fen = NULL, engine) {
 
 # Whether strings are UCI moves (e2e4, e7e8q).
 is_uci <- function(x) grepl("^[a-h][1-8][a-h][1-8][qrbn]?$", x)
+
+# Moves given as SAN or UCI, as UCI. UCI-shaped strings are kept (no SAN
+# move looks like "e2e4"); each run of other moves is read as SAN, played
+# after the moves before it. The moves passed to san_to_uci() (and so back
+# to `$position()`) are then all UCI, so this never recurses more than once.
+as_uci_moves <- function(moves, fen = NULL, engine) {
+  moves <- as.character(moves)
+  san   <- !is_uci(moves)
+  while (any(san)) {
+    from <- which(san)[1]
+    to   <- if (any(!san[from:length(san)])) from + which(!san[from:length(san)])[1] - 2L else length(san)
+    run  <- from:to
+    moves[run] <- san_to_uci(moves[run], fen = fen, moves = moves[seq_len(from - 1L)], engine = engine)
+    san[run]   <- FALSE
+  }
+  moves
+}
 
 # Full-move numbers of n plies played from a FEN (or the start).
 fen_move_numbers <- function(fen, n) {

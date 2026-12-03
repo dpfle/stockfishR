@@ -23,7 +23,8 @@ analyse_game(
 vector of UCI moves.}
 
 \item{depth, nodes, movetime}{Search limits per position. With none given
-here or in \code{\link[=sf_options]{sf_options()}}, \code{depth = 18}.}
+here or in \code{\link[=sf_options]{sf_options()}}, \code{depth = 18}, the same for
+every move.}
 
 \item{threads, hash, ...}{Engine options for this run, and any other search
 limits or engine options in \code{...}, as for \code{\link[=analyse]{analyse()}}. Options are set

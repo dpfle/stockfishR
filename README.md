@@ -26,18 +26,24 @@ The engine is **not** bundled (it's GPL-3 and platform specific).
 Requires R 4.0.0 or later.
 
 ```r
-# install.packages("remotes")
-remotes::install_github("dpfle/stockfishR")           # development version
-remotes::install_github("dpfle/stockfishR@v0.1.0")    # a fixed release
+# install.packages("pak")
+pak::pak("dpfle/stockfishR")           # development version
+pak::pak("dpfle/stockfishR@v0.1.0")    # a fixed release
 ```
+
+`remotes::install_github("dpfle/stockfishR")` works too.
+(`devtools::install_github()` is deprecated in favour of pak.)
 
 Then get the engine:
 
 ```r
-stockfishR::install_stockfish()   # latest official build for this machine
+stockfishR::install_stockfish()       # latest official build for this machine
+stockfishR::install_stockfish("16")   # a specific release (16 or later), kept alongside
 ```
 
-or install it yourself, e.g. `sudo apt install stockfish` (Debian/Ubuntu) or
+(`library(stockfishR)` reminds you of this if it can't find an engine.)
+
+Or install it yourself, e.g. `sudo apt install stockfish` (Debian/Ubuntu) or
 `brew install stockfish` (macOS). stockfishR looks for an engine in this order
 (see `?stockfish_path`):
 
@@ -46,57 +52,79 @@ or install it yourself, e.g. `sudo apt install stockfish` (Debian/Ubuntu) or
 3. engines installed by `install_stockfish()`, newest first
 4. `stockfish` on the `PATH`, `/usr/games`, Homebrew's `bin`
 
+### Other engines
+
+Any Stockfish binary you already have works, including versions older than
+`install_stockfish()` can fetch (e.g. Stockfish 11, the last one with only
+the classical hand-crafted evaluation) and forks such as
+[Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish).
+Point the package at it by path:
+
+```r
+options(stockfishR.path = "~/engines/stockfish-11/stockfish")   # or STOCKFISH_PATH
+analyse_position(moves = "e4", depth = 20)
+```
+
+or run it alongside your usual engine with `Stockfish$new(path = ...)` (see
+[Advanced](#advanced-managing-engines-directly)). The options differ between
+versions (Stockfish 11 has no `UCI_ShowWDL`, for example); `sf_options()`
+lists what a binary has. Variant forks
+connect and play standard chess, but variant positions (`UCI_Variant` other
+than `chess`) aren't supported: stockfishR's FEN, SAN and PGN code is for
+standard chess only. Engines that aren't Stockfish-based (e.g. Leela) don't
+work, since stockfishR relies on Stockfish's own commands (`d`, `perft`).
+
 ## Quick start
+
+Every function uses a shared engine that starts on first use, so there is
+nothing to set up beyond installing the engine once:
 
 ```r
 library(stockfishR)
+install_stockfish()                                     # once per machine
 
-sf <- Stockfish$new(options = list(Threads = 1, Hash = 64, UCI_ShowWDL = TRUE))
+ruy <- c("e4", "e5", "Nf3", "Nc6", "Bb5")               # moves in SAN
+# ruy <- c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5")      # UCI works too
+print_board(moves = ruy)                                # text diagram
 
-# Search the Ruy Lopez to depth 18
-res <- sf$analyse(moves = c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5"), depth = 18)
-res              # lines of play, best move, scores
-res$final        # one row per line (see ?sf_search for the columns)
-res$info         # every info line: how the evaluation evolved with depth
+analyse_position(moves = ruy, depth = 18)               # lines, best move, scores
+analyse_position("1n2B3/1KP2PPN/3k2nr/R7/8/8/8/8 w - - 0 1")   # any FEN; 1 s search by default
 
-# Compare candidate moves
-sf$analyse_moves(san = c("a6", "Nf6", "f6"), moves = c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5"), depth = 14)
-
-# Notation
-san_to_uci(c("e4", "e5", "Nf3"), engine = sf)
-uci_to_san(c("e2e4", "e7e5", "g1f3"), engine = sf)
-read_pgn_moves("game.pgn", engine = sf)
-
-sf$quit()
+pgn <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
+rv  <- analyse_game(pgn, depth = 14)                    # one row per move
+summary(rv)                                             # accuracy per side
 ```
 
-Functions that need an engine default to a shared one, `sf_default()`,
-started on first use. So `san_to_uci(c("e4", "e5"))` works without creating
-an engine yourself. Replace it with `sf_set_default(Stockfish$new(...))`.
+`analyse()` is a shorter name for `analyse_position()`. With no `depth`,
+`nodes` or `movetime`, a search runs for one second and says so.
 
-## Functions instead of methods
-
-Every search method has a function version that uses the shared engine, with
-`engine = ` as the last argument for when you want another:
+## More search functions
 
 ```r
-ruy <- c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5")
-analyse(moves = ruy, depth = 18)
-best_move(moves = ruy, depth = 18, notation = "san")
+best_move(moves = ruy, depth = 18, notation = "san")   # e.g. "a6"
 evaluate(moves = ruy, depth = 18)                       # one-row data frame
-analyse_moves(san = c("a6", "Nf6"), moves = ruy, depth = 14)
+analyse_moves(san = c("a6", "Nf6"), moves = ruy, depth = 14)   # compare candidates
+threats(moves = ruy, depth = 18)                        # what White threatens
 legal_moves(moves = ruy, notation = "san")
 fen_after(ruy)
+
+# Notation
+san_to_uci(ruy)                                         # "e2e4" "e7e5" ...
+uci_to_san(c("e2e4", "e7e5", "g1f3"))                   # "e4" "e5" "Nf3"
+read_pgn_moves(pgn)
 ```
 
 Engine options go in the same call as the search limits, and apply to that
 call only. The common ones (`multipv`, `threads`, `hash`) are named
-arguments; any other goes in `...`:
+arguments; any other goes in `...`. Their names are Stockfish's own UCI
+option names, snake_cased (`UCI_LimitStrength` becomes `uci_limitstrength`),
+so the clunky ones are the engine's, not ours. See "Engine strength" in
+`?sf_options` for the ones that weaken it.
 
 ```r
-analyse(moves = ruy, depth = 18, multipv = 3)           # top three lines
-analyse_game("game.pgn", depth = 14, threads = 4, hash = 256)
-analyse(moves = ruy, depth = 18, skill_level = 5)       # any other option
+analyse_position(moves = ruy, depth = 18, multipv = 3)       # top three lines
+analyse_game(pgn, depth = 14, threads = 4, hash = 256)
+analyse_position(moves = ruy, depth = 18, skill_level = 5)   # any other option
 ```
 
 `sf_options()` lists every argument (our search limits and the binary's
@@ -106,14 +134,10 @@ session, like base R's `options()`:
 ```r
 sf_options()                                            # names, defaults, ranges
 old <- sf_options(hash = 512, multipv = 5, movetime = 10000)
-analyse(moves = ruy)                                    # uses those
-analyse(moves = ruy, multipv = 1)                       # one-off override
+analyse_position(moves = ruy)                           # uses those
+analyse_position(moves = ruy, multipv = 1)              # one-off override
 sf_options(old)                                         # undo
 ```
-
-The functions use the shared engine, `sf_default()`. An engine you start
-with `Stockfish$new()` is only used where you pass it as `engine =`, or
-everywhere after `sf_set_default(sf)`.
 
 ## Reviewing games
 
@@ -141,6 +165,28 @@ table(vapply(games, `[[`, "", "result"))
 write_pgn(games, "selfplay.pgn")
 
 play_engine(you = "white", elo = 1400)   # or play it yourself in the console
+```
+
+## Advanced: managing engines directly
+
+The functions above all drive one shared engine, `sf_default()`. To run
+several engines (different versions or settings, parallel work), create
+them with the `Stockfish` R6 class. Each object is a running engine process
+with its own position and options; the methods mirror the functions:
+
+```r
+sf <- Stockfish$new(options = list(Threads = 1, Hash = 64, UCI_ShowWDL = TRUE))
+sf$position(moves = ruy)
+sf                                       # engine, FEN and board
+
+res <- sf$analyse(moves = ruy, depth = 18, multipv = 3)   # options are one-off
+res$final                                # one row per line (see ?sf_search)
+res$info                                 # how the evaluation evolved with depth
+sf$set_option("MultiPV", 2)              # a lasting change
+
+analyse_game(pgn, depth = 14, engine = sf)   # any function, with engine =
+sf_set_default(sf)                           # or make it the shared engine
+sf$quit()
 ```
 
 ## Design notes

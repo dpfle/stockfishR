@@ -29,8 +29,8 @@
 #'   annotations (`+`, `#`, `!`, `?`) are optional and ignored.
 #' @param uci Character vector of UCI moves.
 #' @param fen Starting FEN, or `NULL` for the standard starting position.
-#' @param moves UCI moves already played from `fen` before the moves being
-#'   converted.
+#' @param moves Moves already played from `fen` before the moves being
+#'   converted, in UCI (or SAN).
 #' @param sequence If `TRUE` (the default), the moves are a sequence: each is
 #'   played after the one before it, as in a game. If `FALSE`, each move is
 #'   a separate alternative from the same position, as for a list of

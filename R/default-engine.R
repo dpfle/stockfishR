@@ -14,8 +14,9 @@
 # it from a function changes it for everyone, unlike assigning to a
 # variable in the package namespace (which is locked after loading).
 the <- new.env(parent = emptyenv())
-the$engine   <- NULL
-the$settings <- list()   # session defaults, see sf_options()
+the$engine         <- NULL
+the$settings       <- list()        # session defaults, see sf_options()
+the$fallback_shown <- character()   # fallbacks already announced, see use_fallback_limit()
 
 #' The shared default engine
 #'

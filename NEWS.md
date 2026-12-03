@@ -13,6 +13,43 @@
   defaults, like base R's `options()`: `old <- sf_options(hash = 512,
   multipv = 5)`, then `sf_options(old)` to undo. A per-call argument still
   wins over a session default.
+* `analyse()`, `analyse_moves()`, `best_move()` and `evaluate()` no longer
+  need a search limit: with none given in the call or in `sf_options()` they
+  search for `movetime = 1000` (one second). The first time a fallback limit
+  is used in a session (this one, `depth = 18` in `analyse_game()` or
+  `nodes = 100000` in `play_engine()`), a message says which, and how to
+  choose your own. The fallbacks are kept in one internal list and the help
+  pages are generated from it.
+* `library(stockfishR)` now prints a startup message when no engine can be
+  found, pointing to `install_stockfish()`.
+* The README installs with `pak::pak("dpfle/stockfishR")`
+  (`devtools::install_github()` is deprecated).
+* New `print_board()` draws a position as a text diagram in the console, from
+  a FEN (no engine needed) or after a list of moves (showing the last move
+  and whether the side to move is in check). `flip = TRUE` shows Black's
+  side and `pieces = "unicode"` uses chess symbols; `as.matrix()` gives the
+  board as an 8 x 8 matrix.
+* Printing a `Stockfish` object now also draws its current position.
+* `install_stockfish()` checks `version` and explains that official builds
+  are on GitHub from Stockfish 16 on. Tested installing 16, 17 and the
+  latest (19) side by side. Older engines and forks (tested: Stockfish 11,
+  Fairy-Stockfish) work when given by path; see "Other engines" in
+  `?stockfish_path` and the README.
+* `moves` arguments accept SAN as well as UCI: `analyse_position(moves =
+  c("e4", "e5", "Nf3"))`, `sf$position(moves = ...)` and so every function
+  built on it. UCI-shaped moves are used as they are; the rest are read as
+  SAN. Examples and the README now lead with SAN.
+* `uninstall_stockfish()` with no version deletes nothing and lists the
+  installed versions; `install_stockfish(NULL)` means the latest release.
+* `analyse_position()` is the main name for searching a position;
+  `analyse()` stays as a shorter name for the same function.
+* `$analyse()` and `$analyse_moves()` accept UCI options for one call, like
+  the function versions: `sf$analyse(depth = 12, multipv = 3)`. The engine's
+  previous values are restored when the call returns.
+* New `threats()` shows what the opponent threatens: it lets the side to
+  move pass (a null move) and searches the position from the opponent's
+  side. Takes the same arguments as `analyse()`, e.g. `multipv = 3` for the
+  top three threats.
 
 # stockfishR 0.1.0
 

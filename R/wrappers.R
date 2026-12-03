@@ -23,7 +23,8 @@
 #' Function-style versions of the [Stockfish] search methods, using the
 #' shared engine from [sf_default()] unless another is passed:
 #'
-#' * `analyse()` calls `engine$analyse()`: set a position and search it.
+#' * `analyse_position()` calls `engine$analyse()`: set a position and
+#'   search it. `analyse()` is a shorter name for the same function.
 #' * `analyse_moves()` calls `engine$analyse_moves()`: score a set of
 #'   candidate moves in one position.
 #' * `best_move()` returns just the engine's chosen move.
@@ -31,8 +32,12 @@
 #'
 #' @details
 #' **Search limits** (`depth`, `nodes`, `movetime`, and `mate`,
-#' `searchmoves`, `timeout` in `...`) are passed to `$go()`; give at least
-#' one, here or as a session default. **Engine options** (`multipv`,
+#' `searchmoves`, `timeout` in `...`) are passed to `$go()`. If none of
+#' `depth`, `nodes`, `movetime` or `mate` is given, here or as a session
+#' default, the search uses `r fallback_doc("search")`, and the first time
+#' that happens in a session a message says so. For reproducible results
+#' give `depth` or `nodes`: a `movetime` search reaches a different depth
+#' on a different (or busier) machine. **Engine options** (`multipv`,
 #' `threads`, `hash`, and any other UCI option in `...`) apply to this call
 #' only: the engine's previous values are restored when it returns, even on
 #' error.
@@ -45,11 +50,12 @@
 #'
 #' @param fen FEN of the starting position, or `NULL` for the standard
 #'   starting position.
-#' @param moves Moves played from `fen`, in UCI notation (e.g.
-#'   `c("e2e4", "e7e5")`). Convert SAN with [san_to_uci()].
+#' @param moves Moves played from `fen`, in SAN (e.g. `c("e4", "e5")`)
+#'   or UCI (e.g. `c("e2e4", "e7e5")`).
 #' @param depth Search depth, in plies.
 #' @param nodes Number of positions to search.
-#' @param movetime Time to search, in milliseconds.
+#' @param movetime Time to search, in milliseconds. If no search limit is
+#'   given (here or in [sf_options()]), `r fallback_doc("search")`.
 #' @param multipv Number of lines (principal variations) to report, best
 #'   first. Engine option `MultiPV`.
 #' @param threads Number of search threads. Engine option `Threads`.
@@ -75,14 +81,14 @@
 #' @export
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE))) {
-#'   ruy <- c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5")
-#'   analyse(moves = ruy, depth = 12)
-#'   analyse(moves = ruy, depth = 12, multipv = 3)   # top three lines
+#'   ruy <- c("e4", "e5", "Nf3", "Nc6", "Bb5")   # or UCI: c("e2e4", "e7e5", ...)
+#'   analyse_position(moves = ruy, depth = 12)
+#'   analyse(moves = ruy, depth = 12, multipv = 3)   # same function; top three lines
 #'   best_move(moves = ruy, depth = 12, notation = "san")
 #'   evaluate(moves = ruy, depth = 12)
 #'   analyse_moves(san = c("a6", "Nf6", "f5"), moves = ruy, depth = 10)
 #' }
-analyse <- function(
+analyse_position <- function(
   fen      = NULL,
   moves    = character(),
   depth    = NULL,
@@ -94,10 +100,15 @@ analyse <- function(
   ...,
   engine   = sf_default()
 ) {
-  search_position(engine, fen, moves, engine_args(engine, ...))
+  fn <- caller_name(sys.call(), "analyse_position")
+  search_position(engine, fen, moves, engine_args(engine, ...), fn)
 }
 
-#' @rdname analyse
+#' @rdname analyse_position
+#' @export
+analyse <- analyse_position
+
+#' @rdname analyse_position
 #' @param san,uci Candidate moves for `analyse_moves()`, as SAN or as UCI
 #'   (give one, not both). Each is an alternative from the same position.
 #' @param include_best Whether `analyse_moves()` adds the engine's own best
@@ -131,12 +142,12 @@ analyse_moves <- function(
         moves        = moves,
         include_best = include_best
       ),
-      args$limits
+      use_fallback_limit(args$limits, "search", "analyse_moves")
     )
   )
 }
 
-#' @rdname analyse
+#' @rdname analyse_position
 #' @param notation `"uci"` (the default) or `"san"`.
 #' @export
 best_move <- function(
@@ -153,7 +164,7 @@ best_move <- function(
   engine   = sf_default()
 ) {
   notation <- match.arg(notation)
-  res      <- search_position(engine, fen, moves, engine_args(engine, ...))
+  res      <- search_position(engine, fen, moves, engine_args(engine, ...), "best_move")
   if (identical(res$bestmove, "(none)")) return(NA_character_)
   if (notation == "uci") return(res$bestmove)
 
@@ -164,7 +175,7 @@ best_move <- function(
   uci_to_san(res$bestmove, fen = fen, moves = moves, engine = engine)
 }
 
-#' @rdname analyse
+#' @rdname analyse_position
 #' @export
 evaluate <- function(
   fen      = NULL,
@@ -178,7 +189,7 @@ evaluate <- function(
   ...,
   engine   = sf_default()
 ) {
-  res <- search_position(engine, fen, moves, engine_args(engine, ...))
+  res <- search_position(engine, fen, moves, engine_args(engine, ...), "evaluate")
   top <- res$final[1L, , drop = FALSE]
   data.frame(
     stm              = engine$stm,
@@ -192,12 +203,22 @@ evaluate <- function(
   )
 }
 
+# The name a wrapper was called by, e.g. "analyse" or "stockfishR::analyse"
+# for analyse_position(), so that messages use the name the user typed.
+# `default` when called some other way (e.g. through do.call()).
+caller_name <- function(call, default) {
+  f <- call[[1L]]
+  if (is.name(f) || (is.call(f) && identical(f[[1L]], as.name("::")))) deparse(f) else default
+}
+
 # Set the position and search it with the options in `args` (from
-# engine_args()) for this call only. Shared by analyse(), best_move() and
-# evaluate().
-search_position <- function(engine, fen, moves, args) {
+# engine_args()) for this call only, falling back to the default search
+# limit if there is none. `fn` names the calling wrapper, for the fallback
+# message. Shared by analyse(), best_move() and evaluate().
+search_position <- function(engine, fen, moves, args, fn) {
+  limits <- use_fallback_limit(args$limits, "search", fn)
   local_engine_options(engine, args$options)
-  do.call(engine$analyse, c(list(fen = fen, moves = moves), args$limits))
+  do.call(engine$analyse, c(list(fen = fen, moves = moves), limits))
 }
 
 #' Query a position
@@ -214,7 +235,7 @@ search_position <- function(engine, fen, moves, args) {
 #'
 #' Each sets the engine's position to `fen` + `moves`.
 #'
-#' @inheritParams analyse
+#' @inheritParams analyse_position
 #' @param notation `"uci"` (the default) or `"san"`, for `legal_moves()`.
 #' @return `legal_moves()`: a character vector (empty at checkmate or
 #'   stalemate). `in_check()`: `TRUE` or `FALSE`. `fen_after()`: a FEN
@@ -223,11 +244,11 @@ search_position <- function(engine, fen, moves, args) {
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE))) {
 #'   legal_moves()                              # the 20 first moves
-#'   legal_moves(moves = "e2e4", notation = "san")
-#'   fools_mate <- c("f2f3", "e7e5", "g2g4", "d8h4")
+#'   legal_moves(moves = "e4", notation = "san")
+#'   fools_mate <- c("f3", "e5", "g4", "Qh4#")
 #'   in_check(moves = fools_mate)               # TRUE
 #'   legal_moves(moves = fools_mate)            # none: it's mate
-#'   fen_after(c("e2e4", "c7c5"))
+#'   fen_after(c("e4", "c5"))
 #' }
 legal_moves <- function(
   fen      = NULL,

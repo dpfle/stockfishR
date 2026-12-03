@@ -7,10 +7,12 @@
 \usage{
 stockfish_installed()
 
-uninstall_stockfish(version)
+uninstall_stockfish(version = NULL)
 }
 \arguments{
-\item{version}{The version to remove, e.g. \code{"17.1"}.}
+\item{version}{The version to remove, e.g. \code{"17.1"}. There is no
+default: with \code{NULL} nothing is removed, and the error lists the
+installed versions to choose from.}
 }
 \value{
 \code{stockfish_installed()}: a data frame with \code{version}, \code{path},

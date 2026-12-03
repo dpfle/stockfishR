@@ -9,7 +9,7 @@
 #      the usage and help pages) or `...` (everything else);
 #   2. session defaults, set with sf_options() and kept in `the$settings`;
 #   3. the engine's own value (for options) or the wrapper's fallback (for
-#      limits, e.g. depth 18 in analyse_game()).
+#      limits, see `fallback_limits` below).
 #
 # This file is the single place that collects all of that, tells limits
 # from options and applies the options:
@@ -40,19 +40,86 @@ engine_formals <- c("depth", "nodes", "movetime", "multipv", "threads", "hash")
 # per-call `depth`); other limits (`timeout`) merge.
 budget_limits <- c("depth", "nodes", "movetime", "mate")
 
+# ---- Fallback search limits -------------------------------------------------
+#
+# An engine search with no bound never returns, so `$go()` insists on one.
+# The function-style wrappers are friendlier: when neither the call nor the
+# session (sf_options()) bounds the search, they use a modest fallback and
+# say so (once per session per kind, see use_fallback_limit()).
+#
+# This list is the single source of truth for those fallbacks. The code
+# reads it through use_fallback_limit(), and the help pages read it through
+# fallback_doc(), called from inline roxygen code (`r fallback_doc("search")`),
+# so the documented value is generated from this list whenever the docs are
+# rebuilt and can't drift from it.
+#
+# Why not put the fallback in the signatures, e.g. `movetime = 1000` or
+# `movetime = default_movetime()`? Because the fallback is a joint default:
+# it applies only when *none* of depth, nodes, movetime and mate is given.
+# A non-NULL default on one formal would always be "given", so
+# `analyse(depth = 20)` would also be capped at one second, and a session
+# `sf_options(depth = 12)` would be overridden by the formal. Keeping the
+# formals NULL ("not given") and resolving the fallback in one place keeps
+# the precedence call > session > fallback intact.
+fallback_limits <- list(
+  search = list(movetime = 1000),   # analyse(), analyse_moves(), best_move(), evaluate()
+  review = list(depth    = 18),     # analyse_game(): same depth for every move
+  play   = list(nodes    = 1e5)     # play_engine(): quick, machine-independent replies
+)
+
+# `limits` (as from engine_args()) with the fallback for `kind` added when it
+# has no bound of its own. The first time each kind of fallback is used in a
+# session, a message of class `stockfishR_fallback` says which limit was used
+# and how to choose one; suppressMessages() silences it.
+use_fallback_limit <- function(limits, kind, fn) {
+  if (any(names(limits) %in% budget_limits)) return(limits)
+  fb <- fallback_limits[[kind]]
+  if (!kind %in% the$fallback_shown) {
+    the$fallback_shown <- c(the$fallback_shown, kind)
+    msg <- paste0(
+      "No search limit given, so ", fn, "() is using ", format_limits(fb), ".\n",
+      "Choose one with `depth`, `nodes`, `movetime` or `mate`, or set a\n",
+      "session default with sf_options(); see ?", fn, ". (Shown once per session.)"
+    )
+    message(structure(
+      class = c("stockfishR_fallback", "message", "condition"),
+      list(message = paste0(msg, "\n"), call = NULL)
+    ))
+  }
+  utils::modifyList(limits, fb)
+}
+
+# "`movetime = 1000` (1 second)": a fallback as R code, for the message and
+# the help pages.
+format_limits <- function(limits) {
+  txt <- paste0(
+    "`", names(limits), " = ",
+    vapply(limits, format, "", scientific = FALSE, USE.NAMES = FALSE), "`",
+    collapse = ", "
+  )
+  if (identical(names(limits), "movetime")) {
+    secs <- limits$movetime / 1000
+    txt  <- paste0(txt, " (", secs, " second", if (secs != 1) "s", ")")
+  }
+  txt
+}
+
+# For inline roxygen code in the help pages: the fallback for `kind`.
+fallback_doc <- function(kind) format_limits(fallback_limits[[kind]])
+
 #' Session defaults for the search functions
 #'
 #' @description
 #' `sf_options()` lists, and sets, the defaults that the search functions
 #' ([analyse()], [best_move()], [evaluate()], [analyse_moves()],
-#' [analyse_game()], [analyse_move_scores()], [play_engine()]) use for the
-#' rest of the session. It works like base R's [options()]:
+#' [analyse_game()], [analyse_move_scores()], [play_engine()], [threats()])
+#' use for the rest of the session. It works like base R's [options()]:
 #'
 #' ```r
 #' sf_options()                                  # list everything
 #' old <- sf_options(hash = 512, multipv = 5, movetime = 10000)
-#' analyse(moves = "e2e4")                       # hash 512, 5 lines, 10 s
-#' analyse(moves = "e2e4", multipv = 1)          # one line, this call only
+#' analyse(moves = "e4")                       # hash 512, 5 lines, 10 s
+#' analyse(moves = "e4", multipv = 1)          # one line, this call only
 #' sf_options(old)                               # back to how it was
 #' sf_options(hash = NULL)                       # unset one default
 #' ```
@@ -66,12 +133,17 @@ budget_limits <- c("depth", "nodes", "movetime", "mate")
 #' * **Engine options**: any UCI option the engine advertises, e.g.
 #'   `multipv`, `threads`, `hash`, `skill_level`, `uci_showwdl`. Names are
 #'   matched ignoring case, spaces, underscores and dots, so `MultiPV`,
-#'   `multipv`, `` `Skill Level` `` and `skill_level` all work.
+#'   `multipv`, `` `Skill Level` `` and `skill_level` all work. The names
+#'   are Stockfish's, not ours (we only lower-case and snake_case them), so
+#'   blame the engine for `uci_limitstrength`.
 #'
 #' Precedence, highest first: an argument of the call itself, then the
 #' session default, then the engine's own value (for options) or the
-#' function's fallback (for limits: `depth = 18` in [analyse_game()],
-#' `nodes = 1e5` in [play_engine()]; the others need a limit).
+#' function's fallback (for limits: `r fallback_doc("search")` in
+#' [analyse()], [analyse_moves()], [best_move()] and [evaluate()];
+#' `r fallback_doc("review")` in [analyse_game()]; `r fallback_doc("play")`
+#' in [play_engine()]; [analyse_move_scores()] needs a limit). The first
+#' time a fallback is used in a session, a message says so.
 #'
 #' @details
 #' **Which engine?** The search functions use the shared engine from
@@ -114,6 +186,22 @@ budget_limits <- c("depth", "nodes", "movetime", "mate")
 #'   With settings given, the previous values of those settings, invisibly,
 #'   as a named list (`NULL` for one that wasn't set), so that
 #'   `sf_options(old)` undoes the change.
+#' @section Engine strength:
+#' Three engine options weaken Stockfish, e.g. for practice games or for
+#' modelling weaker play:
+#'
+#' * `skill_level` (`Skill Level`, 0 to 20): 20 is full strength; lower
+#'   levels deliberately pick weaker moves.
+#' * `uci_limitstrength` (`UCI_LimitStrength`, `TRUE`/`FALSE`): switches
+#'   Elo-based weakening on.
+#' * `uci_elo` (`UCI_Elo`): the target strength in Elo, within the range
+#'   that [sf_options()] lists for the engine.
+#'
+#' `uci_elo` only applies when `uci_limitstrength = TRUE`, and then it
+#' overrides `skill_level`. How these map to playing strength is the
+#' engine's business; see the Stockfish documentation,
+#' <https://github.com/official-stockfish/Stockfish/wiki/UCI-&-Commands>.
+#'
 #' @seealso [sf_default()] for the shared engine; [Stockfish] for the
 #'   engine object and `$set_option()`.
 #' @export
@@ -121,8 +209,8 @@ budget_limits <- c("depth", "nodes", "movetime", "mate")
 #' if (!is.na(stockfish_path(required = FALSE))) {
 #'   sf_options()
 #'   old <- sf_options(depth = 10, multipv = 3)
-#'   analyse(moves = "e2e4")              # depth 10, three lines
-#'   analyse(moves = "e2e4", nodes = 1e4) # nodes instead of depth, three lines
+#'   analyse(moves = "e4")              # depth 10, three lines
+#'   analyse(moves = "e4", nodes = 1e4) # nodes instead of depth, three lines
 #'   sf_options(old)
 #' }
 sf_options <- function(..., engine = sf_default()) {

@@ -58,14 +58,14 @@
 #'   sf
 #'
 #'   # Search the position after 1. e4 e5 2. Nf3
-#'   res <- sf$analyse(moves = c("e2e4", "e7e5", "g1f3"), depth = 12)
+#'   res <- sf$analyse(moves = c("e4", "e5", "Nf3"), depth = 12)
 #'   res$bestmove
 #'   res$final
 #'
 #'   # Compare a few candidate moves for Black
 #'   sf$analyse_moves(
 #'     san   = c("Nc6", "d6", "f6"),
-#'     moves = c("e2e4", "e7e5", "g1f3"),
+#'     moves = c("e4", "e5", "Nf3"),
 #'     depth = 10
 #'   )
 #'
@@ -128,7 +128,8 @@ Stockfish <- R6::R6Class(
     #'
     #' @param path Path to the engine binary. Defaults to
     #'   [stockfish_path()], which checks `STOCKFISH_PATH` and common
-    #'   install locations.
+    #'   install locations. Any Stockfish version or Stockfish-based fork
+    #'   works; see "Other engines" in [stockfish_path()].
     #' @param options Named list of UCI options to set at startup, e.g.
     #'   `list(Threads = 1, Hash = 64, UCI_ShowWDL = TRUE)`. Names are
     #'   matched case-insensitively.
@@ -304,15 +305,16 @@ Stockfish <- R6::R6Class(
     #' position.
     #'
     #' @param fen FEN string, or `NULL` for the standard starting position.
-    #' @param moves Moves to play from that position, in UCI coordinate
-    #'   notation, e.g. `c("e2e4", "e7e5")`. (To start from SAN, convert
-    #'   with [san_to_uci()].)
+    #' @param moves Moves to play from that position, in SAN, e.g.
+    #'   `c("e4", "e5", "Nf3")`, or UCI, e.g. `c("e2e4", "e7e5", "g1f3")`.
+    #'   SAN is converted to UCI first (with [san_to_uci()]); the engine
+    #'   only understands UCI.
     #' @return The object, invisibly, for chaining.
     position = function(fen = NULL, moves = character()) {
       if (!is.null(fen) && (!is.character(fen) || length(fen) != 1L)) {
         sf_abort("`fen` must be a single string or NULL.", class = "stockfishR_bad_argument")
       }
-      moves <- as.character(moves)
+      moves <- as_uci_moves(moves, fen = fen, engine = self)
       cmd   <- if (is.null(fen)) "position startpos" else paste("position fen", trimws(fen))
       if (length(moves)) cmd <- paste(cmd, "moves", paste(moves, collapse = " "))
 
@@ -466,12 +468,24 @@ Stockfish <- R6::R6Class(
     #' @description
     #' Set a position and search it: `$position()` followed by `$go()`.
     #'
+    #' UCI options given here (e.g. `multipv = 3`, `hash = 256`) apply to
+    #' this search only: the engine's previous values are put back when it
+    #' returns, even on error or interrupt. To change an option for good,
+    #' use `$set_option()`. Unlike the function [analyse()], the method
+    #' doesn't use session defaults from [sf_options()] and has no fallback
+    #' search limit.
+    #'
     #' @param fen,moves The position, as for `$position()`.
-    #' @param ... Search limits, passed to `$go()`.
+    #' @param ... Search limits, passed to `$go()` (`depth`, `nodes`,
+    #'   `movetime`, ...), and UCI options for this search only, by name.
+    #'   Option names are matched ignoring case, spaces and underscores, so
+    #'   `multipv`, `MultiPV` and `skill_level` all work.
     #' @return An `sf_search` object, as from `$go()`.
     analyse = function(fen = NULL, moves = character(), ...) {
+      args <- split_engine_args(self, list(...))
+      local_engine_options(self, args$options)   # restored on return
       self$position(fen = fen, moves = moves)
-      self$go(...)
+      do.call(self$go, args$limits)
     },
 
     #' @description
@@ -493,7 +507,9 @@ Stockfish <- R6::R6Class(
     #' @param fen,moves The position, as for `$position()`.
     #' @param include_best Whether to add the engine's best move to the
     #'   candidates. Costs one extra search, with the same limits.
-    #' @param ... Search limits, passed to `$go()`.
+    #' @param ... Search limits, passed to `$go()`, and UCI options for this
+    #'   call only, as for `$analyse()` (except `MultiPV`, which this method
+    #'   sets itself).
     #' @return An `sf_search` object, as from `$go()`, with one row of
     #'   `final` per candidate, best first. `final$requested` is `FALSE` for
     #'   the engine's best move when it wasn't one of the candidates given.
@@ -518,13 +534,22 @@ Stockfish <- R6::R6Class(
         )
       }
 
+      args <- split_engine_args(self, list(...))
+      if ("MultiPV" %in% names(args$options)) {
+        sf_abort(
+          "`$analyse_moves()` sets `MultiPV` itself, to the number of candidates.",
+          class = "stockfishR_bad_argument"
+        )
+      }
+      local_engine_options(self, args$options)   # restored on return
+
       self$position(fen = fen, moves = moves)
       if (length(san)) uci <- san_to_uci_here(san, engine = self)
       uci       <- unique(uci)
       requested <- uci
 
       if (include_best) {
-        best <- self$go(...)$bestmove
+        best <- do.call(self$go, args$limits)$bestmove
         if (identical(best, "(none)")) {
           sf_abort("No legal moves in this position.", class = "stockfishR_illegal_move")
         }
@@ -535,7 +560,7 @@ Stockfish <- R6::R6Class(
       # restored on return, even if the search errors or is interrupted.
       local_engine_options(self, list(MultiPV = length(uci)))
 
-      res <- self$go(searchmoves = uci, ...)
+      res <- do.call(self$go, c(list(searchmoves = uci), args$limits))
       res$final$requested <- res$final$move %in% requested
       res
     },
@@ -554,15 +579,24 @@ Stockfish <- R6::R6Class(
 
     #' @description
     #' Print a short summary: the engine name, whether it's running, and the
-    #' current position.
+    #' current position as its FEN and as a text diagram (drawn by
+    #' [print_board()]).
     #'
-    #' @param ... Ignored.
+    #' @param ... Passed to [print_board()]'s print method: `flip` and
+    #'   `pieces`.
     #' @return The object, invisibly.
     print = function(...) {
       state <- if (self$is_alive()) "running" else "stopped"
       cat("<Stockfish> ", private$.id, " (", state, ")\n", sep = "")
       cat("  path: ", private$.path, "\n", sep = "")
-      if (!is.null(private$.fen)) cat("  fen:  ", private$.fen, "\n", sep = "")
+      if (!is.null(private$.fen)) {
+        cat("  fen:  ", private$.fen, "\n\n", sep = "")
+        # Drawn from the stored FEN and check flag only: printing must not
+        # send anything to the engine or change its position.
+        board <- new_sf_board(private$.fen, check = private$checkers)
+        lines <- format(board, ...)
+        cat(ifelse(nzchar(lines), paste0("  ", lines), ""), sep = "\n")
+      }
       invisible(self)
     }
   ),

@@ -47,6 +47,25 @@ limits per move. Strength is set with either \code{elo} (\code{UCI_LimitStrength
 Quit the player's engine when done with \code{player$engine$quit()} (it is
 also stopped when garbage collected).
 }
+\section{Engine strength}{
+
+Three engine options weaken Stockfish, e.g. for practice games or for
+modelling weaker play:
+\itemize{
+\item \code{skill_level} (\verb{Skill Level}, 0 to 20): 20 is full strength; lower
+levels deliberately pick weaker moves.
+\item \code{uci_limitstrength} (\code{UCI_LimitStrength}, \code{TRUE}/\code{FALSE}): switches
+Elo-based weakening on.
+\item \code{uci_elo} (\code{UCI_Elo}): the target strength in Elo, within the range
+that \code{\link[=sf_options]{sf_options()}} lists for the engine.
+}
+
+\code{uci_elo} only applies when \code{uci_limitstrength = TRUE}, and then it
+overrides \code{skill_level}. How these map to playing strength is the
+engine's business; see the Stockfish documentation,
+\url{https://github.com/official-stockfish/Stockfish/wiki/UCI-&-Commands}.
+}
+
 \examples{
 if (!is.na(stockfish_path(required = FALSE))) {
   weak   <- sf_player(skill = 0, limits = list(depth = 4))

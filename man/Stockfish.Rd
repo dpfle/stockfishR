@@ -41,14 +41,14 @@ if (!is.na(stockfish_path(required = FALSE))) {
   sf
 
   # Search the position after 1. e4 e5 2. Nf3
-  res <- sf$analyse(moves = c("e2e4", "e7e5", "g1f3"), depth = 12)
+  res <- sf$analyse(moves = c("e4", "e5", "Nf3"), depth = 12)
   res$bestmove
   res$final
 
   # Compare a few candidate moves for Black
   sf$analyse_moves(
     san   = c("Nc6", "d6", "f6"),
-    moves = c("e2e4", "e7e5", "g1f3"),
+    moves = c("e4", "e5", "Nf3"),
     depth = 10
   )
 
@@ -116,7 +116,8 @@ options.
     \describe{
       \item{\code{path}}{Path to the engine binary. Defaults to
 \code{\link[=stockfish_path]{stockfish_path()}}, which checks \code{STOCKFISH_PATH} and common
-install locations.}
+install locations. Any Stockfish version or Stockfish-based fork
+works; see "Other engines" in \code{\link[=stockfish_path]{stockfish_path()}}.}
       \item{\code{options}}{Named list of UCI options to set at startup, e.g.
 \code{list(Threads = 1, Hash = 64, UCI_ShowWDL = TRUE)}. Names are
 matched case-insensitively.}
@@ -346,9 +347,10 @@ position.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{fen}}{FEN string, or \code{NULL} for the standard starting position.}
-      \item{\code{moves}}{Moves to play from that position, in UCI coordinate
-notation, e.g. \code{c("e2e4", "e7e5")}. (To start from SAN, convert
-with \code{\link[=san_to_uci]{san_to_uci()}}.)}
+      \item{\code{moves}}{Moves to play from that position, in SAN, e.g.
+\code{c("e4", "e5", "Nf3")}, or UCI, e.g. \code{c("e2e4", "e7e5", "g1f3")}.
+SAN is converted to UCI first (with \code{\link[=san_to_uci]{san_to_uci()}}); the engine
+only understands UCI.}
     }
     \if{html}{\out{</div>}}
   }
@@ -440,6 +442,13 @@ in SAN) and \code{info} (every scored info line the engine printed).
 \if{latex}{\out{\hypertarget{method-Stockfish-analyse}{}}}
 \subsection{\code{Stockfish$analyse()}}{
   Set a position and search it: \verb{$position()} followed by \verb{$go()}.
+
+UCI options given here (e.g. \code{multipv = 3}, \code{hash = 256}) apply to
+this search only: the engine's previous values are put back when it
+returns, even on error or interrupt. To change an option for good,
+use \verb{$set_option()}. Unlike the function \code{\link[=analyse]{analyse()}}, the method
+doesn't use session defaults from \code{\link[=sf_options]{sf_options()}} and has no fallback
+search limit.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Stockfish$analyse(fen = NULL, moves = character(), ...)}
@@ -449,7 +458,10 @@ in SAN) and \code{info} (every scored info line the engine printed).
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{fen, moves}}{The position, as for \verb{$position()}.}
-      \item{\code{...}}{Search limits, passed to \verb{$go()}.}
+      \item{\code{...}}{Search limits, passed to \verb{$go()} (\code{depth}, \code{nodes},
+\code{movetime}, ...), and UCI options for this search only, by name.
+Option names are matched ignoring case, spaces and underscores, so
+\code{multipv}, \code{MultiPV} and \code{skill_level} all work.}
     }
     \if{html}{\out{</div>}}
   }
@@ -494,7 +506,9 @@ position, not a sequence.}
       \item{\code{fen, moves}}{The position, as for \verb{$position()}.}
       \item{\code{include_best}}{Whether to add the engine's best move to the
 candidates. Costs one extra search, with the same limits.}
-      \item{\code{...}}{Search limits, passed to \verb{$go()}.}
+      \item{\code{...}}{Search limits, passed to \verb{$go()}, and UCI options for this
+call only, as for \verb{$analyse()} (except \code{MultiPV}, which this method
+sets itself).}
     }
     \if{html}{\out{</div>}}
   }
@@ -526,7 +540,8 @@ command).
 \if{latex}{\out{\hypertarget{method-Stockfish-print}{}}}
 \subsection{\code{Stockfish$print()}}{
   Print a short summary: the engine name, whether it's running, and the
-current position.
+current position as its FEN and as a text diagram (drawn by
+\code{\link[=print_board]{print_board()}}).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Stockfish$print(...)}
@@ -535,7 +550,8 @@ current position.
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{...}}{Ignored.}
+      \item{\code{...}}{Passed to \code{\link[=print_board]{print_board()}}'s print method: \code{flip} and
+\code{pieces}.}
     }
     \if{html}{\out{</div>}}
   }

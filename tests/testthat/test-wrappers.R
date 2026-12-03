@@ -8,7 +8,24 @@ test_that("analyse() matches the method and sets the engine's position", {
   expect_s3_class(res, "sf_search")
   expect_identical(sf$stm, "b")
   expect_match(sf$fen, "^r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2")
-  expect_error(analyse(engine = sf), class = "stockfishR_bad_argument")   # no limit
+})
+
+test_that("with no search limit the wrappers fall back to a short search", {
+  sf <- local_engine()
+  withr::defer(the$fallback_shown <- character())
+  the$fallback_shown <- character()
+
+  expect_message(res <- analyse(moves = ruy, engine = sf), class = "stockfishR_fallback")
+  expect_s3_class(res, "sf_search")
+  expect_message(best_move(moves = ruy, engine = sf), NA)          # shown once per session
+  expect_message(analyse(moves = ruy, depth = 4, engine = sf), NA) # never with a limit
+
+  # A session limit counts as given
+  old <- sf_options(depth = 4, engine = sf)
+  withr::defer(sf_options(old, engine = sf))
+  the$fallback_shown <- character()
+  expect_message(ev <- evaluate(moves = ruy, engine = sf), NA)
+  expect_identical(ev$depth, 4L)
 })
 
 test_that("analyse_moves() passes candidates through", {
@@ -71,4 +88,31 @@ test_that("wrappers default to the shared engine", {
   withr::defer(sf_set_default(NULL))
   expect_length(legal_moves(), 20)
   expect_identical(side_to_move(moves = "e2e4"), "b")
+})
+
+test_that("analyse() is the same function as analyse_position()", {
+  expect_identical(analyse, analyse_position)
+  expect_identical(caller_name(quote(analyse(fen)), "x"), "analyse")
+  expect_identical(caller_name(quote(stockfishR::analyse(fen)), "x"), "stockfishR::analyse")
+  expect_identical(caller_name(quote(analyse_position()), "x"), "analyse_position")
+  expect_identical(caller_name(as.call(list(function() 1)), "analyse_position"), "analyse_position")
+})
+
+test_that("moves can be SAN, UCI or a mix", {
+  sf  <- local_engine()
+  san <- c("e4", "e5", "Nf3", "Nc6", "Bb5")
+  uci <- c("e2e4", "e7e5", "g1f3", "b8c6", "f1b5")
+  expect_identical(as_uci_moves(san, engine = sf), uci)
+  expect_identical(as_uci_moves(uci, engine = sf), uci)
+  expect_identical(as_uci_moves(c("e2e4", "e5", "g1f3", "Nc6", "Bb5"), engine = sf), uci)
+  expect_identical(as_uci_moves(character(), engine = sf), character())
+
+  expect_identical(fen_after(san, engine = sf), fen_after(uci, engine = sf))
+  sf$position(moves = san)
+  expect_identical(sf$stm, "b")
+  expect_identical(legal_moves(moves = c("f3", "e5", "g4", "Qh4#"), engine = sf), character())
+  expect_error(fen_after(c("e4", "e4"), engine = sf), "illegal", class = "stockfishR_illegal_move")
+
+  fen <- "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1"
+  expect_identical(fen_after("Ra8#", fen = fen, engine = sf), fen_after("a1a8", fen = fen, engine = sf))
 })

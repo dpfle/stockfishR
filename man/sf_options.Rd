@@ -41,13 +41,13 @@ as a named list (\code{NULL} for one that wasn't set), so that
 \description{
 \code{sf_options()} lists, and sets, the defaults that the search functions
 (\code{\link[=analyse]{analyse()}}, \code{\link[=best_move]{best_move()}}, \code{\link[=evaluate]{evaluate()}}, \code{\link[=analyse_moves]{analyse_moves()}},
-\code{\link[=analyse_game]{analyse_game()}}, \code{\link[=analyse_move_scores]{analyse_move_scores()}}, \code{\link[=play_engine]{play_engine()}}) use for the
-rest of the session. It works like base R's \code{\link[=options]{options()}}:
+\code{\link[=analyse_game]{analyse_game()}}, \code{\link[=analyse_move_scores]{analyse_move_scores()}}, \code{\link[=play_engine]{play_engine()}}, \code{\link[=threats]{threats()}})
+use for the rest of the session. It works like base R's \code{\link[=options]{options()}}:
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{sf_options()                                  # list everything
 old <- sf_options(hash = 512, multipv = 5, movetime = 10000)
-analyse(moves = "e2e4")                       # hash 512, 5 lines, 10 s
-analyse(moves = "e2e4", multipv = 1)          # one line, this call only
+analyse(moves = "e4")                       # hash 512, 5 lines, 10 s
+analyse(moves = "e4", multipv = 1)          # one line, this call only
 sf_options(old)                               # back to how it was
 sf_options(hash = NULL)                       # unset one default
 }\if{html}{\out{</div>}}
@@ -61,13 +61,18 @@ a session \code{movetime} doesn't also cap a call's \code{depth}.
 \item \strong{Engine options}: any UCI option the engine advertises, e.g.
 \code{multipv}, \code{threads}, \code{hash}, \code{skill_level}, \code{uci_showwdl}. Names are
 matched ignoring case, spaces, underscores and dots, so \code{MultiPV},
-\code{multipv}, \code{`Skill Level`} and \code{skill_level} all work.
+\code{multipv}, \code{`Skill Level`} and \code{skill_level} all work. The names
+are Stockfish's, not ours (we only lower-case and snake_case them), so
+blame the engine for \code{uci_limitstrength}.
 }
 
 Precedence, highest first: an argument of the call itself, then the
 session default, then the engine's own value (for options) or the
-function's fallback (for limits: \code{depth = 18} in \code{\link[=analyse_game]{analyse_game()}},
-\code{nodes = 1e5} in \code{\link[=play_engine]{play_engine()}}; the others need a limit).
+function's fallback (for limits: \code{movetime = 1000} (1 second) in
+\code{\link[=analyse]{analyse()}}, \code{\link[=analyse_moves]{analyse_moves()}}, \code{\link[=best_move]{best_move()}} and \code{\link[=evaluate]{evaluate()}};
+\code{depth = 18} in \code{\link[=analyse_game]{analyse_game()}}; \code{nodes = 100000}
+in \code{\link[=play_engine]{play_engine()}}; \code{\link[=analyse_move_scores]{analyse_move_scores()}} needs a limit). The first
+time a fallback is used in a session, a message says so.
 }
 \details{
 \strong{Which engine?} The search functions use the shared engine from
@@ -83,12 +88,31 @@ returns the shared engine to the engine's own default.
 The \code{stockfishR.default_options} R option (see \code{\link[=sf_default]{sf_default()}}) is
 different: it gives the options the shared engine \emph{starts} with.
 }
+\section{Engine strength}{
+
+Three engine options weaken Stockfish, e.g. for practice games or for
+modelling weaker play:
+\itemize{
+\item \code{skill_level} (\verb{Skill Level}, 0 to 20): 20 is full strength; lower
+levels deliberately pick weaker moves.
+\item \code{uci_limitstrength} (\code{UCI_LimitStrength}, \code{TRUE}/\code{FALSE}): switches
+Elo-based weakening on.
+\item \code{uci_elo} (\code{UCI_Elo}): the target strength in Elo, within the range
+that \code{\link[=sf_options]{sf_options()}} lists for the engine.
+}
+
+\code{uci_elo} only applies when \code{uci_limitstrength = TRUE}, and then it
+overrides \code{skill_level}. How these map to playing strength is the
+engine's business; see the Stockfish documentation,
+\url{https://github.com/official-stockfish/Stockfish/wiki/UCI-&-Commands}.
+}
+
 \examples{
 if (!is.na(stockfish_path(required = FALSE))) {
   sf_options()
   old <- sf_options(depth = 10, multipv = 3)
-  analyse(moves = "e2e4")              # depth 10, three lines
-  analyse(moves = "e2e4", nodes = 1e4) # nodes instead of depth, three lines
+  analyse(moves = "e4")              # depth 10, three lines
+  analyse(moves = "e4", nodes = 1e4) # nodes instead of depth, three lines
   sf_options(old)
 }
 }

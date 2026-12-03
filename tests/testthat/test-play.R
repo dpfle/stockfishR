@@ -12,6 +12,7 @@ scripted <- function(lines) {
 
 test_that("a scripted game reaches mate, accepting SAN and UCI", {
   sf  <- local_engine()
+  local_quiet_fallbacks()   # no limit given: nodes = 1e5
   fen <- "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1"
   out <- NULL
   expect_output(out <- play_engine("white", fen = fen, input = scripted("Ra8"), engine = sf), "checkmate")
