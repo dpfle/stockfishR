@@ -40,8 +40,10 @@
 #' engines (Stockfish 16 and earlier) silently stop at an illegal move; that
 #' is detected and reported as a `stockfishR_illegal_move` error, and the
 #' engine is left in the position reached before the bad move. Newer engines
-#' (Stockfish 17 and later) exit on an illegal move or malformed FEN; that is
-#' reported as a `stockfishR_engine_dead` error, after which `$restart()`
+#' (Stockfish 17 and later) exit on an illegal move; `$position()` then
+#' restarts the engine (same options, starting position) and raises the same
+#' `stockfishR_illegal_move` error. They also exit on a malformed FEN; that
+#' is reported as a `stockfishR_engine_dead` error, after which `$restart()`
 #' starts a fresh process with the same options.
 #'
 #' **Scores** are reported from the side to move's point of view, as UCI
@@ -63,10 +65,10 @@
 #'   res$final
 #'
 #'   # Compare a few candidate moves for Black
-#'   sf$analyse_moves(
-#'     san   = c("Nc6", "d6", "f6"),
-#'     moves = c("e4", "e5", "Nf3"),
-#'     depth = 10
+#'   sf$compare_moves(
+#'     candidates = c("Nc6", "d6", "f6"),
+#'     moves      = c("e4", "e5", "Nf3"),
+#'     depth      = 10
 #'   )
 #'
 #'   sf$quit()
@@ -183,8 +185,9 @@ Stockfish <- R6::R6Class(
     #' @description
     #' Stop the engine if it is running and start a fresh process from the
     #' same binary, re-applying every option set so far. Use this after the
-    #' engine has exited (e.g. on an illegal move under Stockfish 17+). The
-    #' position is reset to the starting position.
+    #' engine has exited. (An illegal move in `$position()` restarts it by
+    #' itself: Stockfish 17+ exits on one.) The position is reset to the
+    #' starting position.
     #'
     #' @param timeout Seconds to wait for the engine to start.
     #' @return The object, invisibly.
@@ -260,7 +263,7 @@ Stockfish <- R6::R6Class(
       self$send(cmd)
       self$sync()
       # Remember what we set, so get_option() can report it and restart()
-      # and analyse_moves() can restore it. Buttons have no value to keep.
+      # and compare_moves() can restore it. Buttons have no value to keep.
       if (!is.null(value)) private$values[[name]] <- value
       invisible(self)
     },
@@ -321,8 +324,49 @@ Stockfish <- R6::R6Class(
       # Our caches describe the old position; drop them before anything can
       # fail, so a failure never leaves them describing the wrong position.
       private$legal <- NULL
-      self$send(cmd)
-      private$read_board()   # updates private$.fen; also acts as the sync
+      died <- tryCatch(
+        {
+          self$send(cmd)
+          private$read_board()   # updates private$.fen; also acts as the sync
+          NULL
+        },
+        stockfishR_engine_dead = function(e) e
+      )
+      # Stockfish 17+ exits on an illegal move ("Illegal move: e2e5").
+      # Restart it and raise the same error as for older engines, so callers
+      # see one behaviour whatever the version.
+      if (!is.null(died)) {
+        msg <- conditionMessage(died)
+        bad <- regmatches(msg, regexpr("(?<=Illegal move: )\\S+", msg, perl = TRUE))
+        if (!length(bad)) stop(died)
+        self$restart()   # back at the starting position, options re-applied
+
+        # Which occurrence of the move was the bad one? Usually there's only
+        # one; otherwise the first whose prefix the engine rejects (rare:
+        # e.g. the same UCI move played twice by mistake).
+        hits <- which(moves == bad)
+        k    <- hits[length(hits)]
+        for (h in hits[-length(hits)]) {
+          ok <- tryCatch(
+            {
+              self$position(fen = fen, moves = moves[seq_len(h)])
+              TRUE
+            },
+            stockfishR_illegal_move = function(e) FALSE
+          )
+          if (!ok) {
+            k <- h
+            break
+          }
+        }
+        self$position()   # leave it at the start, as documented
+        sf_abort(
+          "Move ", k, " ('", bad, "') is illegal in this position. ",
+          "The engine (which exits on an illegal move) was restarted, at the starting position.",
+          class = "stockfishR_illegal_move",
+          data  = list(move = bad, index = k)
+        )
+      }
 
       # Did every move get applied? Count plies (half-moves) from the start:
       # the engine's FEN should be exactly length(moves) plies later.
@@ -383,6 +427,11 @@ Stockfish <- R6::R6Class(
     #' Pressing Esc / Ctrl-C during a long search stops the engine cleanly
     #' and raises a `stockfishR_interrupted` error; the engine stays usable.
     #'
+    #' In interactive sessions a search that runs for more than a couple of
+    #' seconds shows a progress bar, filled in the units of its limit;
+    #' see [stockfishR-progress]. `options(stockfishR.progress = FALSE)`
+    #' turns it off.
+    #'
     #' @param depth Search depth in plies.
     #' @param nodes Number of positions to search.
     #' @param movetime Time to search, in milliseconds.
@@ -391,6 +440,9 @@ Stockfish <- R6::R6Class(
     #'   only these moves are searched at the root. Each must be legal in the
     #'   current position.
     #' @param timeout Seconds R waits for `bestmove` before giving up.
+    #' @param progress Whether to show a progress bar if the search runs
+    #'   long (interactive sessions only; see [stockfishR-progress]).
+    #'   Defaults to the `stockfishR.progress` option, `TRUE` if unset.
     #' @return An `sf_search` object (see [sf_search]): a list with
     #'   `bestmove`, `ponder` (the expected reply), `final` (one row per
     #'   principal variation, with its first move as `move` in UCI and `san`
@@ -401,7 +453,8 @@ Stockfish <- R6::R6Class(
       movetime    = NULL,
       mate        = NULL,
       searchmoves = NULL,
-      timeout     = 3600
+      timeout     = 3600,
+      progress    = getOption("stockfishR.progress", TRUE)
     ) {
       # c() drops NULLs, so this keeps only the limits that were given
       limits <- c(depth = depth, nodes = nodes, movetime = movetime, mate = mate)
@@ -432,8 +485,23 @@ Stockfish <- R6::R6Class(
       # engine is still searching and will print a `bestmove` later. Stop it
       # and swallow that output now, or it would be read as the answer to
       # the *next* command.
+      #
+      # In interactive sessions a progress bar follows the engine's info
+      # lines (see ?stockfishR-progress). It's fed from the read loop, so
+      # the search itself is unaffected; the bar closes when go() returns.
+      tick <- NULL
+      if (show_progress(progress)) {
+        tick <- search_progress(
+          limits = as.list(limits),
+          fen    = private$.fen,
+          legal  = self$legal_moves()   # cached; for the live move's SAN
+        )
+      }
       out <- tryCatch(
-        self$send(paste("go", args), until = "^bestmove", timeout = timeout),
+        {
+          self$send(paste("go", args))
+          private$read_until("^bestmove", timeout = timeout, tick = tick)
+        },
         interrupt = function(e) {
           private$abandon_search()
           sf_abort(
@@ -480,17 +548,22 @@ Stockfish <- R6::R6Class(
     #'   `movetime`, ...), and UCI options for this search only, by name.
     #'   Option names are matched ignoring case, spaces and underscores, so
     #'   `multipv`, `MultiPV` and `skill_level` all work.
+    #' @param progress Whether to show a progress bar, as for `$go()`.
     #' @return An `sf_search` object, as from `$go()`.
-    analyse = function(fen = NULL, moves = character(), ...) {
+    analyse = function(
+      fen      = NULL,
+      moves    = character(),
+      ...,
+      progress = getOption("stockfishR.progress", TRUE)
+    ) {
       args <- split_engine_args(self, list(...))
       local_engine_options(self, args$options)   # restored on return
       self$position(fen = fen, moves = moves)
-      do.call(self$go, args$limits)
+      do.call(self$go, c(args$limits, list(progress = progress)))
     },
 
     #' @description
-    #' Score a set of candidate moves in one position. Give the candidates as
-    #' either `san` or `uci`, not both.
+    #' Score a set of candidate moves in one position.
     #'
     #' All candidates are ranked in a single search restricted to them
     #' (`go ... searchmoves`), with `MultiPV` raised to the number of
@@ -499,37 +572,33 @@ Stockfish <- R6::R6Class(
     #' added to the candidates, so that `score_gap` is measured against the
     #' best move in the position rather than the best of the candidates.
     #'
-    #' @param san Character vector of candidate moves in SAN, e.g.
-    #'   `c("a4", "Nf3", "O-O")`. Each is a separate alternative from the
-    #'   position, not a sequence.
-    #' @param uci Character vector of candidate moves in UCI, e.g.
-    #'   `c("a2a4", "g1f3")`.
-    #' @param fen,moves The position, as for `$position()`.
+    #' @param candidates Character vector of candidate moves, each a
+    #'   separate alternative from the position (not a sequence), in SAN,
+    #'   e.g. `c("a4", "Nf3", "O-O")`, or UCI, e.g. `c("a2a4", "g1f3")`.
+    #'   The two can be mixed: UCI-shaped strings are read as UCI, the rest
+    #'   as SAN.
+    #' @param fen,moves The position, as for `$position()`: `moves` are the
+    #'   moves played to reach it, not the candidates.
     #' @param include_best Whether to add the engine's best move to the
     #'   candidates. Costs one extra search, with the same limits.
     #' @param ... Search limits, passed to `$go()`, and UCI options for this
     #'   call only, as for `$analyse()` (except `MultiPV`, which this method
     #'   sets itself).
+    #' @param progress Whether to show a progress bar, as for `$go()`.
     #' @return An `sf_search` object, as from `$go()`, with one row of
     #'   `final` per candidate, best first. `final$requested` is `FALSE` for
     #'   the engine's best move when it wasn't one of the candidates given.
-    analyse_moves = function(
-      san          = NULL,
-      uci          = NULL,
+    compare_moves = function(
+      candidates,
       fen          = NULL,
       moves        = character(),
       include_best = TRUE,
-      ...
+      ...,
+      progress     = getOption("stockfishR.progress", TRUE)
     ) {
-      if (!is.null(san) && !is.null(uci)) {
+      if (!length(candidates)) {
         sf_abort(
-          "Give the candidate moves as either `san` or `uci`, not both.",
-          class = "stockfishR_bad_argument"
-        )
-      }
-      if (!length(san) && !length(uci)) {
-        sf_abort(
-          "Give at least one candidate move, as `san` or `uci`.",
+          "Give at least one candidate move in `candidates`, e.g. `c(\"Nf3\", \"d4\")`.",
           class = "stockfishR_bad_argument"
         )
       }
@@ -537,19 +606,18 @@ Stockfish <- R6::R6Class(
       args <- split_engine_args(self, list(...))
       if ("MultiPV" %in% names(args$options)) {
         sf_abort(
-          "`$analyse_moves()` sets `MultiPV` itself, to the number of candidates.",
+          "`$compare_moves()` sets `MultiPV` itself, to the number of candidates.",
           class = "stockfishR_bad_argument"
         )
       }
       local_engine_options(self, args$options)   # restored on return
 
       self$position(fen = fen, moves = moves)
-      if (length(san)) uci <- san_to_uci_here(san, engine = self)
-      uci       <- unique(uci)
+      uci       <- unique(candidates_to_uci(candidates, engine = self))
       requested <- uci
 
       if (include_best) {
-        best <- do.call(self$go, args$limits)$bestmove
+        best <- do.call(self$go, c(args$limits, list(progress = progress)))$bestmove
         if (identical(best, "(none)")) {
           sf_abort("No legal moves in this position.", class = "stockfishR_illegal_move")
         }
@@ -560,7 +628,10 @@ Stockfish <- R6::R6Class(
       # restored on return, even if the search errors or is interrupted.
       local_engine_options(self, list(MultiPV = length(uci)))
 
-      res <- do.call(self$go, c(list(searchmoves = uci), args$limits))
+      res <- do.call(
+        self$go,
+        c(list(searchmoves = uci), args$limits, list(progress = progress))
+      )
       res$final$requested <- res$final$move %in% requested
       res
     },
@@ -689,10 +760,15 @@ Stockfish <- R6::R6Class(
     #
     # @param pattern Regex to wait for.
     # @param timeout Seconds before giving up.
+    # @param tick    Optional function called with each batch of lines read
+    #   (an empty batch when the engine was quiet), to drive a progress
+    #   bar. With one, the poll slice is shortened so a time-based bar
+    #   moves smoothly.
     # @return Every line read up to and including the match.
-    read_until = function(pattern, timeout) {
+    read_until = function(pattern, timeout, tick = NULL) {
       deadline <- Sys.time() + timeout
       out      <- character()
+      slice    <- if (is.null(tick)) 1 else 0.25   # seconds per poll
       repeat {
         if (length(private$buffer)) {
           # Leftovers from the previous read come first
@@ -706,9 +782,10 @@ Stockfish <- R6::R6Class(
               class = "stockfishR_timeout"
             )
           }
-          wait_ms <- as.integer(ceiling(min(remaining, 1) * 1000))
+          wait_ms <- as.integer(ceiling(min(remaining, slice) * 1000))
           status  <- private$proc$poll_io(wait_ms)[["output"]]
           lines   <- sub("\r$", "", private$proc$read_output_lines())   # CRLF
+          if (!is.null(tick)) tick(lines)
           if (!length(lines)) {
             if (identical(status, "closed") || !private$proc$is_alive()) {
               private$died(out)

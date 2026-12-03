@@ -125,9 +125,16 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #' can disagree by a few centipawns; this keeps the engine's move from being
 #' marked down against itself.)
 #'
+#' By default the positions are searched backward, from the last to the
+#' first; see "Backward or forward" below. The result is in game order
+#' either way.
+#'
+#' `analyse_pgn()` is another name for the same function.
+#'
 #' @param game The game: a PGN file path or PGN text (read with
 #'   [read_pgn_moves()]), the list that function returns, or a character
-#'   vector of UCI moves.
+#'   vector of moves, one per element, in SAN (e.g. `c("e4", "e5", "Nf3")`)
+#'   or UCI (e.g. `c("e2e4", "e7e5")`), mixed if you like.
 #' @inheritParams analyse_position
 #' @param depth,nodes,movetime Search limits per position. With none given
 #'   here or in [sf_options()], `r fallback_doc("review")`, the same for
@@ -137,8 +144,39 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #'   once, before the first position, and restored afterwards.
 #' @param fen Starting FEN. Defaults to the game's own `FEN` tag if it has
 #'   one, else the standard starting position.
-#' @param progress Whether to print progress. Defaults to `TRUE` in
-#'   interactive sessions.
+#' @param direction Order the positions are searched in: `"backward"` (the
+#'   default; last position first) or `"forward"` (game order). See
+#'   "Backward or forward" below for which suits what.
+#' @param progress Whether to show a progress bar over the game's
+#'   positions. Defaults to the `stockfishR.progress` option (`TRUE` if
+#'   unset). Bars only appear in interactive sessions, once the work has run
+#'   for a couple of seconds; see [stockfishR-progress].
+#' @section Backward or forward:
+#' The engine keeps a hash table of positions it has searched, and
+#' `analyse_game()` keeps it from one search to the next (it is cleared
+#' once, before the first). So the order the positions are searched in
+#' matters: each search starts out knowing what the earlier ones found.
+#'
+#' * **Backward** (the default), from the final position to the start, is
+#'   known as *backward analysis* (ChessBase and Arena, among others, use
+#'   the term). It is the better choice for **reviewing one game**. The
+#'   searches of later positions are already in the hash when the earlier
+#'   ones run, so a tactic a few moves ahead is seen sooner, there are
+#'   fewer horizon errors, and the loss is pinned on the move that caused
+#'   it rather than a move or two later.
+#' * **Forward**, in game order, is the better choice for **statistics
+#'   across games** (average loss, accuracy by rating, and so on). Going
+#'   backward, the line actually played is in effect searched deeper than
+#'   the alternatives, so how precise an evaluation is depends on which
+#'   move was played, and the same position can get a different evaluation
+#'   in different games. Forward searches have more even precision.
+#'
+#' Both are reproducible run to run with `threads = 1` and a `nodes` or
+#' `depth` limit. The two directions can give slightly different
+#' evaluations, since each search sees a different hash. The result is in
+#' game order either way, and `attr(review, "direction")` records which was
+#' used.
+#'
 #' @return A data frame of class `sf_review`, one row per move (ply):
 #'
 #'   | Column      | Meaning |
@@ -158,13 +196,15 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #'
 #'   Attributes: `headers` (the PGN tags), `start_eval` (`cp` and `mate` of
 #'   the starting position), `fen` (the starting FEN or `NULL`), `engine`
-#'   (the engine's name), `limits` (the search limits) and `options` (the
-#'   engine options given).
+#'   (the name the engine reports, e.g. `"Stockfish 17.1"`), `limits` (the
+#'   search limits), `options` (the engine options given), `nodes` (the
+#'   nodes searched in each position, the start first, in game order) and
+#'   `direction`.
 #'
 #'   Printing shows a move table and each side's accuracy;
 #'   [summary()][summary.sf_review] gives per-side figures, and
-#'   [plot_review()] the evaluation graph.
-#' @seealso [game_accuracy()], [move_table()], [plot_review()].
+#'   [plot()][plot.sf_review] the evaluation graph.
+#' @seealso [game_accuracy()], [move_table()], [plot()][plot.sf_review].
 #' @export
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE))) {
@@ -175,17 +215,19 @@ move_classes <- c("best", "excellent", "good", "inaccuracy", "mistake", "blunder
 #' }
 analyse_game <- function(
   game,
-  depth    = NULL,
-  nodes    = NULL,
-  movetime = NULL,
-  threads  = NULL,
-  hash     = NULL,
+  depth     = NULL,
+  nodes     = NULL,
+  movetime  = NULL,
+  threads   = NULL,
+  hash      = NULL,
   ...,
-  fen      = NULL,
-  progress = interactive(),
-  engine   = sf_default()
+  fen       = NULL,
+  direction = c("backward", "forward"),
+  progress  = getOption("stockfishR.progress", TRUE),
+  engine    = sf_default()
 ) {
-  args   <- engine_args(engine, ...)
+  direction <- match.arg(direction)
+  args      <- engine_args(engine, ...)
   game   <- as_game(game, fen = fen, engine = engine)
   fen    <- game$fen
   limits <- args$limits
@@ -201,26 +243,34 @@ analyse_game <- function(
     best             = NA_character_,
     best_san         = NA_character_,
     stm              = NA_character_,
+    nodes            = NA_real_,
     stringsAsFactors = FALSE
   )
   local_engine_options(engine, args$options)
   engine$new_game()
-  t0 <- Sys.time()
-  for (k in 0:n) {
+  bar <- batch_progress(n + 1, "positions", progress)
+  # One search per position, k plies into the game. Backward by default, so
+  # the hash built on later positions helps the earlier ones; the results
+  # are stored by k, so the order doesn't change the layout.
+  plies <- if (direction == "backward") n:0 else 0:n
+  for (k in plies) {
     res <- do.call(engine$analyse, c(list(fen = fen, moves = uci[seq_len(k)]), limits))
     top <- res$final[1L, , drop = FALSE]
 
     pos$stm[k + 1]      <- engine$stm
     pos$best[k + 1]     <- res$bestmove
     pos$best_san[k + 1] <- if (nrow(top)) top$san else NA_character_
+    # info `nodes` is a running total, so the search's is the largest
+    # (none at mate or stalemate, where nothing is searched)
+    nodes               <- res$info$nodes[!is.na(res$info$nodes)]
+    pos$nodes[k + 1]    <- if (length(nodes)) max(nodes) else NA_real_
     if (identical(top$score_type, "mate")) {
       pos$mate[k + 1] <- top$score_white
     } else {
       pos$cp[k + 1] <- top$score_white
     }
-    if (progress) progress_line(k + 1, n + 1, t0, "position")
+    if (!is.null(bar)) cli::cli_progress_update(id = bar)
   }
-  if (progress) cat("\n")
 
   # A mate score of 0 has no sign: the side to move is the one mated
   mated <- ifelse(!is.na(pos$mate) & pos$mate == 0, pos$stm, NA)
@@ -273,9 +323,15 @@ analyse_game <- function(
     engine     = engine$id,
     limits     = limits,
     options    = args$options,
+    nodes      = pos$nodes,
+    direction  = direction,
     class      = c("sf_review", "data.frame")
   )
 }
+
+#' @rdname analyse_game
+#' @export
+analyse_pgn <- analyse_game
 
 # ---- Summaries -----------------------------------------------------------
 
@@ -421,6 +477,13 @@ print.sf_review <- function(x, ...) {
 
 # Normalise the `game` argument of analyse_game() and friends to the list
 # read_pgn_moves() returns: san, uci, fen, headers.
+#
+# A character vector is moves when every element is one move token, in SAN
+# or UCI (mixed is fine), e.g. c("e4", "e7e5", "Nf3"). Anything else (a
+# file path, PGN text as one string or as lines) is read as PGN. A move
+# token can't be mistaken for PGN: PGN text has spaces, tags or move
+# numbers, and a lone token like "e4" is read as a move even if a file of
+# that name happens to exist.
 as_game <- function(game, fen = NULL, engine) {
   if (is.list(game)) {
     if (!all(c("san", "uci") %in% names(game))) {
@@ -429,25 +492,33 @@ as_game <- function(game, fen = NULL, engine) {
         class = "stockfishR_bad_argument"
       )
     }
-  } else if (is.character(game) && length(game) && all(is_uci(game))) {
-    # A bare vector of UCI moves
+  } else if (is.character(game) && length(game) && all(is_move_token(game))) {
+    # A bare vector of moves, SAN or UCI
+    uci  <- as_uci_moves(game, fen = fen, engine = engine)
     game <- list(
-      san     = uci_to_san(game, fen = fen, engine = engine),
-      uci     = game,
+      san     = uci_to_san(uci, fen = fen, engine = engine),
+      uci     = uci,
       fen     = fen,
       headers = character()
     )
-  } else if (is.character(game)) {
+  } else if (is.character(game) && length(game)) {
     game <- read_pgn_moves(game, engine = engine)
   } else {
     sf_abort(
-      "`game` must be a PGN path or text, a read_pgn_moves() list, or UCI moves.",
+      "`game` must be a PGN path or text, a read_pgn_moves() list, or a vector of moves.",
       class = "stockfishR_bad_argument"
     )
   }
   if (!is.null(fen)) game$fen <- fen
   if (is.null(game$headers)) game$headers <- character()
   game
+}
+
+# Whether strings are single moves in UCI or SAN ("e2e4", "Nf3", "exd5",
+# "O-O", "e8=Q+", "Qh4#", "Nf3!?"), as opposed to PGN text or a path.
+is_move_token <- function(x) {
+  san <- "^([NBRQK]?[a-h]?[1-8]?x?[a-h][1-8](=?[NBRQ])?|[O0]-[O0](-[O0])?)[+#]?[!?]*$"
+  !is.na(x) & (is_uci(x) | grepl(san, x))
 }
 
 # Whether strings are UCI moves (e2e4, e7e8q).
@@ -490,11 +561,4 @@ format_eval <- function(eval, mate) {
 side_mean <- function(review, side, col) {
   v <- review[[col]][review$side == side]
   if (length(v)) mean(v) else NaN
-}
-
-# One-line progress report, rewritten in place: "position 12/41  9s  ETA 22s".
-progress_line <- function(i, n, t0, what) {
-  el <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
-  cat(sprintf("\r%s %d/%d  %.0fs  ETA %.0fs   ", what, i, n, el, el / i * (n - i)))
-  utils::flush.console()
 }

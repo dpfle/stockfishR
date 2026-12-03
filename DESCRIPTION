@@ -21,6 +21,7 @@ Depends:
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Imports:
+    cli (>= 3.1.0),
     processx (>= 3.8.0),
     R6 (>= 2.4.0),
     stats,
@@ -28,9 +29,6 @@ Imports:
     utils
 Suggests:
     ggplot2 (>= 3.4.0),
-    ggtext (>= 0.1.0),
-    grid,
-    scales (>= 1.1.0),
     testthat (>= 3.1.7),
     withr (>= 2.5.0)
 Config/testthat/edition: 3

@@ -19,7 +19,7 @@
 \code{\link[=as.data.frame]{as.data.frame()}} generic.}
 }
 \description{
-\code{Stockfish$go()}, \verb{$analyse()} and \verb{$analyse_moves()} return an object of
+\code{Stockfish$go()}, \verb{$analyse()} and \verb{$compare_moves()} return an object of
 class \code{sf_search}, a list with:
 \itemize{
 \item \code{bestmove} -- the engine's chosen move, in UCI (\code{"(none)"} at
@@ -43,7 +43,7 @@ White's view).
 \code{final} adds \code{move} (the first move of the line, UCI), \code{san} (the same
 move in SAN), and \code{score_gap} (centipawns relative to the best line: 0
 for the best, negative for worse; \code{NA} when either score is a mate).
-After \verb{$analyse_moves()} it also has \code{requested}.
+After \verb{$compare_moves()} it also has \code{requested}.
 
 \code{as.data.frame()} returns \code{final}.
 }

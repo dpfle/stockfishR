@@ -196,6 +196,16 @@ san_to_uci_here <- function(san, engine) {
   unlist(hits)
 }
 
+# Candidate moves (alternatives in the engine's current position) as UCI.
+# Each UCI-shaped string is kept as it is; the rest are read as SAN. Illegal
+# UCI moves are caught later, by `$go()`'s `searchmoves` check.
+candidates_to_uci <- function(candidates, engine) {
+  candidates <- as.character(candidates)
+  san        <- !is_uci(candidates)
+  if (any(san)) candidates[san] <- san_to_uci_here(candidates[san], engine = engine)
+  candidates
+}
+
 # The legal UCI move(s) a SAN move refers to: normally exactly one; zero if
 # it's illegal; more than one if it's ambiguous (e.g. "Nd7" when both
 # knights can go there).

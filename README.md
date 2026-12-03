@@ -15,8 +15,8 @@ converts between SAN (`"Nxe5+"`) and UCI (`"f3e5"`) move notation, using the
 engine itself as the move generator.
 
 On top of that it reviews games (win probability, accuracy, move classes),
-scores every legal move at every ply, draws evaluation graphs and move-score
-heatmaps, plays engine-vs-engine games and writes PGN.
+ranks every legal move at every ply, draws evaluation graphs, plays
+engine-vs-engine games and writes PGN.
 
 The engine is **not** bundled (it's GPL-3 and platform specific).
 `install_stockfish()` downloads an official build for your OS and CPU.
@@ -95,15 +95,16 @@ rv  <- analyse_game(pgn, depth = 14)                    # one row per move
 summary(rv)                                             # accuracy per side
 ```
 
-`analyse()` is a shorter name for `analyse_position()`. With no `depth`,
+`analyse()` and `analyse_fen()` are other names for `analyse_position()`,
+and `analyse_pgn()` for `analyse_game()`. With no `depth`,
 `nodes` or `movetime`, a search runs for one second and says so.
 
 ## More search functions
 
 ```r
-best_move(moves = ruy, depth = 18, notation = "san")   # e.g. "a6"
-evaluate(moves = ruy, depth = 18)                       # one-row data frame
-analyse_moves(san = c("a6", "Nf6"), moves = ruy, depth = 14)   # compare candidates
+best_move(moves = ruy, depth = 18)                      # e.g. "a6" (notation = "uci" for "a7a6")
+position_eval(moves = ruy, depth = 18)                  # one-row data frame
+compare_moves(c("a6", "Nf6"), moves = ruy, depth = 14)  # compare candidates
 threats(moves = ruy, depth = 18)                        # what White threatens
 legal_moves(moves = ruy, notation = "san")
 fen_after(ruy)
@@ -139,6 +140,20 @@ analyse_position(moves = ruy, multipv = 1)              # one-off override
 sf_options(old)                                         # undo
 ```
 
+### Progress bars
+
+In an interactive session, a search that runs for more than a couple of
+seconds shows a progress bar, so a deep search doesn't look hung. It fills
+in the units of the limit you gave (depth like Lichess shows it, nodes, or
+time), next to the live evaluation and best move:
+
+```
+⠙ depth 24/30 ■■■■■■■■■■■■■■■■■■■■■■■■■         80% | +0.31 Nf3 | 14s
+```
+
+`analyse_game()` shows one bar over the whole game instead. Turn them off
+with `options(stockfishR.progress = FALSE)`; see `?stockfishR-progress`.
+
 ## Reviewing games
 
 ```r
@@ -147,11 +162,9 @@ pgn <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
 rv <- analyse_game(pgn, depth = 18)   # one row per move: eval, Win%, accuracy, class
 rv                                    # scoresheet with evaluations
 summary(rv)                           # accuracy, ACPL, move-class counts per side
-plot_review(rv)                       # Win% graph with mistakes marked (ggplot2)
+plot(rv)                              # evaluation bar chart, pawns capped at ±10 (ggplot2)
 
-ms <- analyse_move_scores(pgn, depth = 10)   # every legal move at every ply
-plot_move_heatmap(ms)                         # where each move sat among the options
-ggplot2::ggsave(plot_filename(ms), plot_move_heatmap(ms), width = 11, height = 6, bg = "white")
+ms <- rank_moves(pgn, depth = 10)     # every legal move at every ply, ranked
 ```
 
 ## Engine vs engine

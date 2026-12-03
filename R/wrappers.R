@@ -24,11 +24,13 @@
 #' shared engine from [sf_default()] unless another is passed:
 #'
 #' * `analyse_position()` calls `engine$analyse()`: set a position and
-#'   search it. `analyse()` is a shorter name for the same function.
-#' * `analyse_moves()` calls `engine$analyse_moves()`: score a set of
-#'   candidate moves in one position.
+#'   search it. `analyse()` and `analyse_fen()` are other names for the
+#'   same function.
+#' * `compare_moves()` calls `engine$compare_moves()`: score a set of
+#'   candidate moves in one position against each other (and the engine's
+#'   best move).
 #' * `best_move()` returns just the engine's chosen move.
-#' * `evaluate()` returns the score of the position as a one-row data frame.
+#' * `position_eval()` returns the score of the position as a one-row data frame.
 #'
 #' @details
 #' **Search limits** (`depth`, `nodes`, `movetime`, and `mate`,
@@ -66,13 +68,17 @@
 #'   `$go()` in [Stockfish]) and other engine options by name, e.g.
 #'   `skill_level = 5` or `uci_showwdl = TRUE`. Names are matched ignoring
 #'   case, spaces and underscores; see [sf_options()].
+#' @param progress Whether to show a progress bar if the search runs for
+#'   more than a couple of seconds (interactive sessions only). Defaults to
+#'   the `stockfishR.progress` option, `TRUE` if unset; see
+#'   [stockfishR-progress].
 #' @param engine A [Stockfish] object. Defaults to the shared engine from
 #'   [sf_default()].
 #' @return
-#' * `analyse()`, `analyse_moves()`: an [sf_search] object.
-#' * `best_move()`: a single string, the best move in UCI or SAN, or `NA`
+#' * `analyse()`, `compare_moves()`: an [sf_search] object.
+#' * `best_move()`: a single string, the best move in SAN (or UCI), or `NA`
 #'   when there is none (checkmate or stalemate).
-#' * `evaluate()`: a one-row data frame with the side to move (`stm`), the
+#' * `position_eval()`: a one-row data frame with the side to move (`stm`), the
 #'   score from the side to move's view (`score_type`, `score`), the same
 #'   score from White's view (`score_white`), the search `depth`, the best
 #'   move (`bestmove`, UCI) and the position's `fen`.
@@ -84,9 +90,10 @@
 #'   ruy <- c("e4", "e5", "Nf3", "Nc6", "Bb5")   # or UCI: c("e2e4", "e7e5", ...)
 #'   analyse_position(moves = ruy, depth = 12)
 #'   analyse(moves = ruy, depth = 12, multipv = 3)   # same function; top three lines
-#'   best_move(moves = ruy, depth = 12, notation = "san")
-#'   evaluate(moves = ruy, depth = 12)
-#'   analyse_moves(san = c("a6", "Nf6", "f5"), moves = ruy, depth = 10)
+#'   best_move(moves = ruy, depth = 12)                    # SAN, e.g. "a6"
+#'   best_move(moves = ruy, depth = 12, notation = "uci")   # e.g. "a7a6"
+#'   position_eval(moves = ruy, depth = 12)
+#'   compare_moves(c("a6", "Nf6", "f5"), moves = ruy, depth = 10)
 #' }
 analyse_position <- function(
   fen      = NULL,
@@ -98,10 +105,11 @@ analyse_position <- function(
   threads  = NULL,
   hash     = NULL,
   ...,
+  progress = getOption("stockfishR.progress", TRUE),
   engine   = sf_default()
 ) {
   fn <- caller_name(sys.call(), "analyse_position")
-  search_position(engine, fen, moves, engine_args(engine, ...), fn)
+  search_position(engine, fen, moves, engine_args(engine, ...), fn, progress)
 }
 
 #' @rdname analyse_position
@@ -109,16 +117,22 @@ analyse_position <- function(
 analyse <- analyse_position
 
 #' @rdname analyse_position
-#' @param san,uci Candidate moves for `analyse_moves()`, as SAN or as UCI
-#'   (give one, not both). Each is an alternative from the same position.
-#' @param include_best Whether `analyse_moves()` adds the engine's own best
+#' @export
+analyse_fen <- analyse_position
+
+#' @rdname analyse_position
+#' @param candidates Candidate moves for `compare_moves()`: each an
+#'   alternative from the same position (not a sequence), in SAN (e.g.
+#'   `c("a6", "Nf6")`) or UCI (e.g. `c("a7a6", "g8f6")`), mixed if you
+#'   like. The position itself is `fen` plus `moves`, as for the other
+#'   functions here.
+#' @param include_best Whether `compare_moves()` adds the engine's own best
 #'   move to the candidates, so `score_gap` is measured against it.
-#'   (`analyse_moves()` sets `MultiPV` itself, to the number of candidates,
+#'   (`compare_moves()` sets `MultiPV` itself, to the number of candidates,
 #'   so it has no `multipv` argument.)
 #' @export
-analyse_moves <- function(
-  san          = NULL,
-  uci          = NULL,
+compare_moves <- function(
+  candidates,
   fen          = NULL,
   moves        = character(),
   include_best = TRUE,
@@ -128,27 +142,30 @@ analyse_moves <- function(
   threads      = NULL,
   hash         = NULL,
   ...,
+  progress     = getOption("stockfishR.progress", TRUE),
   engine       = sf_default()
 ) {
   args <- engine_args(engine, ...)
   local_engine_options(engine, args$options)
   do.call(
-    engine$analyse_moves,
+    engine$compare_moves,
     c(
       list(
-        san          = san,
-        uci          = uci,
+        candidates   = candidates,
         fen          = fen,
         moves        = moves,
-        include_best = include_best
+        include_best = include_best,
+        progress     = progress
       ),
-      use_fallback_limit(args$limits, "search", "analyse_moves")
+      use_fallback_limit(args$limits, "search", "compare_moves")
     )
   )
 }
 
 #' @rdname analyse_position
-#' @param notation `"uci"` (the default) or `"san"`.
+#' @param notation `"san"` (the default) or `"uci"`, for `best_move()`.
+#'   Code that works with the engine should take `res$bestmove` (UCI) from
+#'   [analyse()] rather than convert SAN back.
 #' @export
 best_move <- function(
   fen      = NULL,
@@ -160,11 +177,19 @@ best_move <- function(
   threads  = NULL,
   hash     = NULL,
   ...,
-  notation = c("uci", "san"),
+  notation = c("san", "uci"),
+  progress = getOption("stockfishR.progress", TRUE),
   engine   = sf_default()
 ) {
   notation <- match.arg(notation)
-  res      <- search_position(engine, fen, moves, engine_args(engine, ...), "best_move")
+  res      <- search_position(
+    engine,
+    fen,
+    moves,
+    engine_args(engine, ...),
+    "best_move",
+    progress
+  )
   if (identical(res$bestmove, "(none)")) return(NA_character_)
   if (notation == "uci") return(res$bestmove)
 
@@ -177,7 +202,7 @@ best_move <- function(
 
 #' @rdname analyse_position
 #' @export
-evaluate <- function(
+position_eval <- function(
   fen      = NULL,
   moves    = character(),
   depth    = NULL,
@@ -187,9 +212,10 @@ evaluate <- function(
   threads  = NULL,
   hash     = NULL,
   ...,
+  progress = getOption("stockfishR.progress", TRUE),
   engine   = sf_default()
 ) {
-  res <- search_position(engine, fen, moves, engine_args(engine, ...), "evaluate")
+  res <- search_position(engine, fen, moves, engine_args(engine, ...), "position_eval", progress)
   top <- res$final[1L, , drop = FALSE]
   data.frame(
     stm              = engine$stm,
@@ -214,11 +240,14 @@ caller_name <- function(call, default) {
 # Set the position and search it with the options in `args` (from
 # engine_args()) for this call only, falling back to the default search
 # limit if there is none. `fn` names the calling wrapper, for the fallback
-# message. Shared by analyse(), best_move() and evaluate().
-search_position <- function(engine, fen, moves, args, fn) {
+# message. Shared by analyse(), best_move(), position_eval() and threats().
+search_position <- function(engine, fen, moves, args, fn, progress) {
   limits <- use_fallback_limit(args$limits, "search", fn)
   local_engine_options(engine, args$options)
-  do.call(engine$analyse, c(list(fen = fen, moves = moves), limits))
+  do.call(
+    engine$analyse,
+    c(list(fen = fen, moves = moves), limits, list(progress = progress))
+  )
 }
 
 #' Query a position

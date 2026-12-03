@@ -1,11 +1,10 @@
-# Scores for every legal move at every position of a game.
+# Scores and ranks for every legal move at every position of a game.
 #
 # analyse_game() compares each move with the engine's best move only. This
 # scores *all* the moves available at each ply, so the move played can be
 # placed within the full distribution of what the player could have done.
-# plot_move_heatmap() (in move-heatmap.R) draws the result.
 
-#' Score every legal move at each position of a game
+#' Rank every legal move at each position of a game
 #'
 #' @description
 #' For each ply, sets the position before the move and searches with
@@ -57,16 +56,15 @@
 #'
 #'   Attributes: `headers` (PGN tags), `start_fen`, `engine` (name),
 #'   `limits` (search limits) and `options` (engine options given).
-#' @seealso [plot_move_heatmap()] to draw it; [analyse_game()] for a
-#'   best-move-only review.
+#' @seealso [analyse_game()] for a best-move-only review.
 #' @export
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE))) {
-#'   ms <- analyse_move_scores(c("e4", "e5", "Nf3"), depth = 6)
+#'   ms <- rank_moves(c("e4", "e5", "Nf3"), depth = 6)
 #'   head(ms)
 #'   ms[ms$played, c("ply", "san", "rank", "n_legal", "score")]
 #' }
-analyse_move_scores <- function(
+rank_moves <- function(
   game,
   depth    = NULL,
   nodes    = NULL,
@@ -76,7 +74,7 @@ analyse_move_scores <- function(
   hash     = NULL,
   ...,
   fen      = NULL,
-  progress = interactive(),
+  progress = getOption("stockfishR.progress", TRUE),
   engine   = sf_default()
 ) {
   args   <- engine_args(engine, ...)   # includes MultiPV = multipv
@@ -94,7 +92,7 @@ analyse_move_scores <- function(
   engine$new_game()
 
   out <- vector("list", n)
-  t0  <- Sys.time()
+  bar <- batch_progress(n, "plies", progress)
   for (k in seq_len(n)) {
     engine$position(fen = game$fen, moves = game$uci[seq_len(k - 1L)])
     fen_k   <- engine$fen
@@ -129,9 +127,8 @@ analyse_move_scores <- function(
       nodes            = max(f$nodes),
       stringsAsFactors = FALSE
     )
-    if (progress) progress_line(k, n, t0, "ply")
+    if (!is.null(bar)) cli::cli_progress_update(id = bar)
   }
-  if (progress) cat("\n")
 
   res <- do.call(rbind, out)
   if (is.null(res)) res <- empty_move_scores()
@@ -162,12 +159,6 @@ print.sf_move_scores <- function(x, n = 10, ...) {
   )
   print(utils::head(as.data.frame(unclass(x), stringsAsFactors = FALSE)[cols], n), row.names = FALSE)
   if (nrow(x) > n) cat("# ... ", nrow(x) - n, " more rows\n", sep = "")
-  invisible(x)
-}
-
-#' @export
-plot.sf_move_scores <- function(x, ...) {
-  print(plot_move_heatmap(x, ...))
   invisible(x)
 }
 

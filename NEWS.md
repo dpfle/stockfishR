@@ -1,7 +1,37 @@
 # stockfishR (development version)
 
-* The search functions (`analyse()`, `best_move()`, `evaluate()`,
-  `analyse_moves()`, `analyse_game()`, `analyse_move_scores()`,
+* Renamed, with no aliases for the old names: `analyse_moves()` is now
+  `compare_moves()` (and `$analyse_moves()` is `$compare_moves()`), and
+  `analyse_move_scores()` is now `rank_moves()`. `compare_moves()` takes the
+  candidate moves as one `candidates` argument, in SAN or UCI (mixed is
+  fine), instead of separate `san` and `uci` arguments; `fen` and `moves`
+  still give the position, as in `analyse_position()`.
+* `evaluate()` is now `position_eval()`, a getter named for what it returns
+  (pairs with `best_move()`). No alias.
+* `analyse_game()` searches the positions backward by default (last to
+  first), keeping the hash table between positions, so the earlier
+  positions benefit from what was found later. `direction = "forward"`
+  searches in game order. Results are in game order either way.
+* New aliases: `analyse_fen()` for `analyse_position()` and `analyse_pgn()`
+  for `analyse_game()`.
+* `plot()` on an `analyse_game()` review draws the engine's evaluation after
+  every ply as a bar chart (white bars for White better, black for Black),
+  in pawns from White's view, clipped to `cap = 10` with mates at the cap.
+  It returns the ggplot. `plot_review()` (the Win% graph with marked
+  mistakes) is removed: mistake thresholds are a choice, to come back to.
+* The move-ranking heatmap (`plot_move_heatmap()`, `plot_filename()` and
+  `plot()` on a `rank_moves()` result) is removed from the package;
+  `rank_moves()` itself stays. ggtext, grid and scales are no longer
+  suggested.
+* `best_move()` returns SAN by default (`notation = "uci"` for UCI). It still
+  returns a plain string, so it works in `sapply()`.
+* Long searches show a progress bar in interactive sessions, filled in the
+  units of the limit (depth, nodes or time) with the live evaluation and
+  best move; `analyse_game()` and `rank_moves()` show one bar per game. Turn
+  bars off with `progress = FALSE` or `options(stockfishR.progress = FALSE)`
+  (see `?stockfishR-progress`).
+* The search functions (`analyse()`, `best_move()`, `position_eval()`,
+  `compare_moves()`, `analyse_game()`, `rank_moves()`,
   `play_engine()`) now take engine options for a single call. The common
   ones are named arguments: `depth`, `nodes`, `movetime`, `multipv`,
   `threads` and `hash`, default `NULL` (not given). Any other search limit
@@ -13,7 +43,7 @@
   defaults, like base R's `options()`: `old <- sf_options(hash = 512,
   multipv = 5)`, then `sf_options(old)` to undo. A per-call argument still
   wins over a session default.
-* `analyse()`, `analyse_moves()`, `best_move()` and `evaluate()` no longer
+* `analyse()`, `compare_moves()`, `best_move()` and `position_eval()` no longer
   need a search limit: with none given in the call or in `sf_options()` they
   search for `movetime = 1000` (one second). The first time a fallback limit
   is used in a session (this one, `depth = 18` in `analyse_game()` or
@@ -43,7 +73,7 @@
   installed versions; `install_stockfish(NULL)` means the latest release.
 * `analyse_position()` is the main name for searching a position;
   `analyse()` stays as a shorter name for the same function.
-* `$analyse()` and `$analyse_moves()` accept UCI options for one call, like
+* `$analyse()` and `$compare_moves()` accept UCI options for one call, like
   the function versions: `sf$analyse(depth = 12, multipv = 3)`. The engine's
   previous values are restored when the call returns.
 * New `threats()` shows what the opponent threatens: it lets the side to

@@ -24,33 +24,39 @@ test_that("with no search limit the wrappers fall back to a short search", {
   old <- sf_options(depth = 4, engine = sf)
   withr::defer(sf_options(old, engine = sf))
   the$fallback_shown <- character()
-  expect_message(ev <- evaluate(moves = ruy, engine = sf), NA)
+  expect_message(ev <- position_eval(moves = ruy, engine = sf), NA)
   expect_identical(ev$depth, 4L)
 })
 
-test_that("analyse_moves() passes candidates through", {
+test_that("compare_moves() passes candidates through", {
   sf  <- local_engine()
-  res <- analyse_moves(san = c("a6", "Nf6"), moves = ruy, depth = 6, engine = sf)
+  res <- compare_moves(c("a6", "Nf6"), moves = ruy, depth = 6, engine = sf)
   expect_setequal(intersect(res$final$san, c("a6", "Nf6")), c("a6", "Nf6"))
   expect_true(all(c("a7a6", "g8f6") %in% res$final$move[res$final$requested]))
 
-  res2 <- analyse_moves(uci = "a7a6", moves = ruy, include_best = FALSE, depth = 6, engine = sf)
+  res2 <- compare_moves("a7a6", moves = ruy, include_best = FALSE, depth = 6, engine = sf)
   expect_identical(res2$final$move, "a7a6")
+
+  # SAN and UCI mixed; `moves` is the position, not the candidates
+  res3 <- compare_moves(c("a6", "g8f6"), moves = ruy, include_best = FALSE, depth = 6, engine = sf)
+  expect_setequal(res3$final$move, c("a7a6", "g8f6"))
+  expect_error(compare_moves(moves = ruy, engine = sf), "candidates")   # required
+  expect_error(compare_moves(character(), moves = ruy, engine = sf), class = "stockfishR_bad_argument")
 })
 
 test_that("best_move() returns UCI or SAN, and NA when the game is over", {
   sf <- local_engine()
   # Mate in one: Ra8#
   fen <- "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1"
-  expect_identical(best_move(fen = fen, depth = 6, engine = sf), "a1a8")
-  expect_identical(best_move(fen = fen, depth = 6, notation = "san", engine = sf), "Ra8#")
+  expect_identical(best_move(fen = fen, depth = 6, engine = sf), "Ra8#")   # SAN by default
+  expect_identical(best_move(fen = fen, depth = 6, notation = "uci", engine = sf), "a1a8")
   expect_identical(best_move(fen = fen, moves = "a1a8", depth = 4, engine = sf), NA_character_)
   expect_error(best_move(depth = 2, notation = "fan", engine = sf), "should be one of")
 })
 
-test_that("evaluate() gives one row with both points of view", {
+test_that("position_eval() gives one row with both points of view", {
   sf <- local_engine()
-  ev <- evaluate(moves = "e2e4", depth = 6, engine = sf)
+  ev <- position_eval(moves = "e2e4", depth = 6, engine = sf)
   expect_s3_class(ev, "data.frame")
   expect_equal(nrow(ev), 1)
   expect_named(ev, c("stm", "score_type", "score", "score_white", "depth", "bestmove", "fen"))
@@ -58,7 +64,7 @@ test_that("evaluate() gives one row with both points of view", {
   expect_equal(ev$score_white, -ev$score)
 
   # Already mate: score is mate 0
-  mated <- evaluate(moves = c("f2f3", "e7e5", "g2g4", "d8h4"), depth = 3, engine = sf)
+  mated <- position_eval(moves = c("f2f3", "e7e5", "g2g4", "d8h4"), depth = 3, engine = sf)
   expect_identical(mated$score_type, "mate")
   expect_identical(mated$bestmove, "(none)")
 })
@@ -115,4 +121,9 @@ test_that("moves can be SAN, UCI or a mix", {
 
   fen <- "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1"
   expect_identical(fen_after("Ra8#", fen = fen, engine = sf), fen_after("a1a8", fen = fen, engine = sf))
+})
+
+test_that("analyse_fen() and analyse_pgn() are the same functions", {
+  expect_identical(analyse_fen, analyse_position)
+  expect_identical(analyse_pgn, analyse_game)
 })

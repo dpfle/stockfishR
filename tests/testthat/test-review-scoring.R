@@ -132,3 +132,46 @@ test_that("as_game() rejects what it can't read", {
   g <- as_game(list(san = "e4", uci = "e2e4"), fen = NULL, engine = NULL)
   expect_identical(g$headers, character())
 })
+
+test_that("review_bars() gives pawns from White's view, capped, mates at the cap", {
+  rv <- structure(
+    data.frame(
+      ply     = 1:5,
+      move_no = c(1, 1, 2, 2, 3),
+      side    = c("w", "b", "w", "b", "w"),
+      eval    = c(0.3, -1.5, 14.2, NA, NA),
+      mate    = c(NA, NA, NA, -2, 0)
+    ),
+    class = c("sf_review", "data.frame")
+  )
+  b <- review_bars(rv, cap = 10)
+  expect_equal(b$eval, c(0.3, -1.5, 10, -10, 10))   # Black mates in 2; White just mated
+  expect_identical(b$white, c(TRUE, FALSE, TRUE, FALSE, TRUE))
+  expect_equal(review_bars(rv, cap = 1)$eval, c(0.3, -1, 1, -1, 1))
+})
+
+test_that("plot() needs ggplot2", {
+  local_mocked_bindings(has_package = function(pkg) FALSE)
+  rv <- structure(data.frame(ply = 1, side = "w", eval = 0, mate = NA), class = c("sf_review", "data.frame"))
+  expect_error(plot(rv), class = "stockfishR_missing_package")
+})
+
+test_that("move_breaks() labels White's plies by move number", {
+  bars <- data.frame(ply = 1:6, move_no = c(1, 1, 2, 2, 3, 3))
+  b    <- move_breaks(bars)
+  expect_true(all(b %in% c(1, 3, 5)))   # White's plies only
+  # A game starting with Black to move: the first ply is still labelled
+  bars2 <- data.frame(ply = 1:3, move_no = c(20, 21, 21))
+  expect_true(all(move_breaks(bars2) %in% c(1, 2)))
+})
+
+test_that("review_caption() names engine, limits and median nodes", {
+  rv <- structure(
+    data.frame(ply = 1),
+    engine = "Stockfish 17.1",
+    limits = list(depth = 18),
+    nodes  = c(1.2e6, 1.6e6, NA),
+    class  = c("sf_review", "data.frame")
+  )
+  expect_identical(review_caption(rv), "Stockfish 17.1 | depth 18 | median 1.4M nodes per move")
+})

@@ -19,16 +19,17 @@ A quick tour:
 \item \code{\link[=sf_default]{sf_default()}} / \code{\link[=sf_set_default]{sf_set_default()}} -- a shared engine that functions
 use when you don't pass one explicitly.
 \item \code{\link[=san_to_uci]{san_to_uci()}}, \code{\link[=uci_to_san]{uci_to_san()}}, \code{\link[=read_pgn_moves]{read_pgn_moves()}} -- move notation.
-\item \code{\link[=analyse]{analyse()}}, \code{\link[=best_move]{best_move()}}, \code{\link[=evaluate]{evaluate()}}, \code{\link[=analyse_moves]{analyse_moves()}},
+\item \code{\link[=analyse]{analyse()}}, \code{\link[=best_move]{best_move()}}, \code{\link[=position_eval]{position_eval()}}, \code{\link[=compare_moves]{compare_moves()}},
 \code{\link[=legal_moves]{legal_moves()}}, \code{\link[=fen_after]{fen_after()}} -- function versions of the methods,
 using the shared engine.
-\item \code{\link[=analyse_game]{analyse_game()}}, \code{\link[=plot_review]{plot_review()}}, \code{\link[=game_accuracy]{game_accuracy()}}, \code{\link[=win_pct]{win_pct()}} --
-game review.
-\item \code{\link[=analyse_move_scores]{analyse_move_scores()}}, \code{\link[=plot_move_heatmap]{plot_move_heatmap()}} -- every legal move
-scored at every ply.
+\item \code{\link[=analyse_game]{analyse_game()}}, \link[=plot.sf_review]{plot()}, \code{\link[=game_accuracy]{game_accuracy()}},
+\code{\link[=win_pct]{win_pct()}} -- game review.
+\item \code{\link[=rank_moves]{rank_moves()}} -- every legal move scored and ranked at every ply.
 \item \code{\link[=sf_player]{sf_player()}}, \code{\link[=self_play]{self_play()}}, \code{\link[=play_engine]{play_engine()}}, \code{\link[=as_pgn]{as_pgn()}},
 \code{\link[=write_pgn]{write_pgn()}} -- playing games and saving them.
 \item \code{\link[=install_stockfish]{install_stockfish()}}, \code{\link[=stockfish_installed]{stockfish_installed()}} -- getting the engine.
+\item \link{stockfishR-progress} -- progress bars for long searches, and the
+\code{stockfishR.progress} option that turns them off.
 }
 
 The engine is not bundled with the package (it is GPL-3 licensed and

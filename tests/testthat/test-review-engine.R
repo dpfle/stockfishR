@@ -1,4 +1,4 @@
-# analyse_game() and plot_review() against a real engine.
+# analyse_game() and its plot() method against a real engine.
 
 opera_pgn <- function() system.file("extdata", "opera-game.pgn", package = "stockfishR")
 
@@ -64,6 +64,32 @@ test_that("analyse_game() takes UCI moves, a game list, and a FEN start", {
   expect_equal(rv3$wp_after, 0)
 })
 
+test_that("analyse_game() takes SAN moves, mixed SAN/UCI, and PGN text", {
+  sf <- local_engine()
+
+  rv <- analyse_game(c("e4", "e5", "Ke2"), depth = 4, engine = sf)
+  expect_identical(rv$uci, c("e2e4", "e7e5", "e1e2"))
+  expect_identical(rv$san, c("e4", "e5", "Ke2"))
+
+  rv2 <- analyse_game(c("e4", "e7e5", "Qh5"), depth = 4, engine = sf)
+  expect_identical(rv2$san, c("e4", "e5", "Qh5"))
+
+  # One string of movetext is PGN, not a move
+  rv3 <- analyse_game("1. e4 e5 2. Ke2", depth = 4, engine = sf)
+  expect_identical(rv3$uci, c("e2e4", "e7e5", "e1e2"))
+
+  # A single move is a move, even with a check mark
+  rv4 <- analyse_game("e4", depth = 4, engine = sf)
+  expect_identical(rv4$san, "e4")
+})
+
+test_that("is_move_token() tells moves from PGN text and paths", {
+  moves <- c("e4", "e2e4", "Nf3", "exd5", "O-O", "O-O-O", "0-0", "e8=Q+", "Qh4#", "Nbd7", "R1a3", "Nf3!?", "e7e8q")
+  expect_true(all(is_move_token(moves)))
+  not <- c("1. e4 e5", "game.pgn", "[Event \"x\"]", "~/games/opera.pgn", "1-0", "", NA)
+  expect_false(any(is_move_token(not)))
+})
+
 test_that("analyse_game() reports an illegal move", {
   sf <- local_engine()
   expect_error(
@@ -72,17 +98,39 @@ test_that("analyse_game() reports an illegal move", {
   )
 })
 
-test_that("plot_review() builds a ggplot", {
+test_that("plot() on a review builds a ggplot bar chart", {
   skip_if_not_installed("ggplot2")
   sf <- local_engine()
   rv <- analyse_game(opera_pgn(), depth = 4, engine = sf)
 
-  p <- plot_review(rv)
+  p <- plot(rv)
   expect_s3_class(p, "ggplot")
   expect_no_error(ggplot2::ggplot_build(p))
   expect_identical(p$labels$title, "Paul Morphy vs Duke Karl / Count Isouard")
+  expect_match(p$labels$caption, sf$id, fixed = TRUE)   # the binary's own name
+  expect_match(p$labels$caption, "depth 4")
+  expect_match(p$labels$caption, "median [0-9.]+[KMG]? nodes per move")
+  expect_length(attr(rv, "nodes"), nrow(rv) + 1)
+  expect_identical(p$scales$get_scales("x")$name, "Move")
+  expect_equal(nrow(p$data), nrow(rv))
 
-  p2 <- plot_review(rv, marks = c("mistake", "blunder"))
-  expect_no_error(ggplot2::ggplot_build(p2))
-  expect_error(plot_review(rv, marks = "great"), "should be one of")
+  expect_no_error(ggplot2::ggplot_build(plot(rv, cap = 5)))
+  expect_error(plot(rv, cap = -1), class = "stockfishR_bad_argument")
+})
+
+test_that("analyse_game() searches backward by default, reproducibly", {
+  sf <- local_engine()
+  mv <- c("e4", "e5", "Nf3", "Nc6", "Bb5")
+
+  b1 <- analyse_game(mv, nodes = 5000, engine = sf)
+  b2 <- analyse_game(mv, nodes = 5000, engine = sf)
+  f  <- analyse_game(mv, nodes = 5000, direction = "forward", engine = sf)
+
+  expect_identical(attr(b1, "direction"), "backward")
+  expect_identical(attr(f, "direction"), "forward")
+  expect_identical(b1$san, mv)                       # game order either way
+  expect_identical(f$san, mv)
+  expect_identical(b1$eval, b2$eval)                 # same direction, same result
+  expect_identical(attr(b1, "nodes"), attr(b2, "nodes"))
+  expect_error(analyse_game(mv, depth = 2, direction = "sideways", engine = sf), "should be one of")
 })

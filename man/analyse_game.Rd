@@ -2,6 +2,7 @@
 % Please edit documentation in R/review.R
 \name{analyse_game}
 \alias{analyse_game}
+\alias{analyse_pgn}
 \title{Review a game: evaluate every position and score every move}
 \usage{
 analyse_game(
@@ -13,14 +14,30 @@ analyse_game(
   hash = NULL,
   ...,
   fen = NULL,
-  progress = interactive(),
+  direction = c("backward", "forward"),
+  progress = getOption("stockfishR.progress", TRUE),
+  engine = sf_default()
+)
+
+analyse_pgn(
+  game,
+  depth = NULL,
+  nodes = NULL,
+  movetime = NULL,
+  threads = NULL,
+  hash = NULL,
+  ...,
+  fen = NULL,
+  direction = c("backward", "forward"),
+  progress = getOption("stockfishR.progress", TRUE),
   engine = sf_default()
 )
 }
 \arguments{
 \item{game}{The game: a PGN file path or PGN text (read with
 \code{\link[=read_pgn_moves]{read_pgn_moves()}}), the list that function returns, or a character
-vector of UCI moves.}
+vector of moves, one per element, in SAN (e.g. \code{c("e4", "e5", "Nf3")})
+or UCI (e.g. \code{c("e2e4", "e7e5")}), mixed if you like.}
 
 \item{depth, nodes, movetime}{Search limits per position. With none given
 here or in \code{\link[=sf_options]{sf_options()}}, \code{depth = 18}, the same for
@@ -33,8 +50,14 @@ once, before the first position, and restored afterwards.}
 \item{fen}{Starting FEN. Defaults to the game's own \code{FEN} tag if it has
 one, else the standard starting position.}
 
-\item{progress}{Whether to print progress. Defaults to \code{TRUE} in
-interactive sessions.}
+\item{direction}{Order the positions are searched in: \code{"backward"} (the
+default; last position first) or \code{"forward"} (game order). See
+"Backward or forward" below for which suits what.}
+
+\item{progress}{Whether to show a progress bar over the game's
+positions. Defaults to the \code{stockfishR.progress} option (\code{TRUE} if
+unset). Bars only appear in interactive sessions, once the work has run
+for a couple of seconds; see \link{stockfishR-progress}.}
 
 \item{engine}{A \link{Stockfish} object. Defaults to the shared engine from
 \code{\link[=sf_default]{sf_default()}}.}
@@ -59,12 +82,14 @@ A data frame of class \code{sf_review}, one row per move (ply):\tabular{ll}{
 
 Attributes: \code{headers} (the PGN tags), \code{start_eval} (\code{cp} and \code{mate} of
 the starting position), \code{fen} (the starting FEN or \code{NULL}), \code{engine}
-(the engine's name), \code{limits} (the search limits) and \code{options} (the
-engine options given).
+(the name the engine reports, e.g. \code{"Stockfish 17.1"}), \code{limits} (the
+search limits), \code{options} (the engine options given), \code{nodes} (the
+nodes searched in each position, the start first, in game order) and
+\code{direction}.
 
 Printing shows a move table and each side's accuracy;
 \link[=summary.sf_review]{summary()} gives per-side figures, and
-\code{\link[=plot_review]{plot_review()}} the evaluation graph.
+\link[=plot.sf_review]{plot()} the evaluation graph.
 }
 \description{
 Searches the starting position and the position after each move (so
@@ -75,7 +100,42 @@ A move counts as no loss when it is the engine's own choice in the
 position before it, or when it delivers mate. (Two independent searches
 can disagree by a few centipawns; this keeps the engine's move from being
 marked down against itself.)
+
+By default the positions are searched backward, from the last to the
+first; see "Backward or forward" below. The result is in game order
+either way.
+
+\code{analyse_pgn()} is another name for the same function.
 }
+\section{Backward or forward}{
+
+The engine keeps a hash table of positions it has searched, and
+\code{analyse_game()} keeps it from one search to the next (it is cleared
+once, before the first). So the order the positions are searched in
+matters: each search starts out knowing what the earlier ones found.
+\itemize{
+\item \strong{Backward} (the default), from the final position to the start, is
+known as \emph{backward analysis} (ChessBase and Arena, among others, use
+the term). It is the better choice for \strong{reviewing one game}. The
+searches of later positions are already in the hash when the earlier
+ones run, so a tactic a few moves ahead is seen sooner, there are
+fewer horizon errors, and the loss is pinned on the move that caused
+it rather than a move or two later.
+\item \strong{Forward}, in game order, is the better choice for \strong{statistics
+across games} (average loss, accuracy by rating, and so on). Going
+backward, the line actually played is in effect searched deeper than
+the alternatives, so how precise an evaluation is depends on which
+move was played, and the same position can get a different evaluation
+in different games. Forward searches have more even precision.
+}
+
+Both are reproducible run to run with \code{threads = 1} and a \code{nodes} or
+\code{depth} limit. The two directions can give slightly different
+evaluations, since each search sees a different hash. The result is in
+game order either way, and \code{attr(review, "direction")} records which was
+used.
+}
+
 \examples{
 if (!is.na(stockfish_path(required = FALSE))) {
   pgn <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
@@ -85,5 +145,5 @@ if (!is.na(stockfish_path(required = FALSE))) {
 }
 }
 \seealso{
-\code{\link[=game_accuracy]{game_accuracy()}}, \code{\link[=move_table]{move_table()}}, \code{\link[=plot_review]{plot_review()}}.
+\code{\link[=game_accuracy]{game_accuracy()}}, \code{\link[=move_table]{move_table()}}, \link[=plot.sf_review]{plot()}.
 }

@@ -14,6 +14,7 @@ threats(
   threads = NULL,
   hash = NULL,
   ...,
+  progress = getOption("stockfishR.progress", TRUE),
   engine = sf_default()
 )
 }
@@ -45,6 +46,11 @@ clears the table.}
 \code{skill_level = 5} or \code{uci_showwdl = TRUE}. Names are matched ignoring
 case, spaces and underscores; see \code{\link[=sf_options]{sf_options()}}.}
 
+\item{progress}{Whether to show a progress bar if the search runs for
+more than a couple of seconds (interactive sessions only). Defaults to
+the \code{stockfishR.progress} option, \code{TRUE} if unset; see
+\link{stockfishR-progress}.}
+
 \item{engine}{A \link{Stockfish} object. Defaults to the shared engine from
 \code{\link[=sf_default]{sf_default()}}.}
 }
@@ -60,7 +66,7 @@ resulting position, so the lines it returns are what the \emph{opponent}
 would play if it were their turn: their threats. With \code{multipv} > 1 you
 get the top few threats, best first.
 
-Compare the score with \code{\link[=evaluate]{evaluate()}} on the real position to see how
+Compare the score with \code{\link[=position_eval]{position_eval()}} on the real position to see how
 much a threat matters: a threat that wins material or mates shows up as
 a large score for the opponent, while a quiet position gives a score
 close to the real evaluation.
@@ -79,5 +85,5 @@ if (!is.na(stockfish_path(required = FALSE))) {
 }
 }
 \seealso{
-\code{\link[=evaluate]{evaluate()}} for the position as it stands.
+\code{\link[=position_eval]{position_eval()}} for the position as it stands.
 }

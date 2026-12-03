@@ -1,120 +1,138 @@
-# Evaluation graph for a game review: White's Win% over the game, with
-# inaccuracies, mistakes and blunders marked.
+# Evaluation graph for a game review: the engine's evaluation after every
+# ply, as a bar chart.
 #
-# ggplot2 is only suggested, so every plotting function checks for it first
-# (need_ggplot2()) and calls it with `ggplot2::`.
+# ggplot2 is only suggested, so the plot checks for it first (need_ggplot2())
+# and calls it with `ggplot2::`.
 
 #' Plot a game review
 #'
-#' White's Win% in every position, drawn as a gapless bar per ply: the light
-#' part of each bar is White's share, the dark part Black's. Each bar holds
-#' its value until the next move, so swings show as jumps rather than
-#' slopes. Inaccuracies, mistakes and blunders are marked, each with its own
-#' colour and shape. Needs the \pkg{ggplot2} package.
+#' The engine's evaluation after every ply, from White's point of view, as a
+#' bar chart: one bar per ply, with the axis labelled by move number at
+#' White's moves. Bars above the axis (White better) are white with a black
+#' border, bars below it (Black better) are black with a white border.
+#' Evaluations are in pawns (centipawns / 100), clipped to `±cap` so that one
+#' lopsided position doesn't flatten the rest of the game; forced mates are
+#' drawn at the cap. Needs the \pkg{ggplot2} package.
 #'
-#' @param review An `sf_review` from [analyse_game()].
-#' @param marks Move classes to mark on the bars.
-#' @return A ggplot object.
+#' The caption names the engine as it reports itself (so a newer binary
+#' shows its own version), the search limits, and the median number of
+#' nodes searched per move.
+#'
+#' Nothing is marked as a mistake or blunder: those depend on thresholds
+#' that are a choice, not engine output. [summary()][summary.sf_review] and
+#' the `class` column of the review have them.
+#'
+#' @param x An `sf_review` from [analyse_game()].
+#' @param cap Largest evaluation drawn, in pawns. Larger ones, and mates,
+#'   are drawn at `±cap`.
+#' @param ... Not used.
+#' @return A ggplot object. At the console it draws itself; in a script, use
+#'   `print()`, or add to it like any ggplot (`+ ggplot2::theme_bw()`) and
+#'   save it with [ggplot2::ggsave()].
 #' @export
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE)) && requireNamespace("ggplot2", quietly = TRUE)) {
 #'   pgn <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
-#'   plot_review(analyse_game(pgn, depth = 8))
+#'   rv  <- analyse_game(pgn, depth = 8)
+#'   plot(rv)
 #' }
-plot_review <- function(review, marks = c("inaccuracy", "mistake", "blunder")) {
+plot.sf_review <- function(x, cap = 10, ...) {
   need_ggplot2()
-  marks <- match.arg(marks, setdiff(move_classes, "best"), several.ok = TRUE)
-  r     <- as.data.frame(unclass(review), stringsAsFactors = FALSE)
+  if (!is.numeric(cap) || length(cap) != 1L || is.na(cap) || cap <= 0) {
+    sf_abort("`cap` must be one positive number (pawns).", class = "stockfishR_bad_argument")
+  }
+  bars <- review_bars(x, cap)
 
-  # One bar per position: the start, then after each ply. A bar is half a
-  # move wide, centred on its x (so White's 12th move sits at 12, Black's
-  # at 12.5).
-  pts <- data.frame(x = c(0, r$ply / 2), wp = c(r$wp_before[1], r$wp_after))
-
-  # White's share as one stepped polygon: separate rectangles would leave
-  # antialiasing seams between neighbouring bars.
-  edges <- as.vector(rbind(pts$x - 0.25, pts$x + 0.25))
-  steps <- data.frame(
-    x = c(edges[1], edges, edges[length(edges)]),
-    y = c(0, rep(pts$wp, each = 2), 0)
-  )
-
-  flagged       <- r[r$class %in% marks, , drop = FALSE]
-  flagged$x     <- flagged$ply / 2
-  flagged$class <- factor(flagged$class, levels = marks)
-
-  # Status colours (warning / serious / critical); shapes carry the class
-  # too, so the marks read without colour
-  cols   <- c(inaccuracy = "#fab219", mistake = "#ec835a", blunder = "#d03b3b")
-  shapes <- c(inaccuracy = 24, mistake = 22, blunder = 21)
-  cols   <- c(cols, excellent = "#9ccc65", good = "#c5e1a5")[marks]
-  shapes <- c(shapes, excellent = 23, good = 25)[marks]
-
-  h     <- attr(review, "headers")
+  h     <- attr(x, "headers")
   title <- if (all(c("White", "Black") %in% names(h))) {
     paste(h[["White"]], "vs", h[["Black"]])
   } else {
     "Game review"
   }
-  acc <- game_accuracy(review)
+  caption <- review_caption(x)
 
-  ggplot2::ggplot(pts, ggplot2::aes(.data$x, .data$wp)) +
-    ggplot2::annotate(
-      "rect",
-      xmin = -0.25,
-      xmax = max(pts$x) + 0.25,
-      ymin = 0,
-      ymax = 100,
-      fill = "#3a3a38"
+  ggplot2::ggplot(bars, ggplot2::aes(.data$ply, .data$eval)) +
+    ggplot2::geom_col(
+      ggplot2::aes(fill = .data$white, colour = .data$white),
+      width     = 1,
+      linewidth = 0.3
     ) +
-    ggplot2::geom_polygon(
-      data    = steps,
-      mapping = ggplot2::aes(.data$x, .data$y),
-      fill    = "#f4f3ef",
-      colour  = NA
+    ggplot2::geom_hline(yintercept = 0, colour = "#8a8a86", linewidth = 0.4) +
+    # White better: white bar, black border. Black better: the reverse.
+    ggplot2::scale_fill_manual(values = c(`TRUE` = "white", `FALSE` = "black"), guide = "none") +
+    ggplot2::scale_colour_manual(values = c(`TRUE` = "black", `FALSE` = "white"), guide = "none") +
+    # One bar per ply, labelled by move number at White's moves, since
+    # "ply" is jargon. The axis title says which bar a label sits on.
+    ggplot2::scale_x_continuous(
+      name   = "Move",
+      breaks = move_breaks(bars),
+      labels = function(b) bars$move_no[match(b, bars$ply)],
+      expand = c(0, 0.5)
     ) +
-    ggplot2::geom_hline(
-      yintercept = 50,
-      colour     = "#8a8a86",
-      linewidth  = 0.4,
-      linetype   = "dashed"
-    ) +
-    ggplot2::geom_point(
-      data    = flagged,
-      mapping = ggplot2::aes(.data$x, .data$wp_after, fill = .data$class, shape = .data$class),
-      colour  = "#fcfcfb",
-      stroke  = 0.8,
-      size    = 3
-    ) +
-    ggplot2::scale_fill_manual(values = cols, drop = FALSE, name = NULL) +
-    ggplot2::scale_shape_manual(values = shapes, drop = FALSE, name = NULL) +
-    ggplot2::scale_x_continuous(expand = c(0, 0), name = "Move") +
     ggplot2::scale_y_continuous(
-      limits = c(0, 100),
-      breaks = c(0, 25, 50, 75, 100),
-      expand = c(0, 0),
-      name   = "White win %"
+      name   = "Evaluation (pawns, White's view)",
+      limits = c(-cap, cap),
+      expand = c(0, 0)
     ) +
-    ggplot2::labs(
-      title    = title,
-      subtitle = sprintf("Accuracy: White %.1f%%, Black %.1f%%", acc[1], acc[2])
-    ) +
+    ggplot2::labs(title = title, caption = if (nzchar(caption)) caption) +
     ggplot2::theme_minimal(base_size = 11) +
     ggplot2::theme(
-      panel.grid           = ggplot2::element_blank(),
-      legend.position      = "top",
-      legend.justification = "left",
-      plot.title.position  = "plot"
+      panel.background    = ggplot2::element_rect(fill = "#d9d9d6", colour = NA),
+      panel.grid.minor    = ggplot2::element_blank(),
+      panel.grid.major.x  = ggplot2::element_blank(),
+      plot.title.position = "plot"
     )
 }
 
-#' @rdname plot_review
-#' @param x An `sf_review`.
-#' @param ... Passed to `plot_review()`.
-#' @export
-plot.sf_review <- function(x, ...) {
-  print(plot_review(x, ...))
-  invisible(x)
+# One row per ply of a review: the evaluation after the move, in pawns from
+# White's point of view, clipped to [-cap, cap], with mates at the cap.
+# A pure function of the review, so it's tested without ggplot2.
+review_bars <- function(review, cap) {
+  r    <- as.data.frame(unclass(review), stringsAsFactors = FALSE)
+  eval <- pmin(pmax(r$eval, -cap), cap)
+
+  # A mate score's sign says who mates. Mate 0 (the move just played mated)
+  # has no sign: the mover won.
+  mate      <- !is.na(r$mate)
+  winner_w  <- ifelse(r$mate == 0, r$side == "w", r$mate > 0)
+  eval[mate] <- ifelse(winner_w[mate], cap, -cap)
+
+  data.frame(
+    ply              = r$ply,
+    move_no          = r$move_no,
+    side             = r$side,
+    eval             = eval,
+    white            = eval >= 0,
+    stringsAsFactors = FALSE
+  )
+}
+
+# Where to put the x axis labels: White's plies (or the first ply, if the
+# game starts with Black to move) at a "pretty" set of move numbers, about
+# eight of them, so long games don't get crowded.
+move_breaks <- function(bars) {
+  if (!nrow(bars)) return(numeric())
+  first <- !duplicated(bars$move_no)        # first ply of each move number
+  moves <- bars$move_no[first]
+  keep  <- moves %in% pretty(moves, n = 8)
+  if (!any(keep)) keep <- TRUE
+  bars$ply[first][keep]
+}
+
+# The caption under the plot: what produced the numbers, e.g.
+# "Stockfish 17.1 | depth 18 | median 1.5M nodes per move". The engine
+# name is the one the binary reports (UCI `id name`), so a newer engine
+# shows its own version.
+review_caption <- function(review) {
+  lim   <- attr(review, "limits")
+  nodes <- attr(review, "nodes")
+  nodes <- nodes[!is.na(nodes)]
+  parts <- c(
+    attr(review, "engine"),
+    if (length(lim)) paste(names(lim), vapply(lim, format, "", scientific = FALSE), collapse = ", "),
+    if (length(nodes)) paste("median", format_count(stats::median(nodes)), "nodes per move")
+  )
+  paste(parts, collapse = " | ")
 }
 
 # Error unless ggplot2 is installed.

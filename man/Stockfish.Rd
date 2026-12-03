@@ -46,10 +46,10 @@ if (!is.na(stockfish_path(required = FALSE))) {
   res$final
 
   # Compare a few candidate moves for Black
-  sf$analyse_moves(
-    san   = c("Nc6", "d6", "f6"),
-    moves = c("e4", "e5", "Nf3"),
-    depth = 10
+  sf$compare_moves(
+    candidates = c("Nc6", "d6", "f6"),
+    moves      = c("e4", "e5", "Nf3"),
+    depth      = 10
   )
 
   sf$quit()
@@ -95,7 +95,7 @@ allowed values of a \code{combo}, separated by \code{|}). Read-only; use
     \item \href{#method-Stockfish-in_check}{\code{Stockfish$in_check()}}
     \item \href{#method-Stockfish-go}{\code{Stockfish$go()}}
     \item \href{#method-Stockfish-analyse}{\code{Stockfish$analyse()}}
-    \item \href{#method-Stockfish-analyse_moves}{\code{Stockfish$analyse_moves()}}
+    \item \href{#method-Stockfish-compare_moves}{\code{Stockfish$compare_moves()}}
     \item \href{#method-Stockfish-board}{\code{Stockfish$board()}}
     \item \href{#method-Stockfish-print}{\code{Stockfish$print()}}
   }
@@ -403,6 +403,11 @@ at whichever is reached first. For reproducible results use
 
 Pressing Esc / Ctrl-C during a long search stops the engine cleanly
 and raises a \code{stockfishR_interrupted} error; the engine stays usable.
+
+In interactive sessions a search that runs for more than a couple of
+seconds shows a progress bar, filled in the units of its limit;
+see \link{stockfishR-progress}. \code{options(stockfishR.progress = FALSE)}
+turns it off.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Stockfish$go(
@@ -411,7 +416,8 @@ and raises a \code{stockfishR_interrupted} error; the engine stays usable.
   movetime = NULL,
   mate = NULL,
   searchmoves = NULL,
-  timeout = 3600
+  timeout = 3600,
+  progress = getOption("stockfishR.progress", TRUE)
 )}
     \if{html}{\out{</div>}}
   }
@@ -426,6 +432,9 @@ and raises a \code{stockfishR_interrupted} error; the engine stays usable.
 only these moves are searched at the root. Each must be legal in the
 current position.}
       \item{\code{timeout}}{Seconds R waits for \code{bestmove} before giving up.}
+      \item{\code{progress}}{Whether to show a progress bar if the search runs
+long (interactive sessions only; see \link{stockfishR-progress}).
+Defaults to the \code{stockfishR.progress} option, \code{TRUE} if unset.}
     }
     \if{html}{\out{</div>}}
   }
@@ -451,7 +460,12 @@ doesn't use session defaults from \code{\link[=sf_options]{sf_options()}} and ha
 search limit.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$analyse(fen = NULL, moves = character(), ...)}
+    \preformatted{Stockfish$analyse(
+  fen = NULL,
+  moves = character(),
+  ...,
+  progress = getOption("stockfishR.progress", TRUE)
+)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -462,6 +476,7 @@ search limit.
 \code{movetime}, ...), and UCI options for this search only, by name.
 Option names are matched ignoring case, spaces and underscores, so
 \code{multipv}, \code{MultiPV} and \code{skill_level} all work.}
+      \item{\code{progress}}{Whether to show a progress bar, as for \verb{$go()}.}
     }
     \if{html}{\out{</div>}}
   }
@@ -471,11 +486,10 @@ Option names are matched ignoring case, spaces and underscores, so
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Stockfish-analyse_moves"></a>}}
-\if{latex}{\out{\hypertarget{method-Stockfish-analyse_moves}{}}}
-\subsection{\code{Stockfish$analyse_moves()}}{
-  Score a set of candidate moves in one position. Give the candidates as
-either \code{san} or \code{uci}, not both.
+\if{html}{\out{<a id="method-Stockfish-compare_moves"></a>}}
+\if{latex}{\out{\hypertarget{method-Stockfish-compare_moves}{}}}
+\subsection{\code{Stockfish$compare_moves()}}{
+  Score a set of candidate moves in one position.
 
 All candidates are ranked in a single search restricted to them
 (\verb{go ... searchmoves}), with \code{MultiPV} raised to the number of
@@ -485,30 +499,32 @@ added to the candidates, so that \code{score_gap} is measured against the
 best move in the position rather than the best of the candidates.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$analyse_moves(
-  san = NULL,
-  uci = NULL,
+    \preformatted{Stockfish$compare_moves(
+  candidates,
   fen = NULL,
   moves = character(),
   include_best = TRUE,
-  ...
+  ...,
+  progress = getOption("stockfishR.progress", TRUE)
 )}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{san}}{Character vector of candidate moves in SAN, e.g.
-\code{c("a4", "Nf3", "O-O")}. Each is a separate alternative from the
-position, not a sequence.}
-      \item{\code{uci}}{Character vector of candidate moves in UCI, e.g.
-\code{c("a2a4", "g1f3")}.}
-      \item{\code{fen, moves}}{The position, as for \verb{$position()}.}
+      \item{\code{candidates}}{Character vector of candidate moves, each a
+separate alternative from the position (not a sequence), in SAN,
+e.g. \code{c("a4", "Nf3", "O-O")}, or UCI, e.g. \code{c("a2a4", "g1f3")}.
+The two can be mixed: UCI-shaped strings are read as UCI, the rest
+as SAN.}
+      \item{\code{fen, moves}}{The position, as for \verb{$position()}: \code{moves} are the
+moves played to reach it, not the candidates.}
       \item{\code{include_best}}{Whether to add the engine's best move to the
 candidates. Costs one extra search, with the same limits.}
       \item{\code{...}}{Search limits, passed to \verb{$go()}, and UCI options for this
 call only, as for \verb{$analyse()} (except \code{MultiPV}, which this method
 sets itself).}
+      \item{\code{progress}}{Whether to show a progress bar, as for \verb{$go()}.}
     }
     \if{html}{\out{</div>}}
   }

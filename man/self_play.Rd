@@ -18,8 +18,9 @@ self_play(
 
 \item{fen}{Starting FEN, or \code{NULL} for the standard start.}
 
-\item{opening}{UCI moves to play first (e.g. a fixed opening), before any
-random or engine moves.}
+\item{opening}{Moves to play first (e.g. a fixed opening), before any
+random or engine moves, in SAN (e.g. \code{c("e4", "c5")}) or UCI (e.g.
+\code{c("e2e4", "c7c5")}).}
 
 \item{random_plies}{Number of uniformly random legal moves to play after
 \code{opening}, for variety between games. Uses R's RNG, so \code{set.seed()}

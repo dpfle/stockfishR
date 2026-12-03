@@ -44,15 +44,13 @@ test_that("an illegal move is an error, whatever the engine version", {
     sf$position(moves = c("e2e4", "e2e4")),
     stockfishR_error = function(e) e
   )
-  # Stockfish <= 16 ignores the move (we detect that); 17+ exits.
-  expect_true(inherits(err, "stockfishR_illegal_move") || inherits(err, "stockfishR_engine_dead"))
-  if (inherits(err, "stockfishR_illegal_move")) {
-    expect_identical(err$index, 2L)
-    expect_true(sf$is_alive())
-  } else {
-    sf$restart()
-    expect_true(sf$is_alive())
-  }
+  # Stockfish <= 16 ignores the move (we detect that); 17+ exits, and
+  # $position() restarts it. Either way: the same error, a live engine.
+  expect_s3_class(err, "stockfishR_illegal_move")
+  expect_identical(err$index, 2L)
+  expect_true(sf$is_alive())
+  expect_identical(sf$get_option("Hash"), 16)   # options survive a restart
+  expect_length(sf$legal_moves(), 20)
 })
 
 test_that("legal_moves() and in_check() reflect the position", {
@@ -102,15 +100,16 @@ test_that("searchmoves restricts the root moves and is checked", {
   expect_error(sf$go(depth = 6, searchmoves = "e2e5"), class = "stockfishR_illegal_move")
 })
 
-test_that("analyse_moves() ranks candidates and restores MultiPV", {
+test_that("compare_moves() ranks candidates and restores MultiPV", {
   sf  <- local_engine()
-  res <- sf$analyse_moves(san = c("a3", "h3"), depth = 8)
+  res <- sf$compare_moves(c("a3", "h3"), depth = 8)
   expect_true(nrow(res$final) %in% 2:3)     # + the engine's best move, if different
   expect_true(all(c("a2a3", "h2h3") %in% res$final$move))
   expect_identical(res$final$requested, res$final$move %in% c("a2a3", "h2h3"))
   expect_identical(sf$get_option("MultiPV"), 1)
-  expect_error(sf$analyse_moves(), class = "stockfishR_bad_argument")
-  expect_error(sf$analyse_moves(san = "e5"), class = "stockfishR_illegal_move")
+  expect_error(sf$compare_moves(), "candidates")   # required
+  expect_error(sf$compare_moves(character()), class = "stockfishR_bad_argument")
+  expect_error(sf$compare_moves("e5"), class = "stockfishR_illegal_move")
 })
 
 test_that("results are reproducible with one thread, a node limit and a cleared hash", {
@@ -154,7 +153,7 @@ test_that("a missing binary is a clear error", {
   expect_error(Stockfish$new(path = tempfile()), class = "stockfishR_no_engine")
 })
 
-test_that("$analyse() and $analyse_moves() take one-off UCI options", {
+test_that("$analyse() and $compare_moves() take one-off UCI options", {
   sf <- local_engine()
   expect_identical(sf$get_option("MultiPV"), 1)
 
@@ -170,10 +169,10 @@ test_that("$analyse() and $analyse_moves() take one-off UCI options", {
   expect_error(sf$analyse(multipv = 2), class = "stockfishR_bad_argument")   # no limit
   expect_identical(sf$get_option("MultiPV"), 1)
 
-  res <- sf$analyse_moves(san = c("e4", "d4"), depth = 4, threads = 1, skill_level = 5)
+  res <- sf$compare_moves(c("e4", "d4"), depth = 4, threads = 1, skill_level = 5)
   expect_true(all(c("e2e4", "d2d4") %in% res$final$move))
   expect_identical(sf$get_option("Skill Level"), 20)
-  expect_error(sf$analyse_moves(san = "e4", depth = 4, multipv = 3), "MultiPV")
+  expect_error(sf$compare_moves("e4", depth = 4, multipv = 3), "MultiPV")
   expect_error(sf$analyse(depth = 4, depht = 5), "depht", class = "stockfishR_bad_argument")
 })
 
