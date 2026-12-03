@@ -34,14 +34,16 @@
 #'   and `san`.
 #' @seealso [sf_search], [analyse_game()].
 #' @export
-#' @examplesIf !is.na(stockfish_path(required = FALSE))
-#' search <- analyse_position(moves = c("e4", "e5", "Nf3"), depth = 12, multipv = 3)
-#' wdl(search)                  # White's view, one row per line
-#' wdl(search, pov = "mover")   # Black (to move)'s view
+#' @examples
+#' if (!is.na(stockfish_path(required = FALSE))) {
+#'   search <- analyse_position(moves = c("e4", "e5", "Nf3"), depth = 12, multipv = 3)
+#'   wdl(search)                  # White's view, one row per line
+#'   wdl(search, pov = "mover")   # Black (to move)'s view
 #'
-#' pgn    <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
-#' review <- analyse_game(pgn, depth = 10)
-#' wdl(review)                  # one row per move
+#'   pgn    <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
+#'   review <- analyse_game(pgn, depth = 10)
+#'   wdl(review)                  # one row per move
+#' }
 wdl <- function(x, pov = c("white", "mover"), ...) {
   UseMethod("wdl")
 }

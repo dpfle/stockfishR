@@ -29,10 +29,12 @@
 #'   `print()`, or add to it like any ggplot (`+ ggplot2::theme_bw()`) and
 #'   save it with [ggplot2::ggsave()].
 #' @export
-#' @examplesIf !is.na(stockfish_path(required = FALSE)) && requireNamespace("ggplot2", quietly = TRUE)
-#' pgn    <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
-#' review <- analyse_game(pgn, depth = 8)
-#' plot(review)
+#' @examples
+#' if (!is.na(stockfish_path(required = FALSE)) && requireNamespace("ggplot2", quietly = TRUE)) {
+#'   pgn    <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
+#'   review <- analyse_game(pgn, depth = 8)
+#'   plot(review)
+#' }
 plot.sf_review <- function(x, cap = 10, ...) {
   need_ggplot2()
   if (!is.numeric(cap) || length(cap) != 1L || is.na(cap) || cap <= 0) {
