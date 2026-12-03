@@ -67,7 +67,7 @@
 #'   clears the table.
 #' @param ... Other search limits (`mate`, `searchmoves`, `timeout`; see
 #'   `$go()` in [Stockfish]) and other engine options by name, e.g.
-#'   `skill_level = 5` or `uci_showwdl = TRUE`. Names are matched ignoring
+#'   `skill_level = 5` or `uci_showwdl = FALSE`. Names are matched ignoring
 #'   case, spaces and underscores; see [sf_options()].
 #' @param progress Whether to show a progress bar if the search runs for
 #'   more than a couple of seconds (interactive sessions only). Defaults to

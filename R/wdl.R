@@ -17,8 +17,8 @@
 #'   probabilities in the position after it. The starting position's are in
 #'   `attr(review, "start_eval")`.
 #'
-#' Keep the result and extract from it, `res <- analyse(...)` then
-#' `wdl(res)`, rather than `wdl(analyse(...))`, which throws the rest of the
+#' Keep the result and extract from it, `search <- analyse(...)` then
+#' `wdl(search)`, rather than `wdl(analyse(...))`, which throws the rest of the
 #' analysis away.
 #'
 #' @param x A result: an `sf_search` from [analyse_position()] (or the

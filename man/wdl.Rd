@@ -43,8 +43,8 @@ probabilities in the position after it. The starting position's are in
 \code{attr(review, "start_eval")}.
 }
 
-Keep the result and extract from it, \code{res <- analyse(...)} then
-\code{wdl(res)}, rather than \code{wdl(analyse(...))}, which throws the rest of the
+Keep the result and extract from it, \code{search <- analyse(...)} then
+\code{wdl(search)}, rather than \code{wdl(analyse(...))}, which throws the rest of the
 analysis away.
 }
 \examples{

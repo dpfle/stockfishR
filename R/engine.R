@@ -180,7 +180,7 @@ Stockfish <- R6::R6Class(
     #'   install locations. Any Stockfish version or Stockfish-based fork
     #'   works; see "Other engines" in [stockfish_path()].
     #' @param ... Other default search limits and engine options by name,
-    #'   e.g. `skill_level = 5` or `uci_showwdl = TRUE`. Names are matched
+    #'   e.g. `skill_level = 5` or `uci_showwdl = FALSE`. Names are matched
     #'   ignoring case, spaces and underscores; [sf_options()] lists them
     #'   all. A single unnamed list of settings, e.g. a saved configuration
     #'   or the value of `$defaults`, is also accepted.

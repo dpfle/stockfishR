@@ -157,7 +157,7 @@ with \verb{$set_defaults()}; see that method for the rules.
 install locations. Any Stockfish version or Stockfish-based fork
 works; see "Other engines" in \code{\link[=stockfish_path]{stockfish_path()}}.}
       \item{\code{...}}{Other default search limits and engine options by name,
-e.g. \code{skill_level = 5} or \code{uci_showwdl = TRUE}. Names are matched
+e.g. \code{skill_level = 5} or \code{uci_showwdl = FALSE}. Names are matched
 ignoring case, spaces and underscores; \code{\link[=sf_options]{sf_options()}} lists them
 all. A single unnamed list of settings, e.g. a saved configuration
 or the value of \verb{$defaults}, is also accepted.}

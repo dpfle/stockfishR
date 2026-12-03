@@ -120,7 +120,7 @@ clears the table.}
 
 \item{...}{Other search limits (\code{mate}, \code{searchmoves}, \code{timeout}; see
 \verb{$go()} in \link{Stockfish}) and other engine options by name, e.g.
-\code{skill_level = 5} or \code{uci_showwdl = TRUE}. Names are matched ignoring
+\code{skill_level = 5} or \code{uci_showwdl = FALSE}. Names are matched ignoring
 case, spaces and underscores; see \code{\link[=sf_options]{sf_options()}}.}
 
 \item{progress}{Whether to show a progress bar if the search runs for
