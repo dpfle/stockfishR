@@ -1,5 +1,36 @@
 # stockfishR (development version)
 
+* Engine settings are unified: search limits and engine options are given
+  the same way everywhere, flat, by name, in snake_case (`multipv`,
+  `skill_level`, `uci_showwdl`), and the rule is the one `print(x, digits =
+  3)` follows: an argument to a call applies to that call only; defaults
+  change only through a setter.
+  * `Stockfish$new()` takes settings as arguments, like the search
+    functions: `Stockfish$new(threads = 4, hash = 256, depth = 18,
+    skill_level = 10)`, or one unnamed list of them. The `options = list()`
+    argument is removed (no alias). `timeout` now only ever means the search
+    timeout, a default like any other setting: `Stockfish$new(depth = 30,
+    timeout = 600)`. The wait for an engine to start, in `$new()` and
+    `$restart()`, comes from the new `stockfishR.startup_timeout` R option
+    (30 seconds). `?stockfishR` lists all the package's R options.
+  * Every engine carries its own defaults, for search limits as well as
+    options: given to `Stockfish$new()`, changed with the new
+    `$set_defaults()` (which returns the old values invisibly, for undo) and
+    shown by the new `$defaults` field and by `print()`. `$go()`,
+    `$analyse()` and `$compare_moves()` use the default limits when given
+    none of their own.
+  * `sf_options()` now lists and sets the shared engine's defaults
+    (`sf_options(...)` is `sf_default()$set_defaults(...)`), instead of
+    keeping session settings that applied to whichever engine was used. An
+    engine you create keeps its own defaults. Its listing's `session` column
+    is now `value`. Precedence is call, then engine default, then the
+    function's fallback limit.
+  * The `stockfishR.default_options` R option is now `stockfishR.defaults`
+    and takes the same snake_case settings, limits included, e.g.
+    `options(stockfishR.defaults = list(threads = 1, depth = 18))`.
+  * An engine whose option is named like one of the functions' arguments
+    (`fen`, `engine`, a search limit, ...) warns at startup, since that
+    option can only be set with `$set_option()`. Stockfish has none.
 * Renamed, with no aliases for the old names: `analyse_moves()` is now
   `compare_moves()` (and `$analyse_moves()` is `$compare_moves()`), and
   `analyse_move_scores()` is now `rank_moves()`. `compare_moves()` takes the

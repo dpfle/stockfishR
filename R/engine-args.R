@@ -1,15 +1,23 @@
-# Engine settings for the function-style wrappers.
+# Engine settings: search limits and UCI options, for engines and wrappers.
 #
-# The search functions (analyse(), analyse_game(), ...) take two kinds of
-# engine argument: search limits for `$go()` (depth, nodes, ...) and UCI
-# options (MultiPV, Threads, Hash, ...). Each can come from three places,
-# in order of precedence:
+# There are two kinds of engine setting: search limits for `$go()` (depth,
+# nodes, ...) and UCI options (MultiPV, Threads, Hash, ...). Users don't
+# need to know which is which: both are given by name, flat, in snake_case
+# (`multipv`, `skill_level`), to the search functions (analyse(), ...),
+# to Stockfish$new() and to $set_defaults() / sf_options(). The precedence
+# is the same for both, highest first:
 #
 #   1. the call itself: a named formal (the common ones, so they show up in
-#      the usage and help pages) or `...` (everything else);
-#   2. session defaults, set with sf_options() and kept in `the$settings`;
-#   3. the engine's own value (for options) or the wrapper's fallback (for
-#      limits, see `fallback_limits` below).
+#      the usage and help pages) or `...` (everything else). One-off: an
+#      option is restored when the call returns;
+#   2. the engine's defaults, set at Stockfish$new(), with
+#      $set_defaults() or (for the shared engine) sf_options(). A default
+#      option is simply the option's value on the engine; default limits
+#      are kept on the engine object (private$limits);
+#   3. for limits, the wrapper's fallback (see `fallback_limits` below).
+#
+# The rule for users: arguments to a call apply to that call only;
+# defaults change only through a setter.
 #
 # This file is the single place that collects all of that, tells limits
 # from options and applies the options:
@@ -19,13 +27,12 @@
 #   * nothing else is hard-coded: the engine advertises its own options at
 #     startup (`$options`), and the search limits are the formals of
 #     `$go()`, so a new engine option works without edits here;
-#   * session options are set on the engine and left there (so an expensive
-#     option like Hash is only changed once), while per-call options are
-#     restored when the wrapper returns, even on error or interrupt.
+#   * per-call options are restored when the wrapper returns, even on error
+#     or interrupt.
 #
 # A wrapper does
 #
-#   args <- engine_args(engine, ...)          # call + session, validated
+#   args <- engine_args(engine, ...)          # call + engine defaults, validated
 #   local_engine_options(engine, args$options)
 #   do.call(engine$go, args$limits)
 
@@ -36,15 +43,15 @@
 engine_formals <- c("depth", "nodes", "movetime", "multipv", "threads", "hash")
 
 # Search limits that bound the search. Giving any of these in a call
-# replaces all of the session's (so a session `movetime` doesn't cap a
-# per-call `depth`); other limits (`timeout`) merge.
+# replaces all of the engine's default ones (so a default `movetime` doesn't
+# cap a per-call `depth`); other limits (`timeout`) merge.
 budget_limits <- c("depth", "nodes", "movetime", "mate")
 
 # ---- Fallback search limits -------------------------------------------------
 #
 # An engine search with no bound never returns, so `$go()` insists on one.
 # The function-style wrappers are friendlier: when neither the call nor the
-# session (sf_options()) bounds the search, they use a modest fallback and
+# engine's defaults bound the search, they use a modest fallback and
 # say so (once per session per kind, see use_fallback_limit()).
 #
 # This list is the single source of truth for those fallbacks. The code
@@ -57,10 +64,10 @@ budget_limits <- c("depth", "nodes", "movetime", "mate")
 # `movetime = default_movetime()`? Because the fallback is a joint default:
 # it applies only when *none* of depth, nodes, movetime and mate is given.
 # A non-NULL default on one formal would always be "given", so
-# `analyse(depth = 20)` would also be capped at one second, and a session
-# `sf_options(depth = 12)` would be overridden by the formal. Keeping the
+# `analyse(depth = 20)` would also be capped at one second, and an engine
+# default `depth = 12` would be overridden by the formal. Keeping the
 # formals NULL ("not given") and resolving the fallback in one place keeps
-# the precedence call > session > fallback intact.
+# the precedence call > engine defaults > fallback intact.
 fallback_limits <- list(
   search = list(movetime = 1000),   # analyse(), compare_moves(), best_move(), position_eval()
   review = list(depth    = 18),     # analyse_game(): same depth for every move
@@ -79,7 +86,7 @@ use_fallback_limit <- function(limits, kind, fn) {
     msg <- paste0(
       "No search limit given, so ", fn, "() is using ", format_limits(fb), ".\n",
       "Choose one with `depth`, `nodes`, `movetime` or `mate`, or set a\n",
-      "session default with sf_options(); see ?", fn, ". (Shown once per session.)"
+      "default with sf_options(); see ?", fn, ". (Shown once per session.)"
     )
     message(structure(
       class = c("stockfishR_fallback", "message", "condition"),
@@ -107,38 +114,46 @@ format_limits <- function(limits) {
 # For inline roxygen code in the help pages: the fallback for `kind`.
 fallback_doc <- function(kind) format_limits(fallback_limits[[kind]])
 
-#' Session defaults for the search functions
+#' List and set the engine's defaults
 #'
 #' @description
-#' `sf_options()` lists, and sets, the defaults that the search functions
-#' ([analyse()], [best_move()], [position_eval()], [compare_moves()],
-#' [analyse_game()], [rank_moves()], [play_engine()], [threats()])
-#' use for the rest of the session. It works like base R's [options()]:
+#' `sf_options()` lists every setting the search functions ([analyse()],
+#' [best_move()], [position_eval()], [compare_moves()], [analyse_game()],
+#' [rank_moves()], [play_engine()], [threats()]) accept, and sets the
+#' shared engine's defaults for them. It works like base R's [options()]:
 #'
 #' ```r
-#' sf_options()                                  # list everything
+#' sf_options()                                # list everything
 #' old <- sf_options(hash = 512, multipv = 5, movetime = 10000)
 #' analyse(moves = "e4")                       # hash 512, 5 lines, 10 s
 #' analyse(moves = "e4", multipv = 1)          # one line, this call only
-#' sf_options(old)                               # back to how it was
-#' sf_options(hash = NULL)                       # unset one default
+#' analyse(moves = "e4")                       # five lines again
+#' sf_options(old)                             # back to how it was
+#' sf_options(hash = NULL)                     # unset one default
 #' ```
 #'
-#' Two kinds of setting can be given:
+#' **The rule:** an argument to a function call applies to that call only,
+#' as with `print(x, digits = 3)`. Defaults change only through a setter:
+#' `sf_options()` for the shared engine, `$set_defaults()` for any engine
+#' (`sf_options(...)` is `sf_default()$set_defaults(...)`), or settings
+#' given to `Stockfish$new()` when the engine is created.
+#'
+#' Two kinds of setting can be given, by name, in the same way:
 #'
 #' * **Search limits** (`depth`, `nodes`, `movetime`, `mate`, `timeout`),
-#'   passed to `$go()`. A search function that is given any of `depth`,
-#'   `nodes`, `movetime` or `mate` uses those *instead of* the session's, so
-#'   a session `movetime` doesn't also cap a call's `depth`.
+#'   passed to `$go()`. A search that is given any of `depth`, `nodes`,
+#'   `movetime` or `mate` uses those *instead of* the default ones, so a
+#'   default `movetime` doesn't also cap a call's `depth`.
 #' * **Engine options**: any UCI option the engine advertises, e.g.
 #'   `multipv`, `threads`, `hash`, `skill_level`, `uci_showwdl`. Names are
 #'   matched ignoring case, spaces, underscores and dots, so `MultiPV`,
-#'   `multipv`, `` `Skill Level` `` and `skill_level` all work. The names
-#'   are Stockfish's, not ours (we only lower-case and snake_case them), so
-#'   blame the engine for `uci_limitstrength`.
+#'   `multipv`, `` `Skill Level` `` and `skill_level` all work. The
+#'   argument name is the engine's option name in snake_case (for one
+#'   style across the R interface), converted back to the engine's
+#'   spelling internally: `UCI_LimitStrength` is `uci_limitstrength`.
 #'
 #' Precedence, highest first: an argument of the call itself, then the
-#' session default, then the engine's own value (for options) or the
+#' engine's default, then the engine's own value (for options) or the
 #' function's fallback (for limits: `r fallback_doc("search")` in
 #' [analyse()], [compare_moves()], [best_move()] and [position_eval()];
 #' `r fallback_doc("review")` in [analyse_game()]; `r fallback_doc("play")`
@@ -146,25 +161,32 @@ fallback_doc <- function(kind) format_limits(fallback_limits[[kind]])
 #' time a fallback is used in a session, a message says so.
 #'
 #' @details
-#' **Which engine?** The search functions use the shared engine from
-#' [sf_default()] unless they are given `engine = `. An engine you create
-#' with `Stockfish$new()` is separate: the functions don't use it unless you
-#' pass it, or make it the shared one with `sf_set_default()`. Session
-#' defaults apply to whichever engine a function uses. Session engine
-#' options are set on that engine and left there, so an expensive change
-#' such as `hash` happens once, not on every call; a per-call option is put
-#' back when the call returns. Unsetting a session option (`hash = NULL`)
-#' returns the shared engine to the engine's own default.
+#' **Defaults belong to an engine.** The search functions use the shared
+#' engine from [sf_default()] unless they are given `engine = `, and
+#' `sf_options()` changes that engine's defaults. An engine you create with
+#' `Stockfish$new()` has its own:
 #'
-#' The `stockfishR.default_options` R option (see [sf_default()]) is
-#' different: it gives the options the shared engine *starts* with.
+#' ```r
+#' deep <- Stockfish$new(depth = 24, threads = 4, hash = 1024)
+#' analyse(moves = "e4", engine = deep)        # depth 24, 4 threads
+#' sf_options(depth = 12, engine = deep)       # same as deep$set_defaults(depth = 12)
+#' ```
+#'
+#' A default option is set on the engine and left there, so an expensive
+#' change such as `hash` happens once, not on every call; a per-call option
+#' is put back when the call returns. Unsetting a default option
+#' (`hash = NULL`) returns the engine to the engine's own default.
+#'
+#' The shared engine starts with the settings in the `stockfishR.defaults`
+#' R option (see [sf_default()]), so defaults you always want can go in
+#' your `.Rprofile`. Replacing the shared engine (`sf_set_default()`)
+#' replaces its defaults too.
 #'
 #' @param ... Settings to change, as `name = value`, or `name = NULL` to
 #'   unset one. A single unnamed list (as returned by a previous call) is
 #'   also accepted. With nothing, `sf_options()` only lists.
-#' @param engine The engine whose option names, types and defaults are used
-#'   to check and list settings. Defaults to the shared engine from
-#'   [sf_default()].
+#' @param engine The engine whose defaults are listed or set. Defaults to
+#'   the shared engine from [sf_default()].
 #' @return With no settings given, a data frame, one row per setting:
 #'
 #'   | Column    | Meaning |
@@ -172,7 +194,7 @@ fallback_doc <- function(kind) format_limits(fallback_limits[[kind]])
 #'   | `arg`     | the name to use as an argument, e.g. `multipv`, `skill_level` |
 #'   | `name`    | the name as the engine spells it, e.g. `MultiPV`, `Skill Level` |
 #'   | `kind`    | `"limit"` (a search limit) or `"option"` (a UCI option) |
-#'   | `session` | the session default, if one is set (else `NA`) |
+#'   | `value`   | the engine's default, if one is set (else `NA`, and `default` applies) |
 #'   | `default` | the engine's own default, or `$go()`'s for a limit |
 #'   | `type`    | `spin` (integer), `check` (logical), `combo` (one of `vars`) or `string` |
 #'   | `min`, `max` | range of a `spin` option |
@@ -203,72 +225,39 @@ fallback_doc <- function(kind) format_limits(fallback_limits[[kind]])
 #' <https://github.com/official-stockfish/Stockfish/wiki/UCI-&-Commands>.
 #'
 #' @seealso [sf_default()] for the shared engine; [Stockfish] for the
-#'   engine object and `$set_option()`.
+#'   engine object, `$set_defaults()` and `$defaults`.
 #' @export
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE))) {
 #'   sf_options()
 #'   old <- sf_options(depth = 10, multipv = 3)
 #'   analyse(moves = "e4")              # depth 10, three lines
-#'   analyse(moves = "e4", nodes = 1e4) # nodes instead of depth, three lines
+#'   analyse(moves = "e4", nodes = 1e4) # nodes instead of depth, this call only
 #'   sf_options(old)
 #' }
 sf_options <- function(..., engine = sf_default()) {
-  args <- list(...)
-  if (!length(args)) return(settings_table(engine))
-  if (length(args) == 1L && is.null(names(args)) && is.list(args[[1L]])) args <- args[[1L]]
-  if (!length(args)) return(invisible(list()))
-
-  # Check the names (and resolve option spellings) the same way the search
-  # functions do. NULLs (unset) are kept: split_engine_args() only reads
-  # the names, and subsetting a list keeps NULL elements.
-  split <- split_engine_args(engine, args)
-  if ("searchmoves" %in% names(split$limits)) {
-    sf_abort(
-      "`searchmoves` depends on the position, so it can't be a session default.",
-      class = "stockfishR_bad_argument"
-    )
-  }
-  for (nm in names(split$options)) check_option_value(engine, nm, split$options[[nm]])
-  new <- c(split$limits, split$options)
-
-  old <- the$settings[names(new)]
-  names(old) <- names(new)   # unset ones come back as NULL, under their name
-  for (nm in names(new)) {
-    if (is.null(new[[nm]])) {
-      the$settings[[nm]] <- NULL
-      # Put the shared engine back to the engine's own default, rather than
-      # leaving the old session value on it
-      if (nm %in% names(split$options) && !is.null(the$engine) && the$engine$is_alive()) {
-        the$engine$set_option(nm, option_default(the$engine, nm))
-      }
-    } else {
-      the$settings[[nm]] <- new[[nm]]
-    }
-  }
-  invisible(old)
+  if (!...length()) return(settings_table(engine))
+  engine$set_defaults(...)
 }
 
 # The listing returned by sf_options(): search limits first, then the
 # engine's options (without buttons).
 settings_table <- function(engine) {
   limits <- setdiff(search_limit_names(), "searchmoves")
-  go_def <- formals(Stockfish$public_methods$go)
   opts   <- engine$options
   opts   <- opts[opts$type != "button", , drop = FALSE]
-  session <- function(nm) {
-    v <- the$settings[[nm]]
+  args   <- c(limits, arg_name(opts$name))
+  def    <- engine$defaults
+  value  <- function(nm) {
+    v <- def[[nm]]
     if (is.null(v)) NA_character_ else uci_value(v)
   }
   data.frame(
-    arg              = c(limits, arg_name(opts$name)),
+    arg              = args,
     name             = c(limits, opts$name),
     kind             = c(rep("limit", length(limits)), rep("option", nrow(opts))),
-    session          = vapply(c(limits, opts$name), session, "", USE.NAMES = FALSE),
-    default          = c(
-      vapply(limits, function(l) if (is.null(go_def[[l]])) NA_character_ else uci_value(go_def[[l]]), ""),
-      opts$default
-    ),
+    value            = vapply(args, value, "", USE.NAMES = FALSE),
+    default          = c(ifelse(limits == "timeout", uci_value(go_timeout), NA_character_), opts$default),
     type             = c(rep("spin", length(limits)), opts$type),
     min              = c(rep(NA_real_, length(limits)), opts$min),
     max              = c(rep(NA_real_, length(limits)), opts$max),
@@ -277,6 +266,10 @@ settings_table <- function(engine) {
     row.names        = NULL
   )
 }
+
+# Seconds `$go()` waits for the engine's answer when neither the call nor
+# the engine's defaults give a `timeout`.
+go_timeout <- 3600
 
 # The engine's advertised default for an option, as an R value.
 option_default <- function(engine, name) {
@@ -331,33 +324,117 @@ arg_key <- function(x) gsub("[ _.]", "", tolower(x))
 arg_name <- function(x) gsub("[^a-z0-9_]+", "_", tolower(x))
 
 # Collect a wrapper's engine arguments: the `engine_formals` it has (those
-# not NULL) plus whatever it got in `...`, merged over the session defaults
-# from sf_options(). Call it from the wrapper itself, so that `env` is the
-# wrapper's frame.
+# not NULL) plus whatever it got in `...`, with the engine's default search
+# limits filled in (see merge_limits()). Call it from the wrapper itself, so
+# that `env` is the wrapper's frame.
 #
-# Session options are set on `engine` here and left there (a no-op once the
-# engine has them). The per-call options come back in `$options`, for the
-# wrapper to apply with local_engine_options().
+# The engine's default options are already on the engine, so only the
+# per-call options come back in `$options`, for the wrapper to apply with
+# local_engine_options().
 engine_args <- function(engine, ..., env = parent.frame()) {
   have   <- intersect(engine_formals, ls(env))
   formal <- Filter(Negate(is.null), mget(have, envir = env))
   call   <- split_engine_args(engine, c(formal, list(...)))
+  list(limits = merge_limits(call$limits, engine$defaults), options = call$options)
+}
 
-  sess     <- the$settings
-  is_limit <- names(sess) %in% search_limit_names()
-  for (nm in names(sess)[!is_limit]) {
-    if (!identical(uci_value(engine$get_option(nm)), uci_value(sess[[nm]]))) {
-      engine$set_option(nm, sess[[nm]])
-    }
-  }
+# The search limits a call uses: its own `limits`, over the default ones in
+# `defaults` (a list as from `engine$defaults`, which may also hold
+# options). A call that bounds its own search drops all of the default
+# bounds, so a default `movetime` doesn't also cap a call's `depth`.
+# `$go()` applies the same rule.
+merge_limits <- function(limits, defaults) {
+  d <- defaults[intersect(names(defaults), search_limit_names())]
+  if (any(names(limits) %in% budget_limits)) d <- d[!names(d) %in% budget_limits]
+  d[names(limits)] <- limits
+  d
+}
 
-  # A call that bounds its own search drops the session's bounds
-  s_lim <- sess[is_limit]
-  if (any(names(call$limits) %in% budget_limits)) {
-    s_lim <- s_lim[!names(s_lim) %in% budget_limits]
+# Settings given as `...`: named values, or unnamed lists of them (e.g. a
+# saved configuration, or what sf_options() returned), spliced in. Unnamed
+# non-lists are kept, for split_engine_args() to reject.
+splice_settings <- function(args) {
+  nms <- names(args) %||% rep("", length(args))
+  out <- list()
+  for (i in seq_along(args)) {
+    out <- if (!nzchar(nms[i]) && is.list(args[[i]])) c(out, args[[i]]) else c(out, args[i])
   }
-  s_lim[names(call$limits)] <- call$limits
-  list(limits = s_lim, options = call$options)
+  out
+}
+
+# Check a default search limit before storing it: a single positive number.
+# NULL is fine (it unsets).
+check_limit_value <- function(name, value) {
+  if (is.null(value)) return(invisible())
+  if (!is.numeric(value) || length(value) != 1L || is.na(value) || value <= 0) {
+    sf_abort("`", name, "` must be a single positive number.", class = "stockfishR_bad_argument")
+  }
+  invisible()
+}
+
+# "depth = 12, skill_level = 5, uci_showwdl = TRUE": settings as R code,
+# for printing an engine.
+format_settings <- function(x) {
+  val <- vapply(
+    x,
+    function(v) if (is.character(v)) encodeString(v, quote = "\"") else format(v, scientific = FALSE),
+    ""
+  )
+  paste(names(x), val, sep = " = ", collapse = ", ")
+}
+
+# ---- Name clashes -------------------------------------------------------------
+#
+# Engine options are passed by name alongside the functions' own arguments,
+# so an option whose name matched one of those arguments (an engine with an
+# option called `Fen` or `Engine`, say) would be swallowed by the argument
+# and couldn't be given that way. Search limits are matched before options,
+# so an option named like a limit is shadowed too. Stockfish has no such
+# option, but the set depends on the binary (and on forks), so each engine
+# checks at startup and warns.
+
+# Argument names an engine option can't use: every argument of the
+# functions that take settings by name, other than the option formals
+# themselves (`multipv`, `threads`, `hash`) and `...`, plus the search
+# limits.
+reserved_arg_names <- function() {
+  fns <- list(
+    analyse_position,
+    compare_moves,
+    best_move,
+    position_eval,
+    threats,
+    analyse_game,
+    rank_moves,
+    play_engine,
+    sf_options,
+    Stockfish$public_methods$initialize,
+    Stockfish$public_methods$analyse,
+    Stockfish$public_methods$compare_moves
+  )
+  nms <- unique(unlist(lapply(fns, function(f) names(formals(f)))))
+  union(setdiff(nms, c("...", "multipv", "threads", "hash")), search_limit_names())
+}
+
+# Warn (class `stockfishR_option_clash`) about any option in `options` (an
+# engine's `$options`) that can't be given by name because of a clash.
+warn_option_clashes <- function(options, id) {
+  settable <- options$type != "button"
+  hit      <- options$name[settable & arg_key(options$name) %in% arg_key(reserved_arg_names())]
+  if (!length(hit)) return(invisible(character()))
+  warning(structure(
+    class = c("stockfishR_option_clash", "warning", "condition"),
+    list(
+      message = paste0(
+        id, " has option", if (length(hit) > 1) "s", " ",
+        paste0("`", hit, "`", collapse = ", "),
+        " named like an argument of stockfishR's functions, so it can't be ",
+        "given by name. Set it with engine$set_option() instead."
+      ),
+      call = NULL
+    )
+  ))
+  invisible(hit)
 }
 
 # Split `args` (a named list of engine arguments) into search
@@ -378,6 +455,12 @@ split_engine_args <- function(engine, args) {
   is_limit <- nms %in% search_limit_names()
   limits   <- args[is_limit]
   rest     <- args[!is_limit]
+  if (anyDuplicated(names(limits))) {
+    sf_abort(
+      "`", names(limits)[anyDuplicated(names(limits))], "` is given more than once.",
+      class = "stockfishR_bad_argument"
+    )
+  }
   if (!length(rest)) return(list(limits = limits, options = list()))
 
   opts <- engine$options

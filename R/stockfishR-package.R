@@ -36,6 +36,17 @@
 #' with, endorsed by or supported by the Stockfish project or its developers.
 #' Report problems with it at <https://github.com/dpfle/stockfishR/issues>.
 #'
+#' @section Options:
+#' R options that change how the package behaves, set with [options()]
+#' (e.g. in your `.Rprofile`):
+#'
+#' | Option                       | Default            | Meaning |
+#' |------------------------------|--------------------|---------|
+#' | `stockfishR.path`            | unset              | the engine binary; see [stockfish_path()] |
+#' | `stockfishR.defaults`        | `list(threads = 1)` | settings the shared engine starts with; see [sf_default()] |
+#' | `stockfishR.progress`        | `TRUE`             | show progress bars; see [stockfishR-progress] |
+#' | `stockfishR.startup_timeout` | `30`               | seconds to wait for an engine to start, in `Stockfish$new()` and `$restart()` |
+#'
 #' @section Errors:
 #' Errors raised by the package carry the class `stockfishR_error` plus a
 #' more specific class, so they can be caught selectively with

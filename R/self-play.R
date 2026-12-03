@@ -74,16 +74,19 @@ sf_player <- function(
 
   limited <- !is.null(elo) || !is.null(skill)
   opts    <- list(
-    Threads           = threads,
-    Hash              = hash,
-    UCI_LimitStrength = !is.null(elo),
-    `Skill Level`     = if (is.null(skill)) 20 else skill,
+    threads           = threads,
+    hash              = hash,
+    uci_limitstrength = !is.null(elo),
+    skill_level       = if (is.null(skill)) 20 else skill,
     # A weakened engine picks among its top 4 lines internally; reporting
     # the same 4 costs nothing extra and gives the engine's own score for
     # whichever move it picks.
-    MultiPV           = if (limited) 4 else 1
+    multipv           = if (limited) 4 else 1
   )
-  engine <- Stockfish$new(path = path, options = utils::modifyList(opts, options))
+  # `options` may use the engine's spelling (`Skill Level`); match on
+  # argument names so it replaces ours rather than duplicating them
+  if (length(options)) names(options) <- arg_name(names(options))
+  engine <- Stockfish$new(path, utils::modifyList(opts, options))
 
   if (!is.null(elo)) {
     # The accepted range depends on the engine version, so read it from

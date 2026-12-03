@@ -57,8 +57,8 @@
 #' (`Rscript`, knitr, tests).
 #'
 #' This is a display setting, not an engine option, so it is not set with
-#' `$set_option()` or [sf_options()]; those are for the engine's own UCI
-#' options.
+#' `$set_option()` or [sf_options()]; those are for the engine's own
+#' settings.
 #'
 #' @name stockfishR-progress
 NULL

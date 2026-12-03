@@ -35,7 +35,7 @@
 #' @details
 #' **Search limits** (`depth`, `nodes`, `movetime`, and `mate`,
 #' `searchmoves`, `timeout` in `...`) are passed to `$go()`. If none of
-#' `depth`, `nodes`, `movetime` or `mate` is given, here or as a session
+#' `depth`, `nodes`, `movetime` or `mate` is given, here or as an engine
 #' default, the search uses `r fallback_doc("search")`, and the first time
 #' that happens in a session a message says so. For reproducible results
 #' give `depth` or `nodes`: a `movetime` search reaches a different depth
@@ -44,10 +44,11 @@
 #' only: the engine's previous values are restored when it returns, even on
 #' error.
 #'
-#' An argument left `NULL` falls back to the session default set with
-#' [sf_options()], if there is one, and otherwise to the engine's current
-#' value. [sf_options()] also lists every argument the engine accepts. The
-#' engine used is the shared one from [sf_default()] unless `engine` is
+#' Every argument here applies to this call only. An argument left `NULL`
+#' falls back to the engine's default: set with [sf_options()] for the
+#' shared engine, or given to `Stockfish$new()` or `$set_defaults()` for
+#' your own. [sf_options()] also lists every argument the engine accepts.
+#' The engine used is the shared one from [sf_default()] unless `engine` is
 #' given.
 #'
 #' @param fen FEN of the starting position, or `NULL` for the standard
@@ -57,7 +58,7 @@
 #' @param depth Search depth, in plies.
 #' @param nodes Number of positions to search.
 #' @param movetime Time to search, in milliseconds. If no search limit is
-#'   given (here or in [sf_options()]), `r fallback_doc("search")`.
+#'   given (here or as the engine's default), `r fallback_doc("search")`.
 #' @param multipv Number of lines (principal variations) to report, best
 #'   first. Engine option `MultiPV`.
 #' @param threads Number of search threads. Engine option `Threads`.
@@ -83,7 +84,7 @@
 #'   score from White's view (`score_white`), the search `depth`, the best
 #'   move (`bestmove`, UCI) and the position's `fen`.
 #' @seealso [legal_moves()] and [fen_after()] for position queries;
-#'   [sf_options()] to list arguments and set session defaults.
+#'   [sf_options()] to list arguments and set defaults.
 #' @export
 #' @examples
 #' if (!is.na(stockfish_path(required = FALSE))) {

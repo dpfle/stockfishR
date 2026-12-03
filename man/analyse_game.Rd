@@ -40,7 +40,7 @@ vector of moves, one per element, in SAN (e.g. \code{c("e4", "e5", "Nf3")})
 or UCI (e.g. \code{c("e2e4", "e7e5")}), mixed if you like.}
 
 \item{depth, nodes, movetime}{Search limits per position. With none given
-here or in \code{\link[=sf_options]{sf_options()}}, \code{depth = 18}, the same for
+here or as the engine's default (see \code{\link[=sf_options]{sf_options()}}), \code{depth = 18}, the same for
 every move.}
 
 \item{threads, hash, ...}{Engine options for this run, and any other search

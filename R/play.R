@@ -18,7 +18,8 @@
 #' @param elo Engine strength in Elo (see [sf_player()] for the range), or
 #'   `NULL` for full strength.
 #' @param depth,nodes,movetime Search limits for the engine's moves. With
-#'   none given here or in [sf_options()], `r fallback_doc("play")`.
+#'   none given here or as the engine's default (see [sf_options()]),
+#'   `r fallback_doc("play")`.
 #' @param threads,hash,... Engine options for this game, and any other
 #'   search limits or engine options in `...`, as for [analyse()].
 #' @param fen Starting FEN, or `NULL` for the standard start.

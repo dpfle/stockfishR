@@ -23,8 +23,10 @@ caused it. \verb{$go()} blocks until the search finishes.
 engines (Stockfish 16 and earlier) silently stop at an illegal move; that
 is detected and reported as a \code{stockfishR_illegal_move} error, and the
 engine is left in the position reached before the bad move. Newer engines
-(Stockfish 17 and later) exit on an illegal move or malformed FEN; that is
-reported as a \code{stockfishR_engine_dead} error, after which \verb{$restart()}
+(Stockfish 17 and later) exit on an illegal move; \verb{$position()} then
+restarts the engine (same options, starting position) and raises the same
+\code{stockfishR_illegal_move} error. They also exit on a malformed FEN; that
+is reported as a \code{stockfishR_engine_dead} error, after which \verb{$restart()}
 starts a fresh process with the same options.
 
 \strong{Scores} are reported from the side to move's point of view, as UCI
@@ -37,13 +39,21 @@ Time-based limits (\code{movetime}) and multiple threads do not.
 }
 \examples{
 if (!is.na(stockfish_path(required = FALSE))) {
-  sf <- Stockfish$new(options = list(Threads = 1, Hash = 16))
+  # Settings given here are this engine's defaults
+  sf <- Stockfish$new(threads = 1, hash = 16, depth = 12)
   sf
 
-  # Search the position after 1. e4 e5 2. Nf3
-  res <- sf$analyse(moves = c("e4", "e5", "Nf3"), depth = 12)
+  # Search the position after 1. e4 e5 2. Nf3 (to depth 12)
+  res <- sf$analyse(moves = c("e4", "e5", "Nf3"))
   res$bestmove
   res$final
+
+  # Arguments to a search apply to that search only ...
+  sf$analyse(moves = c("e4", "e5", "Nf3"), depth = 8, multipv = 3)
+  # ... defaults change only through the setter
+  old <- sf$set_defaults(depth = 10, multipv = 2)
+  sf$defaults
+  sf$set_defaults(old)   # undo
 
   # Compare a few candidate moves for Black
   sf$compare_moves(
@@ -69,6 +79,12 @@ one row per option: \code{name}, \code{type} (\code{spin}, \code{check}, \code{c
 allowed values of a \code{combo}, separated by \code{|}). Read-only; use
 \verb{$set_option()} to change a value and \verb{$get_option()} to read one.}
 
+    \item{\code{defaults}}{This engine's defaults, as a named list (read-only):
+the default search limits, then every engine option whose value
+differs from the engine's own default, under the argument names
+used by \verb{$set_defaults()} (e.g. \code{depth}, \code{multipv}, \code{skill_level}).
+Change them with \verb{$set_defaults()}.}
+
     \item{\code{fen}}{FEN of the current position (read-only). Updated by
 \verb{$position()}.}
 
@@ -89,6 +105,7 @@ allowed values of a \code{combo}, separated by \code{|}). Read-only; use
     \item \href{#method-Stockfish-command}{\code{Stockfish$command()}}
     \item \href{#method-Stockfish-set_option}{\code{Stockfish$set_option()}}
     \item \href{#method-Stockfish-get_option}{\code{Stockfish$get_option()}}
+    \item \href{#method-Stockfish-set_defaults}{\code{Stockfish$set_defaults()}}
     \item \href{#method-Stockfish-new_game}{\code{Stockfish$new_game()}}
     \item \href{#method-Stockfish-position}{\code{Stockfish$position()}}
     \item \href{#method-Stockfish-legal_moves}{\code{Stockfish$legal_moves()}}
@@ -104,11 +121,29 @@ allowed values of a \code{combo}, separated by \code{|}). Read-only; use
 \if{html}{\out{<a id="method-Stockfish-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-initialize}{}}}
 \subsection{\code{Stockfish$new()}}{
-  Start the engine, complete the UCI handshake and apply any startup
-options.
+  Start the engine, complete the UCI handshake and apply any settings
+given. The engine has \code{getOption("stockfishR.startup_timeout", 30)}
+seconds to start.
+
+Settings are given by name, in snake_case, exactly as in the search
+functions such as \code{\link[=analyse]{analyse()}}: search limits (\code{depth}, \code{nodes},
+\code{movetime}, \code{mate}) and engine options (\code{multipv}, \code{threads},
+\code{hash}, \code{skill_level}, \code{uci_showwdl}, ...). They become this
+engine's \strong{defaults}: options are set on the engine, and limits are
+used by every search that doesn't give its own. Change them later
+with \verb{$set_defaults()}; see that method for the rules.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$new(path = stockfish_path(), options = list(), timeout = 30)}
+    \preformatted{Stockfish$new(
+  path = stockfish_path(),
+  ...,
+  depth = NULL,
+  nodes = NULL,
+  movetime = NULL,
+  multipv = NULL,
+  threads = NULL,
+  hash = NULL
+)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -118,10 +153,15 @@ options.
 \code{\link[=stockfish_path]{stockfish_path()}}, which checks \code{STOCKFISH_PATH} and common
 install locations. Any Stockfish version or Stockfish-based fork
 works; see "Other engines" in \code{\link[=stockfish_path]{stockfish_path()}}.}
-      \item{\code{options}}{Named list of UCI options to set at startup, e.g.
-\code{list(Threads = 1, Hash = 64, UCI_ShowWDL = TRUE)}. Names are
-matched case-insensitively.}
-      \item{\code{timeout}}{Seconds to wait for the engine to start.}
+      \item{\code{...}}{Other default search limits and engine options by name,
+e.g. \code{skill_level = 5} or \code{uci_showwdl = TRUE}. Names are matched
+ignoring case, spaces and underscores; \code{\link[=sf_options]{sf_options()}} lists them
+all. A single unnamed list of settings, e.g. a saved configuration
+or the value of \verb{$defaults}, is also accepted.}
+      \item{\code{depth, nodes, movetime}}{Default search limits: depth in plies,
+number of positions, or time in milliseconds.}
+      \item{\code{multipv, threads, hash}}{Engine options \code{MultiPV} (lines to
+report), \code{Threads} and \code{Hash} (table size in MB).}
     }
     \if{html}{\out{</div>}}
   }
@@ -166,19 +206,13 @@ Safe to call on an engine that has already stopped.
 \if{latex}{\out{\hypertarget{method-Stockfish-restart}{}}}
 \subsection{\code{Stockfish$restart()}}{
   Stop the engine if it is running and start a fresh process from the
-same binary, re-applying every option set so far. Use this after the
-engine has exited (e.g. on an illegal move under Stockfish 17+). The
-position is reset to the starting position.
+same binary, re-applying every option set so far (the engine's
+defaults are kept). Use this after the engine has exited. (An illegal
+move in \verb{$position()} restarts it by itself: Stockfish 17+ exits on
+one.) The position is reset to the starting position.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Stockfish$restart(timeout = 30)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{timeout}}{Seconds to wait for the engine to start.}
-    }
+    \preformatted{Stockfish$restart()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
@@ -267,8 +301,11 @@ terminator. Not reliable for \verb{go perft}, which can print after
 \if{html}{\out{<a id="method-Stockfish-set_option"></a>}}
 \if{latex}{\out{\hypertarget{method-Stockfish-set_option}{}}}
 \subsection{\code{Stockfish$set_option()}}{
-  Set a UCI option. The name is matched case-insensitively against the
-options the engine advertised at startup (see the \code{options} field).
+  Set a UCI option, by the engine's own name. The name is matched
+case-insensitively against the options the engine advertised at
+startup (see the \code{options} field). The value stays until changed, so
+it's the engine's default for that option: \code{sf$set_option("Hash", 256)} is the same as \code{sf$set_defaults(hash = 256)}. This is also how
+to press a button option such as \code{"Clear Hash"}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Stockfish$set_option(name, value = NULL)}
@@ -311,6 +348,54 @@ command to query an option, so this is the object's record.)
   \subsection{Returns}{
     The value: as set, or the default as a string (converted to
 a number for \code{spin} options and a logical for \code{check} options).
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Stockfish-set_defaults"></a>}}
+\if{latex}{\out{\hypertarget{method-Stockfish-set_defaults}{}}}
+\subsection{\code{Stockfish$set_defaults()}}{
+  Set or unset this engine's defaults: search limits and engine
+options that apply to every search unless the search is given its
+own. Works like base R's \code{\link[=options]{options()}}: settings are given by name
+(or as one unnamed list), \code{name = NULL} unsets one, and the previous
+values are returned invisibly, so \code{sf$set_defaults(old)} undoes a
+change. \code{\link[=sf_options]{sf_options()}} does the same for the shared engine.
+
+\strong{The rule:} an argument to a search (\code{sf$analyse(depth = 20)},
+\code{analyse(multipv = 3)}) applies to that search only. Defaults change
+only through this method (or \code{\link[=sf_options]{sf_options()}}, or \verb{$set_option()} for
+an option). So after \code{sf$analyse(movetime = 5000)}, the next
+\code{sf$analyse()} is back to the default.
+
+\strong{Precedence}, highest first: the search's own arguments, then this
+engine's defaults, then (for the functions such as \code{\link[=analyse]{analyse()}}, not
+the methods) a built-in fallback search limit. A search given any of
+\code{depth}, \code{nodes}, \code{movetime} or \code{mate} uses those \emph{instead of} the
+default ones, so a default \code{movetime} doesn't also cap a \code{depth}
+search; a default \code{timeout} still applies.
+
+A default option is set on the engine and left there, so an expensive
+option such as \code{hash} is changed once rather than on every search.
+Unsetting it (\code{hash = NULL}) puts back the engine's own default.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Stockfish$set_defaults(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{Settings as \code{name = value}, or \code{name = NULL} to unset one:
+search limits (\code{depth}, \code{nodes}, \code{movetime}, \code{mate}, \code{timeout}) and
+any engine option, named as for \verb{$new()}. A single unnamed list
+(as returned by an earlier call, or \verb{$defaults}) is also accepted.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The previous values of the settings given, invisibly, as a
+named list (\code{NULL} for one that wasn't set).
   }
 }
 
@@ -397,9 +482,10 @@ stalemate).
 \if{latex}{\out{\hypertarget{method-Stockfish-go}{}}}
 \subsection{\code{Stockfish$go()}}{
   Search the current position. At least one limit is required, since an
-unlimited search never returns. If several are given, the search stops
-at whichever is reached first. For reproducible results use
-\code{Threads = 1} and a \code{nodes} limit rather than \code{movetime}.
+unlimited search never returns: given here, or else the engine's
+default limits (see \verb{$set_defaults()}). If several are given, the
+search stops at whichever is reached first. For reproducible results
+use \code{threads = 1} and a \code{nodes} limit rather than \code{movetime}.
 
 Pressing Esc / Ctrl-C during a long search stops the engine cleanly
 and raises a \code{stockfishR_interrupted} error; the engine stays usable.
@@ -416,7 +502,7 @@ turns it off.
   movetime = NULL,
   mate = NULL,
   searchmoves = NULL,
-  timeout = 3600,
+  timeout = NULL,
   progress = getOption("stockfishR.progress", TRUE)
 )}
     \if{html}{\out{</div>}}
@@ -431,7 +517,8 @@ turns it off.
       \item{\code{searchmoves}}{Optional character vector of UCI moves. If given,
 only these moves are searched at the root. Each must be legal in the
 current position.}
-      \item{\code{timeout}}{Seconds R waits for \code{bestmove} before giving up.}
+      \item{\code{timeout}}{Seconds R waits for \code{bestmove} before giving up:
+the engine's default \code{timeout} if it has one, else 3600.}
       \item{\code{progress}}{Whether to show a progress bar if the search runs
 long (interactive sessions only; see \link{stockfishR-progress}).
 Defaults to the \code{stockfishR.progress} option, \code{TRUE} if unset.}
@@ -452,12 +539,12 @@ in SAN) and \code{info} (every scored info line the engine printed).
 \subsection{\code{Stockfish$analyse()}}{
   Set a position and search it: \verb{$position()} followed by \verb{$go()}.
 
-UCI options given here (e.g. \code{multipv = 3}, \code{hash = 256}) apply to
-this search only: the engine's previous values are put back when it
-returns, even on error or interrupt. To change an option for good,
-use \verb{$set_option()}. Unlike the function \code{\link[=analyse]{analyse()}}, the method
-doesn't use session defaults from \code{\link[=sf_options]{sf_options()}} and has no fallback
-search limit.
+Everything given here applies to this search only. Engine options
+(e.g. \code{multipv = 3}, \code{hash = 256}) are put back to the engine's
+defaults when it returns, even on error or interrupt; search limits
+not given come from the engine's defaults (see \verb{$set_defaults()}).
+Unlike the function \code{\link[=analyse]{analyse()}}, the method has no fallback search
+limit: with none given and no default, it's an error.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Stockfish$analyse(

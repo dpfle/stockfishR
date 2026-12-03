@@ -630,7 +630,7 @@ verify_engine <- function(path) {
   Sys.chmod(path, "755")
   tryCatch(
     {
-      sf <- Stockfish$new(path = path, options = list(Threads = 1, Hash = 16), timeout = 20)
+      sf <- Stockfish$new(path = path, threads = 1, hash = 16)
       on.exit(sf$quit(), add = TRUE)
       res <- sf$analyse(depth = 5, timeout = 60)
       if (!grepl("^[a-h][1-8][a-h][1-8]", res$bestmove)) NA_character_ else sf$id

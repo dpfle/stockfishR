@@ -26,6 +26,63 @@ test_that("options are matched case-insensitively and remembered", {
   expect_no_error(sf$set_option("Clear Hash"))           # a button, no value
 })
 
+test_that("Stockfish$new() takes flat settings, which become its defaults", {
+  path <- skip_if_no_engine()
+  sf   <- Stockfish$new(path, threads = 1, hash = 16, depth = 6, skill_level = 10, uci_showwdl = TRUE)
+  withr::defer(sf$quit())
+  expect_identical(sf$get_option("Skill Level"), 10)
+  expect_identical(sf$get_option("UCI_ShowWDL"), TRUE)
+  expect_identical(
+    sf$defaults,
+    list(depth = 6, skill_level = 10, uci_showwdl = TRUE)
+  )
+  expect_output(print(sf), "defaults: depth = 6, skill_level = 10, uci_showwdl = TRUE")
+  expect_error(sf$defaults <- list(), class = "stockfishR_read_only")
+
+  # A single unnamed list works too, e.g. the defaults of another engine
+  sf2 <- Stockfish$new(path, sf$defaults)
+  withr::defer(sf2$quit())
+  expect_identical(sf2$defaults, sf$defaults)
+
+  # `timeout` is the search timeout, a default like the others
+  withr::local_options(stockfishR.startup_timeout = 10)
+  sf3 <- Stockfish$new(path, timeout = 120)
+  withr::defer(sf3$quit())
+  expect_identical(sf3$defaults, list(timeout = 120))
+
+  expect_error(Stockfish$new(path, depht = 6), "depht", class = "stockfishR_bad_argument")
+  expect_error(Stockfish$new(list(depth = 6)), "give the path first", class = "stockfishR_bad_argument")
+  expect_error(Stockfish$new(path, multipv = 0), "from 1 to")
+})
+
+test_that("$go() and $analyse() use the default limits unless given their own", {
+  sf <- local_engine(depth = 5)
+  res <- sf$go()
+  expect_equal(max(res$info$depth), 5)
+  res <- sf$analyse(moves = "e2e4", nodes = 2000)          # replaces the default bound
+  expect_lt(max(res$info$nodes), 10000)
+  expect_equal(max(sf$analyse(moves = "e2e4")$info$depth), 5)   # one-off
+
+  sf$set_defaults(depth = NULL)
+  expect_error(sf$go(), "set_defaults", class = "stockfishR_bad_argument")
+})
+
+test_that("$set_defaults() sets, unsets and survives a restart", {
+  sf  <- local_engine()
+  old <- sf$set_defaults(movetime = 50, multipv = 2, `Skill Level` = 3)
+  expect_identical(old, list(movetime = NULL, multipv = NULL, skill_level = NULL))
+  expect_identical(sf$defaults, list(movetime = 50, multipv = 2, skill_level = 3))
+
+  sf$restart()
+  expect_identical(sf$defaults, list(movetime = 50, multipv = 2, skill_level = 3))
+  expect_identical(sf$get_option("MultiPV"), 2)
+
+  expect_identical(sf$set_defaults(old), list(movetime = 50, multipv = 2, skill_level = 3))
+  expect_identical(sf$defaults, list())
+  expect_identical(sf$get_option("Skill Level"), 20)
+  expect_identical(sf$set_defaults(), list())
+})
+
 test_that("position() tracks FEN and side to move", {
   sf <- local_engine()
   sf$position(moves = c("e2e4", "e7e5", "g1f3"))
@@ -86,7 +143,7 @@ test_that("score_white flips the score when Black is to move", {
 })
 
 test_that("MultiPV gives one final row per line, best first", {
-  sf <- local_engine(options = list(MultiPV = 3))
+  sf <- local_engine(multipv = 3)
   res <- sf$go(depth = 8)
   expect_identical(res$final$multipv, 1:3)
   expect_length(unique(res$final$move), 3)
@@ -138,7 +195,7 @@ test_that("checkmate and stalemate return bestmove (none)", {
 })
 
 test_that("quit() stops the engine and restart() brings it back with its options", {
-  sf <- local_engine(options = list(MultiPV = 2))
+  sf <- local_engine(multipv = 2)
   sf$quit()
   expect_false(sf$is_alive())
   expect_error(sf$go(depth = 1), class = "stockfishR_engine_dead")

@@ -13,10 +13,12 @@ skip_if_no_engine <- function() {
 }
 
 # Start a single-threaded engine that quits when the calling test ends.
-local_engine <- function(options = list(), env = parent.frame()) {
+# Settings in `...` are passed to Stockfish$new(), over threads = 1 and
+# hash = 16.
+local_engine <- function(..., env = parent.frame()) {
   path <- skip_if_no_engine()
-  opts <- utils::modifyList(list(Threads = 1, Hash = 16), options)
-  sf   <- Stockfish$new(path = path, options = opts)
+  opts <- utils::modifyList(list(threads = 1, hash = 16), list(...))
+  sf   <- Stockfish$new(path, opts)
   withr::defer(sf$quit(), envir = env)
   sf
 }
