@@ -136,6 +136,36 @@ test_that("go() needs a limit and returns an sf_search", {
   expect_output(print(res), "bestmove")
 })
 
+test_that("a bound the engine would read as \"no limit\" is an error, not an endless search", {
+  sf <- local_engine()
+  # Each of these would reach Stockfish as 0 or unreadable, so the search
+  # would never end; they must fail at once, before anything is sent
+  bad <- list(
+    list(depth = 0),
+    list(depth = NA),
+    list(depth = 0.5),
+    list(depth = c(5, 6)),
+    list(nodes = -1),
+    list(nodes = Inf),
+    list(movetime = "100"),
+    list(mate = 0),
+    list(depth = 5, timeout = 0)
+  )
+  for (args in bad) {
+    t0 <- Sys.time()
+    expect_error(do.call(sf$go, args), class = "stockfishR_bad_argument")
+    expect_lt(as.numeric(difftime(Sys.time(), t0, units = "secs")), 2)
+  }
+  expect_error(sf$analyse(depth = 0), "positive whole number", class = "stockfishR_bad_argument")
+  expect_error(sf$set_defaults(depth = 2.5), class = "stockfishR_bad_argument")
+  expect_error(analyse(depth = 0, engine = sf), class = "stockfishR_bad_argument")
+  expect_error(analyse_game(c("e4", "e5"), nodes = 0, engine = sf), class = "stockfishR_bad_argument")
+
+  # The engine is untouched and still answers; timeout needn't be whole
+  res <- sf$go(depth = 3, timeout = 2.5)
+  expect_s3_class(res, "sf_search")
+})
+
 test_that("score_white flips the score when Black is to move", {
   sf  <- local_engine()
   res <- sf$analyse(moves = "e2e4", depth = 6)
@@ -237,6 +267,7 @@ test_that("quit() stops the engine and restart() brings it back with its options
 
 test_that("a missing binary is a clear error", {
   expect_error(Stockfish$new(path = tempfile()), class = "stockfishR_no_engine")
+  expect_error(Stockfish$new(path = tempdir()), class = "stockfishR_no_engine")   # a folder
 })
 
 test_that("$analyse() and $compare_moves() take one-off UCI options", {

@@ -111,7 +111,7 @@ test_that("a search with the bar shown gives the same kind of result", {
 
   # progress = FALSE draws nothing
   out <- utils::capture.output(
-    sf$analyse(moves = "e4", movetime = 300, progress = FALSE),
+    invisible(sf$analyse(moves = "e4", movetime = 300, progress = FALSE)),
     type = "message"
   )
   expect_length(out, 0)

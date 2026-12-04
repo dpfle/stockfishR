@@ -12,18 +12,26 @@
 #'
 #' Mate in \eqn{n} becomes \eqn{\pm(\mathtt{mate\_cp} - n)}, so every mate
 #' outranks every centipawn score and faster mates outrank slower ones.
+#' Mate in 0 (the side to move is checkmated) becomes `-mate_cp`.
 #' Useful for sorting or ranking moves; the values for mates are only an
 #' ordering, not an evaluation. Vectorised.
 #'
 #' @param score,score_type Engine scores and their types (`"cp"` or
 #'   `"mate"`), as in an [sf_search] table.
-#' @param mate_cp The value a mate in 0 maps to.
+#' @param mate_cp The size of a mate score: mate in \eqn{n} maps to
+#'   \eqn{\pm(\mathtt{mate\_cp} - n)}.
 #' @return Numeric scores.
 #' @export
 #' @examples
 #' score_to_cp(c(35, 2, -4), c("cp", "mate", "mate"))
 score_to_cp <- function(score, score_type, mate_cp = 10000) {
-  ifelse(score_type == "mate", sign(score) * (mate_cp - abs(score)), score)
+  # UCI's `mate 0` means the side to move is mated: the worst score there
+  # is, though sign(0) would make it 0
+  ifelse(
+    score_type == "mate",
+    ifelse(score == 0, -mate_cp, sign(score) * (mate_cp - abs(score))),
+    score
+  )
 }
 
 # ---- Analysis ------------------------------------------------------------
@@ -381,7 +389,11 @@ as_game <- function(game, fen = NULL, engine) {
       headers = character()
     )
   } else if (is.character(game) && length(game)) {
-    game <- read_pgn_moves(game, engine = engine)
+    # PGN: the moves are read from `fen` when given, else from the PGN's
+    # own FEN tag (or the standard start)
+    game     <- read_pgn_text(game)
+    game$fen <- fen %||% game$fen
+    game$uci <- san_to_uci(game$san, fen = game$fen, engine = engine)
   } else {
     sf_abort(
       "`game` must be a PGN path or text, a read_pgn_moves() list, or a vector of moves.",

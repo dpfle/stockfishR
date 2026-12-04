@@ -10,7 +10,8 @@ score_to_cp(score, score_type, mate_cp = 10000)
 \item{score, score_type}{Engine scores and their types (\code{"cp"} or
 \code{"mate"}), as in an \link{sf_search} table.}
 
-\item{mate_cp}{The value a mate in 0 maps to.}
+\item{mate_cp}{The size of a mate score: mate in \eqn{n} maps to
+\eqn{\pm(\mathtt{mate\_cp} - n)}.}
 }
 \value{
 Numeric scores.
@@ -18,6 +19,7 @@ Numeric scores.
 \description{
 Mate in \eqn{n} becomes \eqn{\pm(\mathtt{mate\_cp} - n)}, so every mate
 outranks every centipawn score and faster mates outrank slower ones.
+Mate in 0 (the side to move is checkmated) becomes \code{-mate_cp}.
 Useful for sorting or ranking moves; the values for mates are only an
 ordering, not an evaluation. Vectorised.
 }

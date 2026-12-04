@@ -169,9 +169,27 @@ uci_to_san <- function(
 #' ruy <- read_pgn_moves(pgn)
 #' ruy$san
 read_pgn_moves <- function(pgn, engine = sf_default()) {
+  game <- read_pgn_text(pgn)
+  list(
+    san     = game$san,
+    uci     = san_to_uci(game$san, fen = game$fen, engine = engine),
+    fen     = game$fen,
+    headers = game$headers
+  )
+}
+
+# The first game of a PGN (a path, or the text) as SAN moves, starting FEN
+# (from a `FEN` tag, else NULL) and tags. Text only: the moves are not
+# checked or converted, so the caller can choose the starting position.
+read_pgn_text <- function(pgn) {
   is_file <- length(pgn) == 1L && !grepl("\n", pgn) && file.exists(pgn)
   text    <- if (is_file) readLines(pgn, warn = FALSE) else pgn
   text    <- unlist(strsplit(text, "\r?\n"))
+  # A byte order mark (some Windows tools write one) would hide the first tag
+  # (matched as bytes, so it works in any locale)
+  if (length(text) && startsWith(text[1], "\xef\xbb\xbf")) {
+    text[1] <- rawToChar(charToRaw(text[1])[-(1:3)])
+  }
 
   game    <- split_first_game(text)
   headers <- parse_tags(game$tags)
@@ -179,12 +197,7 @@ read_pgn_moves <- function(pgn, engine = sf_default()) {
   if (!length(san)) sf_abort("No moves found in the PGN.", class = "stockfishR_bad_argument")
 
   fen <- if ("FEN" %in% names(headers)) unname(headers[["FEN"]]) else NULL
-  list(
-    san     = san,
-    uci     = san_to_uci(san, fen = fen, engine = engine),
-    fen     = fen,
-    headers = headers
-  )
+  list(san = san, fen = fen, headers = headers)
 }
 
 # ---- Internal: SAN -> UCI ------------------------------------------------
@@ -331,8 +344,12 @@ restore_position <- function(engine, fen, moves) {
   if (engine$is_alive()) try(engine$position(fen = fen, moves = moves), silent = TRUE)
 }
 
-# Tag lines and movetext of the first game in a PGN.
+# Tag lines and movetext of the first game in a PGN. Lines starting with
+# `%` are escape lines, which the PGN standard says to ignore. The
+# movetext keeps its line breaks, which end `;` comments (see
+# parse_movetext()).
 split_first_game <- function(lines) {
+  lines      <- lines[!startsWith(lines, "%")]
   is_tag     <- grepl("^\\s*\\[\\w+\\s+\".*\"\\]\\s*$", lines)
   first_move <- which(!is_tag & nzchar(trimws(lines)))[1]
   if (is.na(first_move)) return(list(tags = lines[is_tag], movetext = ""))
@@ -340,24 +357,28 @@ split_first_game <- function(lines) {
   # The game ends where the next game's tags begin
   next_game <- which(is_tag & seq_along(lines) > first_move)[1]
   end       <- if (is.na(next_game)) length(lines) else next_game - 1L
-  body      <- sub(";.*$", "", lines[first_move:end])   # ; comments run to end of line
   list(
     tags     = lines[is_tag & seq_along(lines) < first_move],
-    movetext = paste(body, collapse = " ")
+    movetext = paste(lines[first_move:end], collapse = "\n")
   )
 }
 
-# Named character vector from tag lines like [White "Paul Morphy"].
+# Named character vector from tag lines like [White "Paul Morphy"]. Quotes
+# and backslashes escaped with a backslash (as as_pgn() writes them) are
+# unescaped.
 parse_tags <- function(tag_lines) {
   rx  <- "^\\s*\\[(\\w+)\\s+\"(.*)\"\\]\\s*$"
-  out <- sub(rx, "\\2", tag_lines)
+  out <- gsub("\\\\([\\\\\"])", "\\1", sub(rx, "\\2", tag_lines))
   names(out) <- sub(rx, "\\1", tag_lines)
   out
 }
 
 # SAN tokens from PGN movetext, with everything that isn't a move removed.
 parse_movetext <- function(movetext) {
-  x <- gsub("\\{[^}]*\\}", " ", movetext)    # {comments}, incl. [%clk ...]
+  # {comments} (incl. [%clk ...]) and ; comments, which run to the end of
+  # the line. One pass, left to right, so a ";" inside braces and a "{"
+  # after a ";" are both just comment text.
+  x <- gsub("\\{[^}]*\\}|;[^\n]*", " ", movetext, perl = TRUE)
   repeat {                                    # (variations), innermost first
     y <- gsub("\\([^()]*\\)", " ", x)
     if (identical(y, x)) break

@@ -209,7 +209,7 @@ Stockfish <- R6::R6Class(
       if (!is.character(path) || length(path) != 1L || is.na(path)) {
         sf_abort("`path` must be a single file path.", class = "stockfishR_bad_argument")
       }
-      if (!file.exists(path)) {
+      if (!file.exists(path) || dir.exists(path)) {
         sf_abort("No engine binary at '", path, "'.", class = "stockfishR_no_engine")
       }
       # Named formals first, then `...`, the same order as the wrappers.
@@ -569,8 +569,10 @@ Stockfish <- R6::R6Class(
     #' Search the current position. At least one limit is required, since an
     #' unlimited search never returns: given here, or else the engine's
     #' default limits (see `$set_defaults()`). If several are given, the
-    #' search stops at whichever is reached first. For reproducible results
-    #' use `threads = 1` and a `nodes` limit rather than `movetime`.
+    #' search stops at whichever is reached first. Each must be a positive
+    #' whole number: the engine reads 0 as "no limit", so anything else is
+    #' an error here rather than a search that never ends. For reproducible
+    #' results use `threads = 1` and a `nodes` limit rather than `movetime`.
     #'
     #' Pressing Esc / Ctrl-C during a long search stops the engine cleanly
     #' and raises a `stockfishR_interrupted` error; the engine stays usable.
@@ -605,6 +607,14 @@ Stockfish <- R6::R6Class(
       timeout     = NULL,
       progress    = getOption("stockfishR.progress", TRUE)
     ) {
+      # A bad bound (0, NA, a vector) would reach the engine as "no limit"
+      # and the search would never return, so check them first
+      check_limit_value("depth", depth)
+      check_limit_value("nodes", nodes)
+      check_limit_value("movetime", movetime)
+      check_limit_value("mate", mate)
+      check_limit_value("timeout", timeout)
+
       # c() drops NULLs, so this keeps only the limits that were given.
       # With none, use the engine's default ones (all of them or none: see
       # set_defaults()).

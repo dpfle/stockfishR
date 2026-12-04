@@ -63,6 +63,12 @@ test_that("sf_player() validates its settings", {
   expect_error(sf_player(skill = 21, path = path), class = "stockfishR_bad_argument")
   expect_error(sf_player(limits = list(), path = path), class = "stockfishR_bad_argument")
   expect_error(sf_player(limits = list(5), path = path), class = "stockfishR_bad_argument")
+  # Checked up front, not at the first move of a game
+  expect_error(sf_player(limits = list(foo = 1), path = path), "foo", class = "stockfishR_bad_argument")
+  expect_error(sf_player(limits = list(multipv = 3), path = path), class = "stockfishR_bad_argument")
+  expect_error(sf_player(limits = list(timeout = 5), path = path), class = "stockfishR_bad_argument")
+  expect_error(sf_player(limits = list(depth = 0), path = path), class = "stockfishR_bad_argument")
+  expect_error(sf_player(limits = list(nodes = NA), path = path), class = "stockfishR_bad_argument")
   expect_error(sf_player(elo = 100, path = path), "between")
 
   p <- sf_player(elo = 1500, limits = list(depth = 3), path = path)
@@ -160,4 +166,19 @@ test_that("the opening can be SAN, UCI or both", {
   g    <- self_play(p, p, opening = c("f3", "e7e5", "g4", "Qh4#"))
   expect_identical(g$moves$uci[1:4], c("f2f3", "e7e5", "g2g4", "d8h4"))
   expect_identical(g$termination, "checkmate")
+})
+
+test_that("self_play() from a finished position plays no moves", {
+  path   <- skip_if_no_engine()
+  player <- sf_player(limits = list(depth = 2), path = path)
+  withr::defer(player$engine$quit())
+  # Fool's mate: White is already mated
+  mated <- "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3"
+  game  <- self_play(player, player, fen = mated)
+  expect_identical(game$result, "0-1")
+  expect_identical(game$termination, "checkmate")
+  expect_identical(game$plies, 0L)
+  expect_equal(nrow(game$moves), 0)
+  expect_identical(game$fen_final, mated)
+  expect_match(game$pgn, "\n0-1\n$")
 })
