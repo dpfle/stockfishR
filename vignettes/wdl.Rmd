@@ -121,9 +121,11 @@ matplot(
   lty  = 1,
   lwd  = 2,
   col  = c("grey70", "grey40", "black"),
-  xlab = "Ply",
+  main = "The engine's win, draw and loss probabilities, move by move",
+  xlab = "Ply (half-move)",
   ylab = "Probability"
 )
+mtext("Nakamura vs Carlsen, 2016; after each move; depth 16", side = 3, line = 0.4, cex = 0.8)
 legend("left", c("White wins", "Draw", "Black wins"), col = c("grey70", "grey40", "black"), lwd = 2, bty = "n")
 ```
 

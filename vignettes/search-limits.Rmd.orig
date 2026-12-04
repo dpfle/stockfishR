@@ -15,6 +15,21 @@ knitr::opts_chunk$set(
   dpi       = 144,
   out.width = "100%"
 )
+# Mark the base R illustrations as such, in pale grey under the x axis
+setHook(
+  "plot.new",
+  function() {
+    graphics::mtext(
+      "Illustration, work in progress",
+      side = 1,
+      line = graphics::par("mar")[1] - 1,
+      adj  = 1,
+      cex  = 0.7,
+      col  = "grey70"
+    )
+  },
+  action = "replace"
+)
 ```
 
 ```{r}
@@ -84,19 +99,25 @@ plot(
   cost[, "nodes"],
   log  = "y",
   type = "b",
+  main = "Nodes searched to reach each depth",
   xlab = "Depth (plies)",
-  ylab = "Nodes searched (log scale)"
+  ylab = "Nodes (log scale)"
 )
+mtext("After 1. e4 e5 2. Nf3 Nc6 3. Bb5; hash cleared before each search", side = 3, line = 0.4, cex = 0.8)
 ```
 
 ```{r depth-score, fig.width = 6, fig.height = 3.5}
 plot(
   depths,
   cost[, "score"] / 100,
-  type = "b",
-  xlab = "Depth (plies)",
-  ylab = "Evaluation (pawns, White's view)"
+  type        = "b",
+  ylim        = range(0, cost[, "score"] / 100),
+  main        = "Evaluation by search depth",
+  xlab        = "Depth (plies)",
+  ylab        = "Evaluation (pawns)",
+  panel.first = abline(h = 0, col = "grey85", lend = "butt")
 )
+mtext("After 1. e4 e5 2. Nf3 Nc6 3. Bb5; White's point of view", side = 3, line = 0.4, cex = 0.8)
 ```
 
 The evaluation settles as the search deepens, but not monotonically: each

@@ -15,6 +15,21 @@ knitr::opts_chunk$set(
   dpi       = 144,
   out.width = "100%"
 )
+# Mark the base R illustrations as such, in pale grey under the x axis
+setHook(
+  "plot.new",
+  function() {
+    graphics::mtext(
+      "Illustration, work in progress",
+      side = 1,
+      line = graphics::par("mar")[1] - 1,
+      adj  = 1,
+      cex  = 0.7,
+      col  = "grey70"
+    )
+  },
+  action = "replace"
+)
 ```
 
 ```{r}
@@ -79,9 +94,11 @@ matplot(
   lty  = 1,
   lwd  = 2,
   col  = c("grey70", "grey40", "black"),
-  xlab = "Ply",
+  main = "The engine's win, draw and loss probabilities, move by move",
+  xlab = "Ply (half-move)",
   ylab = "Probability"
 )
+mtext("Nakamura vs Carlsen, 2016; after each move; depth 16", side = 3, line = 0.4, cex = 0.8)
 legend("left", c("White wins", "Draw", "Black wins"), col = c("grey70", "grey40", "black"), lwd = 2, bty = "n")
 ```
 

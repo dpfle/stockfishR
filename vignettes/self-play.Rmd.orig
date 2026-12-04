@@ -66,19 +66,6 @@ head(game$moves, 10)
 own evaluation (`score_white` in centipawns or `mate_white`, White's view),
 `depth`, `nodes` and `time_ms`.
 
-```{r self-play-eval, fig.width = 7, fig.height = 3.5}
-engine_moves <- game$moves[game$moves$source == "engine", ]
-plot(
-  engine_moves$ply,
-  pmin(pmax(engine_moves$score_white / 100, -10), 10),
-  type = "h",
-  lwd  = 2,
-  xlab = "Ply",
-  ylab = "Mover's evaluation (pawns, White's view)"
-)
-abline(h = 0, col = "grey60")
-```
-
 ## Starting positions and variety
 
 * `opening` plays fixed moves first, in SAN or UCI;

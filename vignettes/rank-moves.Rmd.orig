@@ -15,6 +15,21 @@ knitr::opts_chunk$set(
   dpi       = 144,
   out.width = "100%"
 )
+# Mark the base R illustrations as such, in pale grey under the x axis
+setHook(
+  "plot.new",
+  function() {
+    graphics::mtext(
+      "Illustration, work in progress",
+      side = 1,
+      line = graphics::par("mar")[1] - 1,
+      adj  = 1,
+      cex  = 0.7,
+      col  = "grey70"
+    )
+  },
+  action = "replace"
+)
 ```
 
 ```{r}
@@ -46,15 +61,29 @@ played <- ranked[ranked$played, c("ply", "move_no", "side", "san", "rank", "n_le
 print(played, n = 33)
 ```
 
-```{r played-rank, fig.width = 7, fig.height = 3.5}
-plot(
-  played$ply,
-  played$rank,
-  type = "h",
-  lwd  = 3,
-  xlab = "Ply",
-  ylab = "Rank of the move played (1 = engine's first choice)"
-)
+One panel per side, with rank 1 (the engine's first choice) at the top,
+so a taller bar is a move closer to the engine's choice:
+
+```{r played-rank, fig.width = 8, fig.height = 3.5}
+worst <- max(played$rank)
+op    <- par(mfrow = c(1, 2), oma = c(0, 0, 2, 0))
+for (s in c("w", "b")) {
+  mover <- played[played$side == s, ]
+  plot(
+    mover$move_no,
+    mover$rank,
+    type = "n",
+    ylim = c(worst + 0.5, 1),
+    yaxt = "n",
+    main = if (s == "w") "White (Morphy)" else "Black (the Duke and the Count)",
+    xlab = if (s == "w") "Move (White)" else "Move (Black)",
+    ylab = "Move rank"
+  )
+  axis(2, at = c(1, seq(5, worst, by = 5)), las = 1)
+  segments(mover$move_no, worst + 0.5, mover$move_no, mover$rank, lwd = 6, lend = "butt")
+}
+mtext("Rank of each move played in the Opera Game (1 = engine's first choice)", outer = TRUE, cex = 1.1, font = 2)
+par(op)
 ```
 
 ## The spread of choices in one position
@@ -75,8 +104,10 @@ barplot(
   las       = 1,
   cex.names = 0.8,
   col       = rev(ifelse(one_ply$played, "black", "grey75")),
-  xlab      = "Score (pawns, mover's view; mates at +/-10)"
+  main      = "Every legal move for Black at move 9 of the Opera Game",
+  xlab      = "Score (pawns)"
 )
+mtext("Black's point of view; the move played (9...b5) in black; scores clipped to +/-10", side = 3, line = 0.4, cex = 0.8)
 ```
 
 ## Scores and columns

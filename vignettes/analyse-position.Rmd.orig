@@ -15,6 +15,21 @@ knitr::opts_chunk$set(
   dpi       = 144,
   out.width = "100%"
 )
+# Mark the base R illustrations as such, in pale grey under the x axis
+setHook(
+  "plot.new",
+  function() {
+    graphics::mtext(
+      "Illustration, work in progress",
+      side = 1,
+      line = graphics::par("mar")[1] - 1,
+      adj  = 1,
+      cex  = 0.7,
+      col  = "grey70"
+    )
+  },
+  action = "replace"
+)
 ```
 
 ```{r}
@@ -91,10 +106,14 @@ by_depth   <- iterations[iterations$multipv == 1 & is.na(iterations$bound), ]
 plot(
   by_depth$depth,
   by_depth$score_white / 100,
-  type = "b",
-  xlab = "Depth (plies)",
-  ylab = "Evaluation (pawns, White's view)"
+  type        = "b",
+  ylim        = range(0, by_depth$score_white / 100),
+  main        = "Evaluation as the search deepens",
+  xlab        = "Depth (plies)",
+  ylab        = "Evaluation (pawns)",
+  panel.first = abline(h = 0, col = "grey85", lend = "butt")
 )
+mtext("After 1. e4 e5 2. Nf3 Nc6 3. Bb5; White's point of view", side = 3, line = 0.4, cex = 0.8)
 ```
 
 ## Engine options for one search

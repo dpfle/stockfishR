@@ -15,6 +15,21 @@ knitr::opts_chunk$set(
   dpi       = 144,
   out.width = "100%"
 )
+# Mark the base R illustrations as such, in pale grey under the x axis
+setHook(
+  "plot.new",
+  function() {
+    graphics::mtext(
+      "Illustration, work in progress",
+      side = 1,
+      line = graphics::par("mar")[1] - 1,
+      adj  = 1,
+      cex  = 0.7,
+      col  = "grey70"
+    )
+  },
+  action = "replace"
+)
 ```
 
 ```{r}
@@ -77,9 +92,13 @@ scores <- choices$final
 barplot(
   scores$score / 100,
   names.arg = scores$san,
-  ylab      = "Evaluation (pawns, Black's view)",
-  main      = "Black's candidate moves after 3. Bb5"
+  main      = "Black's candidate moves after 3. Bb5",
+  ylab      = "Evaluation (pawns)"
 )
+# A zero line, then the bars again on top of it
+abline(h = 0, col = "grey85", lend = "butt")
+barplot(scores$score / 100, add = TRUE, axes = FALSE, axisnames = FALSE)
+mtext("Black's point of view (higher is better for Black); depth 16", side = 3, line = 0.4, cex = 0.8)
 ```
 
 ## Putting mates and centipawns on one scale
