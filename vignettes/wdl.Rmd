@@ -22,6 +22,9 @@ a position: win, draw or loss. It reports them when its UCI option
 `wdl()` extracts them from a result, the way `coef()` extracts coefficients
 from a fitted model: it doesn't search or compute anything.
 
+> The figures in this article are quick base R illustrations, a work in
+> progress: they show what the results contain, not polished graphics.
+
 ## From a search
 
 Keep the search, then extract:
@@ -121,9 +124,11 @@ matplot(
   lty  = 1,
   lwd  = 2,
   col  = c("grey70", "grey40", "black"),
-  xlab = "Ply",
+  main = "The engine's win, draw and loss probabilities, move by move",
+  xlab = "Ply (half-move)",
   ylab = "Probability"
 )
+mtext("Nakamura vs Carlsen, 2016; after each move; depth 16", side = 3, line = 0.4, cex = 0.8)
 legend("left", c("White wins", "Draw", "Black wins"), col = c("grey70", "grey40", "black"), lwd = 2, bty = "n")
 ```
 

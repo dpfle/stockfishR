@@ -140,11 +140,14 @@ fallback_doc <- function(kind) format_limits(fallback_limits[[kind]])
 #'
 #' Two kinds of setting can be given, by name, in the same way:
 #'
-#' * **Search limits** (`depth`, `nodes`, `movetime`, `mate`, `timeout`),
-#'   passed to `$go()`. A search that is given any of `depth`, `nodes`,
-#'   `movetime` or `mate` uses those *instead of* the default ones, so a
-#'   default `movetime` doesn't also cap a call's `depth`.
-#' * **Engine options**: any UCI option the engine advertises, e.g.
+#' * **Search limits** say when a search stops: `depth`, `nodes`,
+#'   `movetime`, `mate`, and `timeout` (how long R waits for the result).
+#'   They belong to a search, not to the engine. A search that is given
+#'   any of `depth`, `nodes`, `movetime` or `mate` uses those *instead of*
+#'   the default ones, so a default `movetime` doesn't also cap a call's
+#'   `depth`.
+#' * **Engine options** configure the engine itself: any UCI option the
+#'   engine advertises, e.g.
 #'   `multipv`, `threads`, `hash`, `skill_level`, `uci_showwdl`. Names are
 #'   matched ignoring case, spaces, underscores and dots, so `MultiPV`,
 #'   `multipv`, `` `Skill Level` `` and `skill_level` all work. The
@@ -193,7 +196,7 @@ fallback_doc <- function(kind) format_limits(fallback_limits[[kind]])
 #'   |-----------|---------|
 #'   | `arg`     | the name to use as an argument, e.g. `multipv`, `skill_level` |
 #'   | `name`    | the name as the engine spells it, e.g. `MultiPV`, `Skill Level` |
-#'   | `kind`    | `"limit"` (a search limit) or `"option"` (a UCI option) |
+#'   | `kind`    | `"limit"` (when a search stops) or `"option"` (how the engine is set up); see the description |
 #'   | `value`   | the engine's default, if one is set (else `NA`, and `default` applies) |
 #'   | `default` | the engine's own default, or `$go()`'s for a limit |
 #'   | `type`    | `spin` (integer), `check` (logical), `combo` (one of `vars`) or `string` |

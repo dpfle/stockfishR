@@ -1,0 +1,7 @@
+/* Navbar dropdowns: a fixed height that scrolls, so a long Articles menu
+   stays compact however many articles there are. About half the window
+   height; pkgdown's own cap (280px) shows only about six entries. */
+.dropdown-menu {
+  max-height: 50vh;
+  overflow-y: auto;
+}

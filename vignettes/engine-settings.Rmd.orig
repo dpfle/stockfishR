@@ -59,7 +59,8 @@ settings <- sf_options()
 settings[c("arg", "name", "kind", "default", "min", "max")]
 ```
 
-The other columns are `value` (the engine's default, if one is set; else
+`kind` says which of the two a setting is: a `limit` says when a search
+stops, an `option` sets up the engine itself. The other columns are `value` (the engine's default, if one is set; else
 `NA`, and `default` applies), `type` (`spin` for an integer, `check` for a
 logical, `combo` or `string`) and `vars` (the allowed values of a `combo`).
 

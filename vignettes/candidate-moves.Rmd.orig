@@ -27,6 +27,9 @@ The engine normally reports only its best line. Two ways to see more:
 * `compare_moves()` scores the moves you name, against each other and the
   engine's best.
 
+> The figures in this article are quick base R illustrations, a work in
+> progress: they show what the results contain, not polished graphics.
+
 ## The top few lines: `multipv`
 
 ```{r}
@@ -77,9 +80,13 @@ scores <- choices$final
 barplot(
   scores$score / 100,
   names.arg = scores$san,
-  ylab      = "Evaluation (pawns, Black's view)",
-  main      = "Black's candidate moves after 3. Bb5"
+  main      = "Black's candidate moves after 3. Bb5",
+  ylab      = "Evaluation (pawns)"
 )
+# A zero line, then the bars again on top of it
+abline(h = 0, col = "grey85", lend = "butt")
+barplot(scores$score / 100, add = TRUE, axes = FALSE, axisnames = FALSE)
+mtext("Black's point of view (higher is better for Black); depth 16", side = 3, line = 0.4, cex = 0.8)
 ```
 
 ## Putting mates and centipawns on one scale

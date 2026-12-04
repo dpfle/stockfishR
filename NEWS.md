@@ -231,14 +231,20 @@ at commit 809931f.
   with examples, output and figures. They are precomputed (sources in
   `vignettes/*.Rmd.orig`, knitted by `dev/precompute-vignettes.R` or
   `./test_fish.sh vignettes`), so building the package needs no engine.
+* Package website at <https://dpfle.github.io/stockfishR>, built with
+  pkgdown, with the help pages under Reference and the vignettes under
+  Articles. It is published by the manual-only `pkgdown` workflow (Actions
+  tab > pkgdown > Run workflow); `./build_site.sh` builds a local preview.
 * Every exported function has an example on its help page. Examples that
-  need an engine run only when one is found.
+  need an engine use `@examplesIf`, so they run, and the help pages show
+  their output, only when an engine is found.
 * Help pages for the search functions document their fallback limit,
   generated from the same internal list the code uses.
 * The README installs with `pak::pak("dpfle/stockfishR")`
   (`devtools::install_github()` is deprecated), leads with the functions,
-  and moves the `Stockfish` R6 class to an Advanced section. Examples
-  throughout lead with SAN.
+  and moves the `Stockfish` R6 class to an Advanced section. Its section
+  on searching shows positions given by `fen =` and games given as PGN.
+  Examples throughout lead with SAN.
 
 ## Dependencies
 
