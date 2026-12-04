@@ -19,7 +19,7 @@ With no settings given, a data frame, one row per setting:\tabular{ll}{
    Column \tab Meaning \cr
    \code{arg} \tab the name to use as an argument, e.g. \code{multipv}, \code{skill_level} \cr
    \code{name} \tab the name as the engine spells it, e.g. \code{MultiPV}, \verb{Skill Level} \cr
-   \code{kind} \tab \code{"limit"} (a search limit) or \code{"option"} (a UCI option) \cr
+   \code{kind} \tab \code{"limit"} (when a search stops) or \code{"option"} (how the engine is set up); see the description \cr
    \code{value} \tab the engine's default, if one is set (else \code{NA}, and \code{default} applies) \cr
    \code{default} \tab the engine's own default, or \verb{$go()}'s for a limit \cr
    \code{type} \tab \code{spin} (integer), \code{check} (logical), \code{combo} (one of \code{vars}) or \code{string} \cr
@@ -60,11 +60,14 @@ given to \code{Stockfish$new()} when the engine is created.
 
 Two kinds of setting can be given, by name, in the same way:
 \itemize{
-\item \strong{Search limits} (\code{depth}, \code{nodes}, \code{movetime}, \code{mate}, \code{timeout}),
-passed to \verb{$go()}. A search that is given any of \code{depth}, \code{nodes},
-\code{movetime} or \code{mate} uses those \emph{instead of} the default ones, so a
-default \code{movetime} doesn't also cap a call's \code{depth}.
-\item \strong{Engine options}: any UCI option the engine advertises, e.g.
+\item \strong{Search limits} say when a search stops: \code{depth}, \code{nodes},
+\code{movetime}, \code{mate}, and \code{timeout} (how long R waits for the result).
+They belong to a search, not to the engine. A search that is given
+any of \code{depth}, \code{nodes}, \code{movetime} or \code{mate} uses those \emph{instead of}
+the default ones, so a default \code{movetime} doesn't also cap a call's
+\code{depth}.
+\item \strong{Engine options} configure the engine itself: any UCI option the
+engine advertises, e.g.
 \code{multipv}, \code{threads}, \code{hash}, \code{skill_level}, \code{uci_showwdl}. Names are
 matched ignoring case, spaces, underscores and dots, so \code{MultiPV},
 \code{multipv}, \code{`Skill Level`} and \code{skill_level} all work. The
