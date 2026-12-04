@@ -469,8 +469,10 @@ Whether the side to move is in check in the current position.
 Search the current position. At least one limit is required, since an
 unlimited search never returns: given here, or else the engine's
 default limits (see \verb{$set_defaults()}). If several are given, the
-search stops at whichever is reached first. For reproducible results
-use \code{threads = 1} and a \code{nodes} limit rather than \code{movetime}.
+search stops at whichever is reached first. Each must be a positive
+whole number: the engine reads 0 as "no limit", so anything else is
+an error here rather than a search that never ends. For reproducible
+results use \code{threads = 1} and a \code{nodes} limit rather than \code{movetime}.
 
 Pressing Esc / Ctrl-C during a long search stops the engine cleanly
 and raises a \code{stockfishR_interrupted} error; the engine stays usable.

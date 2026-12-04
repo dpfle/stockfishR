@@ -482,3 +482,28 @@ test_that("a real install from GitHub works", {
   }
   expect_true(all(c("16", "17") %in% stockfish_installed()$version))
 })
+
+test_that("uninstalling a version leaves a shared engine from another one running", {
+  skip_on_os("windows")
+  engine <- skip_if_no_engine()
+  dir    <- local_install_dir()
+  # "stockfish-17" is a prefix of "stockfish-17.1": only the exact
+  # directory counts
+  for (v in c("17", "17.1")) {
+    dir.create(file.path(dir, paste0("stockfish-", v)), recursive = TRUE)
+    file.copy(engine, file.path(dir, paste0("stockfish-", v), engine_exe_name()))
+  }
+  sf  <- Stockfish$new(file.path(dir, "stockfish-17.1", engine_exe_name()), threads = 1, hash = 16)
+  withr::defer(sf$quit())
+  old <- the$engine
+  the$engine <- sf
+  withr::defer(the$engine <- old)
+
+  uninstall_stockfish("17")
+  expect_identical(the$engine, sf)
+  expect_true(sf$is_alive())
+
+  uninstall_stockfish("17.1")
+  expect_null(the$engine)
+  expect_false(sf$is_alive())
+})

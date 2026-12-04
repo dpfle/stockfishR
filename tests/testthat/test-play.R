@@ -52,3 +52,10 @@ test_that("the engine plays White when you are Black, and its strength is restor
   expect_identical(out$result, "1-0")
   expect_false(sf$get_option("UCI_LimitStrength"))
 })
+
+test_that("play_engine() at the console needs an interactive session", {
+  # readline() returns "" at once when R isn't interactive, so the game
+  # would ask for a move forever
+  local_mocked_bindings(is_interactive = function() FALSE)
+  expect_error(play_engine(engine = NULL), "interactive", class = "stockfishR_bad_argument")
+})

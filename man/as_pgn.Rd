@@ -18,7 +18,9 @@ write_pgn(games, file, append = FALSE)
 \item{result}{\code{"1-0"}, \code{"0-1"}, \code{"1/2-1/2"} or \code{"*"} (unfinished or
 unknown). Overrides any \code{Result} in \code{tags}.}
 
-\item{fen}{Starting FEN, or \code{NULL} for the standard starting position.}
+\item{fen}{Starting FEN, or \code{NULL} for the standard starting position
+(or the \code{FEN} in \code{tags}, if it has one, as in the \code{headers} of
+\code{\link[=read_pgn_moves]{read_pgn_moves()}}).}
 
 \item{games}{For \code{write_pgn()}: PGN strings from \code{as_pgn()}, or games
 from \code{\link[=self_play]{self_play()}} (whose \verb{$pgn} is used), or a list of either.}

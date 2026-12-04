@@ -136,3 +136,46 @@ test_that("analyse_game() searches backward by default, reproducibly", {
   expect_identical(attr(b1, "nodes"), attr(b2, "nodes"))
   expect_error(analyse_game(mv, depth = 2, direction = "sideways", engine = sf), "should be one of")
 })
+
+test_that("analyse_game() reads PGN text from the `fen` it is given", {
+  sf <- local_engine()
+  # The moves after 1. d4, as PGN text without a FEN tag: they are only
+  # legal from `fen`
+  fen <- "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1"
+  rv  <- analyse_game("1... d5 2. c4 *", fen = fen, depth = 3, engine = sf)
+  expect_identical(rv$uci, c("d7d5", "c2c4"))
+  expect_identical(attr(rv, "fen"), fen)
+  expect_identical(rv$move_no, c(1L, 2L))
+})
+
+test_that("a game with no moves gives empty results, not errors", {
+  sf    <- local_engine()
+  empty <- list(san = character(), uci = character(), fen = NULL, headers = character())
+
+  rv <- analyse_game(empty, depth = 3, engine = sf)
+  expect_s3_class(rv, "sf_review")
+  expect_equal(nrow(rv), 0)
+  expect_false(is.na(attr(rv, "start_eval")$cp))   # the start is still searched
+  expect_equal(nrow(move_table(rv)), 0)
+  expect_identical(summary(rv)$moves, c(0L, 0L))
+  expect_equal(nrow(wdl(rv)), 0)
+
+  ms <- rank_moves(empty, depth = 3, engine = sf)
+  expect_s3_class(ms, "sf_move_scores")
+  expect_equal(nrow(ms), 0)
+  expect_identical(names(ms), names(empty_move_scores()))
+})
+
+test_that("a game review shows its batch bar when asked", {
+  sf <- local_engine()
+  local_mocked_bindings(is_interactive = function() TRUE)
+  withr::local_options(cli.progress_show_after = 0, cli.dynamic = FALSE)
+
+  out <- utils::capture.output(
+    rv <- analyse_game(c("e4", "e5", "Nf3"), depth = 3, progress = TRUE, engine = sf),
+    type = "message"
+  )
+  expect_s3_class(rv, "sf_review")
+  expect_match(paste(out, collapse = "\n"), "positions")
+  expect_false(isTRUE(the$batch_progress))   # restored on return
+})

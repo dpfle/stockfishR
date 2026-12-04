@@ -46,6 +46,15 @@ play_engine <- function(
   engine   = sf_default()
 ) {
   you    <- match.arg(you)
+  # Outside an interactive session readline() returns "" at once, so the
+  # loop would ask for a move forever
+  if (identical(input, readline) && !is_interactive()) {
+    sf_abort(
+      "play_engine() reads your moves from the console, so it needs an ",
+      "interactive R session (or an `input` function).",
+      class = "stockfishR_bad_argument"
+    )
+  }
   args   <- engine_args(engine, ...)
   limits <- args$limits
   limits <- use_fallback_limit(limits, "play", "play_engine")
