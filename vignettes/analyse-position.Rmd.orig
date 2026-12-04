@@ -15,21 +15,6 @@ knitr::opts_chunk$set(
   dpi       = 144,
   out.width = "100%"
 )
-# Mark the base R illustrations as such, in pale grey under the x axis
-setHook(
-  "plot.new",
-  function() {
-    graphics::mtext(
-      "Illustration, work in progress",
-      side = 1,
-      line = graphics::par("mar")[1] - 1,
-      adj  = 1,
-      cex  = 0.7,
-      col  = "grey70"
-    )
-  },
-  action = "replace"
-)
 ```
 
 ```{r}
@@ -39,6 +24,9 @@ library(stockfishR)
 `analyse_position()` sets a position and asks the engine to search it. It
 is the central function of the package; `analyse()` and `analyse_fen()` are
 other names for it.
+
+> The figures in this article are quick base R illustrations, a work in
+> progress: they show what the results contain, not polished graphics.
 
 ## The position
 

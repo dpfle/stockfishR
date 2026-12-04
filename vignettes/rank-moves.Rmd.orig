@@ -15,21 +15,6 @@ knitr::opts_chunk$set(
   dpi       = 144,
   out.width = "100%"
 )
-# Mark the base R illustrations as such, in pale grey under the x axis
-setHook(
-  "plot.new",
-  function() {
-    graphics::mtext(
-      "Illustration, work in progress",
-      side = 1,
-      line = graphics::par("mar")[1] - 1,
-      adj  = 1,
-      cex  = 0.7,
-      col  = "grey70"
-    )
-  },
-  action = "replace"
-)
 ```
 
 ```{r}
@@ -41,6 +26,9 @@ each ply it searches the position before the move with `MultiPV` high
 enough to cover all the legal moves, and records each move's score, its
 rank, and which one was played. The result is a tidy data frame with one
 row per legal move per ply.
+
+> The figures in this article are quick base R illustrations, a work in
+> progress: they show what the results contain, not polished graphics.
 
 ## Running it
 

@@ -15,21 +15,6 @@ knitr::opts_chunk$set(
   dpi       = 144,
   out.width = "100%"
 )
-# Mark the base R illustrations as such, in pale grey under the x axis
-setHook(
-  "plot.new",
-  function() {
-    graphics::mtext(
-      "Illustration, work in progress",
-      side = 1,
-      line = graphics::par("mar")[1] - 1,
-      adj  = 1,
-      cex  = 0.7,
-      col  = "grey70"
-    )
-  },
-  action = "replace"
-)
 ```
 
 ```{r}
@@ -63,6 +48,9 @@ rbind(
   movetime = by_time$final[c("depth", "nodes", "time_ms", "san", "score")]
 )
 ```
+
+> The figures in this article are quick base R illustrations, a work in
+> progress: they show what the results contain, not polished graphics.
 
 ## Without a limit
 

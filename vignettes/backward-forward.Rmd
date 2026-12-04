@@ -28,6 +28,9 @@ each search starts out knowing what the earlier ones found. That makes the
 The result is in game order either way, and `attr(review, "direction")`
 records which was used.
 
+> The figures in this article are quick base R illustrations, a work in
+> progress: they show what the results contain, not polished graphics.
+
 ## Backward: for reviewing one game
 
 Searching backward is known as *backward analysis* (the term is used by

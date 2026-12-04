@@ -22,6 +22,9 @@ enough to cover all the legal moves, and records each move's score, its
 rank, and which one was played. The result is a tidy data frame with one
 row per legal move per ply.
 
+> The figures in this article are quick base R illustrations, a work in
+> progress: they show what the results contain, not polished graphics.
+
 ## Running it
 
 

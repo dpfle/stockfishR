@@ -44,10 +44,13 @@ rbind(
   movetime = by_time$final[c("depth", "nodes", "time_ms", "san", "score")]
 )
 #>          depth  nodes time_ms san score
-#> depth       15 132836     175  a6   -48
-#> nodes       21 500583     699 Nf6   -25
-#> movetime    20 394002     500 Nf6   -20
+#> depth       15 132836     198  a6   -48
+#> nodes       21 500583     714 Nf6   -25
+#> movetime    20 378103     500 Nf6   -23
 ```
+
+> The figures in this article are quick base R illustrations, a work in
+> progress: they show what the results contain, not polished graphics.
 
 ## Without a limit
 
@@ -171,7 +174,7 @@ the best of them:
 restricted <- analyse_position(moves = ruy, depth = 15, searchmoves = c("g8f6", "f7f5"))
 restricted$final[c("san", "score")]
 #>   san score
-#> 1 Nf6   -24
+#> 1 Nf6   -11
 ```
 
 The vignette on several lines and candidate moves shows `compare_moves()`,

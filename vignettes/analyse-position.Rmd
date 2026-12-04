@@ -20,6 +20,9 @@ library(stockfishR)
 is the central function of the package; `analyse()` and `analyse_fen()` are
 other names for it.
 
+> The figures in this article are quick base R illustrations, a work in
+> progress: they show what the results contain, not polished graphics.
+
 ## The position
 
 A position is a starting `fen` (the standard starting position if `NULL`)
@@ -36,7 +39,7 @@ search
 #> 
 #> bestmove g8f6  (ponder e1g1)
 #>  multipv san move depth score_type score score_gap score_white  nodes  Knps
-#>        1 Nf6 g8f6    18         cp   -30         0          30 296443 750.5
+#>        1 Nf6 g8f6    18         cp   -30         0          30 296443 941.1
 ```
 
 The same position from its FEN, or from a FEN plus moves:
@@ -104,18 +107,18 @@ iterations[iterations$multipv == 1, c("depth", "seldepth", "score_white", "nodes
 #> 4      4        9          33   1271       2
 #> 5      5        6          29   1541       3
 #> 6      6        7          32   1621       3
-#> 7      7       11          38   3115       5
-#> 8      8       12          23   4979       7
-#> 9      9       14          29   5368       8
-#> 10    10       12          30   5722       8
-#> 11    11       28          53  43212      57
-#> 12    12       21          43  48213      63
-#> 13    13       18          45  54531      71
-#> 14    14       23          36  76994     101
-#> 15    15       28          48 132836     176
-#> 16    16       27          38 176427     234
-#> 17    17       33          34 243126     326
-#> 18    18       22          30 296443     395
+#> 7      7       11          38   3115       4
+#> 8      8       12          23   4979       6
+#> 9      9       14          29   5368       7
+#> 10    10       12          30   5722       7
+#> 11    11       28          53  43212      47
+#> 12    12       21          43  48213      52
+#> 13    13       18          45  54531      59
+#> 14    14       23          36  76994      83
+#> 15    15       28          48 132836     143
+#> 16    16       27          38 176427     189
+#> 17    17       33          34 243126     260
+#> 18    18       22          30 296443     315
 ```
 
 

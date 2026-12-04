@@ -15,21 +15,6 @@ knitr::opts_chunk$set(
   dpi       = 144,
   out.width = "100%"
 )
-# Mark the base R illustrations as such, in pale grey under the x axis
-setHook(
-  "plot.new",
-  function() {
-    graphics::mtext(
-      "Illustration, work in progress",
-      side = 1,
-      line = graphics::par("mar")[1] - 1,
-      adj  = 1,
-      cex  = 0.7,
-      col  = "grey70"
-    )
-  },
-  action = "replace"
-)
 ```
 
 ```{r}
@@ -41,6 +26,9 @@ The engine normally reports only its best line. Two ways to see more:
 * `multipv` asks for the top *n* lines, whatever they are;
 * `compare_moves()` scores the moves you name, against each other and the
   engine's best.
+
+> The figures in this article are quick base R illustrations, a work in
+> progress: they show what the results contain, not polished graphics.
 
 ## The top few lines: `multipv`
 

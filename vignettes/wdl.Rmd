@@ -22,6 +22,9 @@ a position: win, draw or loss. It reports them when its UCI option
 `wdl()` extracts them from a result, the way `coef()` extracts coefficients
 from a fitted model: it doesn't search or compute anything.
 
+> The figures in this article are quick base R illustrations, a work in
+> progress: they show what the results contain, not polished graphics.
+
 ## From a search
 
 Keep the search, then extract:
