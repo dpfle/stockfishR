@@ -1,4 +1,4 @@
-# stockfishR (development version)
+# stockfishR 0.2.0
 
 This release reorganises how engine settings are given, reports the
 engine's own win/draw/loss probabilities, and removes the scoring models

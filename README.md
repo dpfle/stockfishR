@@ -29,7 +29,7 @@ Requires R 4.0.0 or later.
 ```r
 # install.packages("pak")
 pak::pak("dpfle/stockfishR")           # development version
-pak::pak("dpfle/stockfishR@v0.1.0")    # a fixed release
+pak::pak("dpfle/stockfishR@v0.2.0")    # a fixed release
 ```
 
 `remotes::install_github("dpfle/stockfishR")` works too.
