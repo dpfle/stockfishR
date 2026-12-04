@@ -107,8 +107,10 @@ A set of short vignettes, one per topic, shows every part of the package
 with examples and output: searching positions, game review and its plot,
 backward vs forward analysis, the engine's win/draw/loss probabilities,
 engine settings, the `Stockfish` class, self-play and more. Start with
-*Getting started with stockfishR*. They are in the
-[`vignettes/`](vignettes) folder, or install them with the package:
+*Getting started with stockfishR*. They are on the package website,
+<https://dpfle.github.io/stockfishR/articles/>, together with the help
+pages. They are also in the [`vignettes/`](vignettes) folder, or install
+them with the package:
 
 ```r
 remotes::install_github("dpfle/stockfishR", build_vignettes = TRUE)
@@ -254,6 +256,8 @@ sf$quit()
 `./test_fish.sh` documents, installs and tests the package in one go; run
 `./test_fish.sh help` for the other commands (`test [filter]`, `document`,
 `install`, `check`, `download`).
+`./build_site.sh` builds the pkgdown website into `docs/` and opens it, to
+preview it before publishing; `./build_site.sh help` lists partial builds.
 
 ## License
 

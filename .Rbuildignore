@@ -8,3 +8,7 @@
 ^test_fish\.sh$
 ^dev$
 ^vignettes/.*\.Rmd\.orig$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
+^build_site\.sh$

@@ -1,0 +1,102 @@
+url: https://dpfle.github.io/stockfishR
+
+template:
+  bootstrap: 5
+
+home:
+  title: "stockfishR: drive the Stockfish chess engine from R"
+
+navbar:
+  structure:
+    left:  [intro, reference, articles, news]
+    right: [search, github]
+
+reference:
+  - title: Installing and finding the engine
+    contents:
+      - install_stockfish
+      - stockfish_installed
+      - stockfish_path
+      - stockfish_engines_dir
+
+  - title: Engines and their settings
+    desc: >
+      Start and manage engines, set the defaults they search with, and pick
+      the shared engine that the other functions use when none is given.
+    contents:
+      - Stockfish
+      - sf_default
+      - sf_options
+
+  - title: Searching a position
+    contents:
+      - analyse_position
+      - sf_search
+      - threats
+      - legal_moves
+      - score_to_cp
+
+  - title: Reviewing a game
+    contents:
+      - analyse_game
+      - move_table
+      - wdl
+      - plot.sf_review
+      - rank_moves
+
+  - title: Boards, notation and PGN
+    contents:
+      - print_board
+      - san_to_uci
+      - read_pgn_moves
+      - as_pgn
+      - sf_example
+
+  - title: Playing games
+    contents:
+      - play_engine
+      - self_play
+      - sf_player
+
+  - title: Package
+    contents:
+      - stockfishR-package
+      - stockfishR-progress
+
+articles:
+  - title: Setting up
+    navbar: Setting up
+    contents:
+      - install
+      - stockfish-class
+      - engine-settings
+      - search-limits
+      - progress
+      - errors
+
+  - title: Positions
+    navbar: Positions
+    contents:
+      - boards
+      - notation
+      - analyse-position
+      - best-move
+      - candidate-moves
+      - threats
+      - wdl
+
+  - title: Games
+    navbar: Games
+    contents:
+      - example-games
+      - game-review
+      - backward-forward
+      - review-plot
+      - rank-moves
+
+  - title: Playing
+    navbar: Playing
+    contents:
+      - play-engine
+      - self-play
+      - engine-strength

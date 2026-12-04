@@ -14,6 +14,7 @@ stockfishR_*.tar.gz
 
 # Output of the last ./test_fish.sh run
 dev/test_fish.log
+dev/build_site.log
 *.Rproj
 
 # Rendered vignettes (the .Rmd files are committed; see dev/precompute-vignettes.R)
@@ -22,3 +23,7 @@ vignettes/*.R
 doc/
 Meta/
 inst/doc/
+
+# pkgdown site, built locally by pkgdown::build_site(); the published
+# copy is built by .github/workflows/pkgdown.yaml
+docs/
