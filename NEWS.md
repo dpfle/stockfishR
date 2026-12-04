@@ -196,6 +196,34 @@ at commit 809931f.
   this, restarts the engine (options re-applied, starting position) and
   raises `stockfishR_illegal_move` with the move and its index, as with
   Stockfish 16 and earlier.
+* An invalid search limit (`depth = 0`, `depth = NA`, `depth = 0.5`,
+  `nodes = -1`, `depth = c(5, 6)`, ...) reached the engine as no limit, so
+  the search ran until the timeout. `$go()` now checks every limit before
+  searching: `depth`, `nodes`, `movetime` and `mate` must be positive whole
+  numbers and `timeout` a positive number. `$set_defaults()` and
+  `sf_player(limits = )` use the same check, and `sf_player()` also rejects
+  names that are not search limits when the player is created.
+* `as_pgn()` dropped a `FEN` given in `tags` (as in
+  `read_pgn_moves()$headers`) and numbered the moves from the standard
+  start. That FEN is now the starting position when `fen` is not given;
+  `fen` still takes precedence.
+* `analyse_game()` given PGN text and `fen` read the moves from the
+  standard start instead of `fen`.
+* `read_pgn_moves()`: a `;` inside a `{...}` comment no longer cuts off the
+  rest of the line. `%` escape lines, a UTF-8 byte order mark and escaped
+  quotes in tag values (`\"`) are handled.
+* `write_pgn()` accepts a character vector of PGN text, one game per
+  string. With `append = TRUE`, a blank line separates the new games from
+  those already in the file.
+* `score_to_cp()` now gives `-mate_cp` for `mate 0` (the side to move is
+  mated) instead of 0.
+* `play_engine()` in a non-interactive session looped forever, since
+  `readline()` returns `""` at once. It now errors unless an `input`
+  function is given.
+* `uninstall_stockfish("17")` no longer stops a shared engine running
+  Stockfish 17.1.
+* `Stockfish$new(path = )` given a folder raises the usual
+  `stockfishR_no_engine` error.
 
 ## Documentation
 
