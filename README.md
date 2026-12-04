@@ -91,10 +91,21 @@ print_board(moves = ruy)                                # text diagram
 analyse_position(moves = ruy, depth = 18)               # lines, best move, scores
 analyse_position("1n2B3/1KP2PPN/3k2nr/R7/8/8/8/8 w - - 0 1")   # any FEN; 1 s search by default
 
-pgn    <- sf_example("opera-game")
-review <- analyse_game(pgn, depth = 14)                 # one row per move
+pgn    <- sf_example("opera-game")                      # path to a PGN file
+review <- analyse_game(pgn, depth = 14)                 # whole game: one row per move
 summary(review)                                         # per side
 wdl(review)                                             # engine's win/draw/loss per move
+```
+
+A position is given as a FEN (`fen =`), as moves played from the start
+(`moves =`), or both (the moves are played from the FEN). Moves are a
+character vector, in SAN or UCI. The game-level functions,
+`analyse_game()` and `rank_moves()`, also take a PGN file path or PGN text
+directly. To search a position from a PGN, read its moves first:
+
+```r
+game <- read_pgn_moves(pgn)                             # SAN and UCI moves, tags
+analyse_position(moves = head(game$san, 20), depth = 18)   # the position after move 10
 ```
 
 `analyse()` and `analyse_fen()` are other names for `analyse_position()`,
@@ -122,19 +133,40 @@ A few well-known games come with the package for trying things out;
 
 ## More search functions
 
+A *search function* runs an engine search on one position and reports what
+the engine found: `analyse_position()` returns the whole search, and the
+others return one part of it or ask a narrower question. They all take
+the position the same way (`fen`, `moves`), the same search limits and
+engine options, and `engine =`.
+
 ```r
 best_move(moves = ruy, depth = 18)                      # e.g. "a6" (notation = "uci" for "a7a6")
-position_eval(moves = ruy, depth = 18)                  # one-row data frame
+position_eval(moves = ruy, depth = 18)                  # one-row data frame: the evaluation
 compare_moves(c("a6", "Nf6"), moves = ruy, depth = 14)  # compare candidates
 threats(moves = ruy, depth = 18)                        # what White threatens
+
+# The same position as a FEN
+ruy_fen <- "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3"
+best_move(fen = ruy_fen, depth = 18)                    # same search as moves = ruy
+position_eval(fen = ruy_fen, depth = 18)
+```
+
+Position queries take the position the same way but don't search: they
+use the engine's move generator.
+
+```r
 legal_moves(moves = ruy, notation = "san")
-fen_after(ruy)
+in_check(moves = ruy)
+side_to_move(moves = ruy)
+fen_after(ruy)                                          # the FEN above
 
 # Notation
 san_to_uci(ruy)                                         # "e2e4" "e7e5" ...
 uci_to_san(c("e2e4", "e7e5", "g1f3"))                   # "e4" "e5" "Nf3"
 read_pgn_moves(pgn)
 ```
+
+### Search limits and engine options
 
 Engine options go in the same call as the search limits, flat and by name,
 and like them apply to that call only. The common ones (`multipv`,

@@ -1,6 +1,7 @@
-/* Taller navbar dropdowns. pkgdown caps them at 280px, so the Articles
-   menu scrolls after about six entries. Use most of the window height
-   instead; a menu taller than the window still scrolls. */
+/* Navbar dropdowns: a fixed height that scrolls, so a long Articles menu
+   stays compact however many articles there are. About half the window
+   height; pkgdown's own cap (280px) shows only about six entries. */
 .dropdown-menu {
-  max-height: calc(100vh - 5rem);
+  max-height: 50vh;
+  overflow-y: auto;
 }

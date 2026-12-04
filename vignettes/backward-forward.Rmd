@@ -28,6 +28,9 @@ each search starts out knowing what the earlier ones found. That makes the
 The result is in game order either way, and `attr(review, "direction")`
 records which was used.
 
+> The figures in this article are quick base R illustrations, a work in
+> progress: they show what the results contain, not polished graphics.
+
 ## Backward: for reviewing one game
 
 Searching backward is known as *backward analysis* (the term is used by
@@ -129,15 +132,17 @@ capped <- function(review) {
 plot(
   backward$ply,
   capped(backward),
-  type = "b",
-  pch  = 19,
-  ylim = c(-10, 10),
-  xlab = "Ply",
-  ylab = "Evaluation (pawns, White's view)"
+  type        = "b",
+  pch         = 19,
+  ylim        = c(-10, 10),
+  main        = "The Immortal Game, searched backward and forward",
+  xlab        = "Ply (half-move)",
+  ylab        = "Evaluation (pawns)",
+  panel.first = abline(h = 0, col = "grey85", lend = "butt")
 )
 lines(forward$ply, capped(forward), type = "b", pch = 1, lty = 2)
-abline(h = 0, col = "grey60")
 legend("topleft", c("backward", "forward"), pch = c(19, 1), lty = c(1, 2), bty = "n")
+mtext("White's point of view, clipped to +/-10 with mates at the cap; depth 14", side = 3, line = 0.4, cex = 0.8)
 ```
 
 <div class="figure">

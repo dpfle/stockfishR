@@ -22,6 +22,9 @@ The engine normally reports only its best line. Two ways to see more:
 * `compare_moves()` scores the moves you name, against each other and the
   engine's best.
 
+> The figures in this article are quick base R illustrations, a work in
+> progress: they show what the results contain, not polished graphics.
+
 ## The top few lines: `multipv`
 
 
@@ -40,10 +43,10 @@ search
 #> 
 #> bestmove g8f6  (ponder e1g1)
 #>  multipv san move depth score_type score score_gap score_white   nodes  Knps
-#>        1 Nf6 g8f6    18         cp   -23         0          23 1333380 563.6
-#>        2  a6 a7a6    18         cp   -36       -13          36 1333380 563.6
-#>        3 Nd4 c6d4    18         cp   -37       -14          37 1333380 563.6
-#>        4 Be7 f8e7    18         cp   -42       -19          42 1333380 563.6
+#>        1 Nf6 g8f6    18         cp   -23         0          23 1333380 940.3
+#>        2  a6 a7a6    18         cp   -36       -13          36 1333380 940.3
+#>        3 Nd4 c6d4    18         cp   -37       -14          37 1333380 940.3
+#>        4 Be7 f8e7    18         cp   -42       -19          42 1333380 940.3
 search$final[c("multipv", "san", "score", "score_gap")]
 #>   multipv san score score_gap
 #> 1       1 Nf6   -23         0
@@ -109,9 +112,13 @@ scores <- choices$final
 barplot(
   scores$score / 100,
   names.arg = scores$san,
-  ylab      = "Evaluation (pawns, Black's view)",
-  main      = "Black's candidate moves after 3. Bb5"
+  main      = "Black's candidate moves after 3. Bb5",
+  ylab      = "Evaluation (pawns)"
 )
+# A zero line, then the bars again on top of it
+abline(h = 0, col = "grey85", lend = "butt")
+barplot(scores$score / 100, add = TRUE, axes = FALSE, axisnames = FALSE)
+mtext("Black's point of view (higher is better for Black); depth 16", side = 3, line = 0.4, cex = 0.8)
 ```
 
 <div class="figure">

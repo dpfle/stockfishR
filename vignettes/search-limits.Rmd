@@ -44,10 +44,13 @@ rbind(
   movetime = by_time$final[c("depth", "nodes", "time_ms", "san", "score")]
 )
 #>          depth  nodes time_ms san score
-#> depth       15 132836     274  a6   -48
-#> nodes       21 500583     889 Nf6   -25
-#> movetime    20 327922     500 Nf6   -25
+#> depth       15 132836     198  a6   -48
+#> nodes       21 500583     714 Nf6   -25
+#> movetime    20 378103     500 Nf6   -23
 ```
+
+> The figures in this article are quick base R illustrations, a work in
+> progress: they show what the results contain, not polished graphics.
 
 ## Without a limit
 
@@ -90,9 +93,11 @@ plot(
   cost[, "nodes"],
   log  = "y",
   type = "b",
+  main = "Nodes searched to reach each depth",
   xlab = "Depth (plies)",
-  ylab = "Nodes searched (log scale)"
+  ylab = "Nodes (log scale)"
 )
+mtext("After 1. e4 e5 2. Nf3 Nc6 3. Bb5; hash cleared before each search", side = 3, line = 0.4, cex = 0.8)
 ```
 
 <div class="figure">
@@ -105,10 +110,14 @@ plot(
 plot(
   depths,
   cost[, "score"] / 100,
-  type = "b",
-  xlab = "Depth (plies)",
-  ylab = "Evaluation (pawns, White's view)"
+  type        = "b",
+  ylim        = range(0, cost[, "score"] / 100),
+  main        = "Evaluation by search depth",
+  xlab        = "Depth (plies)",
+  ylab        = "Evaluation (pawns)",
+  panel.first = abline(h = 0, col = "grey85", lend = "butt")
 )
+mtext("After 1. e4 e5 2. Nf3 Nc6 3. Bb5; White's point of view", side = 3, line = 0.4, cex = 0.8)
 ```
 
 <div class="figure">
@@ -165,7 +174,7 @@ the best of them:
 restricted <- analyse_position(moves = ruy, depth = 15, searchmoves = c("g8f6", "f7f5"))
 restricted$final[c("san", "score")]
 #>   san score
-#> 1 Nf6   -20
+#> 1 Nf6   -11
 ```
 
 The vignette on several lines and candidate moves shows `compare_moves()`,
