@@ -61,10 +61,11 @@ threats <- function(
 
 # The FEN after the side to move passes: the other side to move, no en
 # passant square, the halfmove clock one higher and, after Black passes,
-# the next move number. `fen` is a full six-field FEN, as the engine
-# reports it.
+# the next move number. `fen` is normally a full six-field FEN, as the
+# engine reports it; missing fields get their usual defaults.
 pass_move <- function(fen) {
   f        <- strsplit(trimws(fen), " +")[[1]]
+  f        <- c(f, c("", "w", "-", "-", "0", "1")[-seq_along(f)])[1:6]
   black    <- identical(f[2], "b")
   halfmove <- suppressWarnings(as.integer(f[5]))
   fullmove <- suppressWarnings(as.integer(f[6]))

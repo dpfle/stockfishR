@@ -20,7 +20,9 @@
 #'   `c(White = "Morphy", Black = "Anderssen")`.
 #' @param result `"1-0"`, `"0-1"`, `"1/2-1/2"` or `"*"` (unfinished or
 #'   unknown). Overrides any `Result` in `tags`.
-#' @param fen Starting FEN, or `NULL` for the standard starting position.
+#' @param fen Starting FEN, or `NULL` for the standard starting position
+#'   (or the `FEN` in `tags`, if it has one, as in the `headers` of
+#'   [read_pgn_moves()]).
 #' @return `as_pgn()`: a single string with the PGN, ending in a newline.
 #' @export
 #' @examples
@@ -42,6 +44,11 @@ as_pgn <- function(san, tags = character(), result = "*", fen = NULL) {
   if (length(tags) && (is.null(names(tags)) || any(!nzchar(names(tags))))) {
     sf_abort("`tags` must be named.", class = "stockfishR_bad_argument")
   }
+
+  # A FEN among the tags (e.g. the headers of a game read from a PGN) is
+  # the starting position, unless `fen` says otherwise: dropping it would
+  # number the moves from the standard start, and the PGN would be wrong.
+  if (is.null(fen) && "FEN" %in% names(tags)) fen <- unname(tags[["FEN"]])
 
   # Seven Tag Roster, in its mandated order, then everything else
   str          <- c("Event", "Site", "Date", "Round", "White", "Black", "Result")
@@ -69,7 +76,8 @@ as_pgn <- function(san, tags = character(), result = "*", fen = NULL) {
 #' @return `write_pgn()`: `file`, invisibly.
 #' @export
 write_pgn <- function(games, file, append = FALSE) {
-  if (inherits(games, "sf_game") || is.character(games)) games <- list(games)
+  if (inherits(games, "sf_game")) games <- list(games)
+  if (is.character(games)) games <- as.list(games)   # one game per string
   text <- vapply(games, function(g) {
     if (inherits(g, "sf_game")) g <- g$pgn
     if (!is.character(g) || length(g) != 1L) {
@@ -80,7 +88,10 @@ write_pgn <- function(games, file, append = FALSE) {
     }
     sub("\n*$", "\n", g)   # exactly one trailing newline
   }, "")
-  cat(paste(text, collapse = "\n"), file = file, append = append)
+  # Games are separated by a blank line, also from those already in the
+  # file when appending
+  sep <- if (append && file.exists(file) && file.size(file) > 0) "\n" else ""
+  cat(sep, paste(text, collapse = "\n"), file = file, append = append, sep = "")
   invisible(file)
 }
 

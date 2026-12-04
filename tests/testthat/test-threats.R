@@ -36,3 +36,8 @@ test_that("threats() refuses when the side to move is in check", {
     class = "stockfishR_bad_argument"
   )
 })
+
+test_that("pass_move() fills in the fields a short FEN leaves out", {
+  expect_identical(pass_move("8/8/8/8/8/8/8/K1k5 w"), "8/8/8/8/8/8/8/K1k5 b - - 1 1")
+  expect_identical(pass_move("8/8/8/8/8/8/8/K1k5 b"), "8/8/8/8/8/8/8/K1k5 w - - 1 2")
+})

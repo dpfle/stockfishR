@@ -40,6 +40,7 @@ test_that("compare_moves() passes candidates through", {
   res3 <- compare_moves(c("a6", "g8f6"), moves = ruy, include_best = FALSE, depth = 6, engine = sf)
   expect_setequal(res3$final$move, c("a7a6", "g8f6"))
   expect_error(compare_moves(moves = ruy, engine = sf), "candidates")   # required
+  local_quiet_fallbacks()   # no limit given before the error
   expect_error(compare_moves(character(), moves = ruy, engine = sf), class = "stockfishR_bad_argument")
 })
 

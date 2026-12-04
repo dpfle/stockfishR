@@ -13,6 +13,31 @@ test_that("movetext is reduced to SAN tokens", {
   )
 })
 
+test_that("; and {} comments are read left to right, whichever comes first", {
+  # A ";" inside braces doesn't end the line, and a "{" in a ";" comment
+  # doesn't open a brace comment
+  expect_identical(parse_movetext("1. e4 {a; b} e5 2. Nf3 *"), c("e4", "e5", "Nf3"))
+  expect_identical(
+    parse_movetext("1. e4 ; see {here\n1... e5 2. Nf3 {x} Nc6 *"),
+    c("e4", "e5", "Nf3", "Nc6")
+  )
+  # Brace comments can span lines
+  lines <- c("1. e4 {a long", "comment; still} e5 *")
+  expect_identical(parse_movetext(split_first_game(lines)$movetext), c("e4", "e5"))
+})
+
+test_that("% escape lines are ignored", {
+  lines <- c("% exported by a tool", '[White "A"]', "", "1. e4 e5", "%comment 2. d4", "2. Nf3 *")
+  g <- split_first_game(lines)
+  expect_identical(parse_tags(g$tags), c(White = "A"))
+  expect_identical(parse_movetext(g$movetext), c("e4", "e5", "Nf3"))
+})
+
+test_that("escaped quotes and backslashes in tag values are unescaped", {
+  tags <- c('[Event "The \\"Immortal\\" game"]', '[Site "a\\\\b"]')
+  expect_identical(parse_tags(tags), c(Event = 'The "Immortal" game', Site = "a\\b"))
+})
+
 test_that("only the first game of a multi-game PGN is used", {
   lines <- c(
     '[White "A"]', '[Black "B"]', "", "1. e4 e5 ; a comment", "2. Nf3 1-0", "",
@@ -77,4 +102,19 @@ test_that("a failing engine argument gives one clean error, no extra warning", {
   expect_no_warning(
     expect_error(uci_to_san("e2e4", engine = no_engine()), class = "stockfishR_no_engine")
   )
+})
+
+test_that("san_core uses the full square when neither file nor rank is unique", {
+  # Queens on a1, a3 and c1 can all reach b2: a3 shares the file, c1 the rank
+  b     <- fen_board("4k3/8/8/8/8/Q7/8/Q1Q1K3 w - - 0 1")
+  legal <- c("a1b2", "a3b2", "c1b2", "e1e2")
+  expect_identical(san_core("a1b2", legal, b), "Qa1b2")
+  expect_identical(san_core("a3b2", legal, b), "Q3b2")   # file a is shared, rank 3 isn't
+  expect_identical(san_core("c1b2", legal, b), "Qcb2")   # file c is unique
+})
+
+test_that("match_san rejects what isn't a move", {
+  b <- fen_board(start_fen)
+  expect_identical(match_san("", "e2e4", b, "w"), character())
+  expect_identical(match_san("hello", "e2e4", b, "w"), character())
 })

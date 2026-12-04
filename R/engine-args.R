@@ -371,12 +371,23 @@ splice_settings <- function(args) {
   out
 }
 
-# Check a default search limit before storing it: a single positive number.
-# NULL is fine (it unsets).
+# Check a search limit, given to a search or stored as a default. The
+# bounds (depth, nodes, movetime, mate) must be positive whole numbers:
+# Stockfish reads them as integers and treats 0 (or a value it can't read,
+# such as "NA" or "0.5") as "no limit", so the search would never end.
+# `timeout` is R's own and only needs to be positive. NULL is fine (not
+# given, or unset).
 check_limit_value <- function(name, value) {
   if (is.null(value)) return(invisible())
-  if (!is.numeric(value) || length(value) != 1L || is.na(value) || value <= 0) {
-    sf_abort("`", name, "` must be a single positive number.", class = "stockfishR_bad_argument")
+  whole <- name %in% budget_limits
+  ok    <- is.numeric(value) && length(value) == 1L && !is.na(value) &&
+    is.finite(value) && value > 0 && (!whole || value == round(value))
+  if (!ok) {
+    sf_abort(
+      "`", name, "` must be a single positive ", if (whole) "whole ", "number.",
+      class = "stockfishR_bad_argument",
+      data  = list(argument = name)
+    )
   }
   invisible()
 }
