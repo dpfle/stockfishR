@@ -157,8 +157,8 @@ uci_to_san <- function(
 #' @seealso [as_pgn()] and [write_pgn()] for the reverse.
 #' @export
 #' @examplesIf !is.na(stockfish_path(required = FALSE))
-#' # A PGN file: the Opera Game (1858), shipped with the package
-#' path <- system.file("extdata", "opera-game.pgn", package = "stockfishR")
+#' # A PGN file: the Opera Game (1858), one of the example games
+#' path <- sf_example("opera-game")
 #' game <- read_pgn_moves(path)
 #' game$headers[c("White", "Black", "Result")]
 #' head(game$san)

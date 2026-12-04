@@ -26,10 +26,9 @@
 #' game <- sf_example("opera-game")           # a path, for the functions below
 #' cat(readLines(game), sep = "\n")
 #'
-#' if (!is.na(stockfish_path(required = FALSE))) {
-#'   moves <- read_pgn_moves(game)
-#'   moves$san
-#' }
+#' @examplesIf !is.na(stockfish_path(required = FALSE))
+#' moves <- read_pgn_moves(game)
+#' moves$san
 sf_example <- function(file = NULL) {
   dir   <- system.file("extdata", package = "stockfishR", mustWork = TRUE)
   games <- sort(list.files(dir, pattern = "\\.pgn$"))

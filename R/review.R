@@ -132,13 +132,11 @@ score_to_cp <- function(score, score_type, mate_cp = 10000) {
 #'   per-side figures, and [plot()][plot.sf_review] the evaluation graph.
 #' @seealso [move_table()], [plot()][plot.sf_review].
 #' @export
-#' @examples
-#' if (!is.na(stockfish_path(required = FALSE))) {
-#'   pgn    <- sf_example("opera-game")
-#'   review <- analyse_game(pgn, depth = 10)
-#'   review
-#'   summary(review)
-#' }
+#' @examplesIf !is.na(stockfish_path(required = FALSE))
+#' pgn    <- sf_example("opera-game")
+#' review <- analyse_game(pgn, depth = 10)
+#' review
+#' summary(review)
 analyse_game <- function(
   game,
   depth     = NULL,
