@@ -256,6 +256,8 @@ sf$quit()
 `./test_fish.sh` documents, installs and tests the package in one go; run
 `./test_fish.sh help` for the other commands (`test [filter]`, `document`,
 `install`, `check`, `download`).
+`./build_site.sh` builds the pkgdown website into `docs/` and opens it, to
+preview it before publishing; `./build_site.sh help` lists partial builds.
 
 ## License
 
