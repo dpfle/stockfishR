@@ -1,5 +1,8 @@
 # stockfishR (development version)
 
+* `DESCRIPTION` now declares `NeedsCompilation: no`, so installing from
+  GitHub with `pak` on Windows no longer asks for Rtools.
+
 # stockfishR 0.2.0
 
 This release reorganises how engine settings are given, reports the
