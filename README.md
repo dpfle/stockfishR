@@ -35,6 +35,10 @@ pak::pak("dpfle/stockfishR@v0.2.0")    # a fixed release
 `remotes::install_github("dpfle/stockfishR")` works too.
 (`devtools::install_github()` is deprecated in favour of pak.)
 
+On Windows, pak needs [Rtools](https://cran.r-project.org/bin/windows/Rtools/)
+to install from GitHub, even though stockfishR is pure R.
+`remotes::install_github("dpfle/stockfishR")` installs without Rtools.
+
 Then get the engine:
 
 ```r
