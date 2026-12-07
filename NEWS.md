@@ -1,7 +1,9 @@
 # stockfishR (development version)
 
-* `DESCRIPTION` now declares `NeedsCompilation: no`, so installing from
-  GitHub with `pak` on Windows no longer asks for Rtools.
+* `DESCRIPTION` now declares `NeedsCompilation: no`.
+
+* README: on Windows, pak needs Rtools to install from GitHub;
+  `remotes::install_github()` installs without it.
 
 # stockfishR 0.2.0
 
