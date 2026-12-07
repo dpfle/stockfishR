@@ -87,6 +87,22 @@ test_that("show_progress() needs an interactive session and no batch", {
   expect_false(show_progress(TRUE))
 })
 
+test_that("the search bar survives reaching its limit before bestmove", {
+  # A movetime search often passes its time before `bestmove` arrives, and
+  # cli closes a bar that reaches its total unless told not to, so the
+  # updates after that failed with "Cannot find progress bar"
+  fen  <- "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+  run  <- function() {
+    tick <- search_progress(list(movetime = 1), fen, character())
+    Sys.sleep(0.01)
+    tick()
+    tick()
+    tick("info depth 5 seldepth 6 multipv 1 score cp 30 nodes 900 pv e2e4")
+    TRUE
+  }
+  expect_true(run())
+})
+
 test_that("a search with the bar shown gives the same kind of result", {
   sf <- local_engine()
   local_mocked_bindings(is_interactive = function() TRUE)

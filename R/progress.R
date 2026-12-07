@@ -127,8 +127,13 @@ search_progress <- function(limits, fen, legal, envir = parent.frame()) {
   }
 
   if (length(units)) {
+    # auto_terminate = FALSE: the bar can reach 100% before `bestmove`
+    # arrives (movetime elapsed, or the last depth reported), and cli would
+    # otherwise close it there, so the next update would fail. The bar
+    # closes when `envir`'s function returns instead.
     id <- cli::cli_progress_bar(
-      total  = 100,
+      total          = 100,
+      auto_terminate = FALSE,
       format = paste(
         "{cli::pb_spin} {cli::pb_extra$limit} {cli::pb_bar} {cli::pb_percent}",
         "| {cli::pb_extra$live} | {cli::pb_elapsed}"

@@ -1,5 +1,9 @@
 # stockfishR (development version)
 
+* Fixed: a search could fail with "Cannot find progress bar" when its
+  progress bar reached 100% before the engine's `bestmove` (e.g. a
+  `movetime` search running slightly past its time).
+
 * `DESCRIPTION` now declares `NeedsCompilation: no`.
 
 * README: on Windows, pak needs Rtools to install from GitHub;
