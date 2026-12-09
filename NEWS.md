@@ -1,5 +1,21 @@
 # stockfishR (development version)
 
+* `stockfish_installed()` has a new `active` column marking the engine the
+  package uses by default: the one `sf_default()` is running, or else the
+  one `stockfish_path()` would pick.
+
+* `sf_set_default(version = "17")` makes an installed version the default
+  engine. For a version that isn't installed, the error lists the installed
+  versions.
+
+* New vignette "Loading games and positions": your own games as PGN files,
+  PGN text, `read_pgn_moves()` results or move vectors, files with several
+  games, and positions as FEN.
+
+* The "Getting started" vignette and the reference index describe the
+  naming rule: `stockfish_*` functions are about the engine program on
+  disk, `sf_*` functions about a running engine.
+
 * Fixed: a search could fail with "Cannot find progress bar" when its
   progress bar reached 100% before the engine's `bestmove` (e.g. a
   `movetime` search running slightly past its time).

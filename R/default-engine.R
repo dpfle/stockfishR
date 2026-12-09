@@ -26,7 +26,10 @@ the$batch_progress <- FALSE         # a batch bar is showing, see batch_progress
 #' [san_to_uci()] use it when no `engine` is passed.
 #'
 #' `sf_set_default()` replaces the default with an engine of your own, e.g.
-#' one with particular options, or clears it with `NULL`.
+#' one with particular options, or clears it with `NULL`. With `version`
+#' instead, it starts the default from one of the engines installed by
+#' [install_stockfish()] (see [stockfish_installed()]), with the settings
+#' described below.
 #'
 #' The search functions ([analyse()], [analyse_game()], ...) use this
 #' engine unless given `engine = `. An engine created with `Stockfish$new()`
@@ -43,10 +46,14 @@ the$batch_progress <- FALSE         # a batch bar is showing, see batch_progress
 #' depth = 18))`.
 #'
 #' @param engine A running [Stockfish] object, or `NULL` to clear the
-#'   default (the next `sf_default()` call then starts a new one).
+#'   default (the next `sf_default()` call then starts a new one). Leave it
+#'   out when giving `version`.
 #' @param quit_old Whether to stop the engine being replaced. The default,
 #'   `TRUE`, avoids leaving an orphaned process running; set `FALSE` if you
 #'   still use the old engine elsewhere.
+#' @param version Instead of `engine`: the version of an installed engine to
+#'   start as the default, e.g. `"17"` or `"17.1"`, as in the `version`
+#'   column of [stockfish_installed()].
 #' @return `sf_default()` returns the default engine. `sf_set_default()`
 #'   returns the previous default (or `NULL`), invisibly.
 #' @export
@@ -57,6 +64,11 @@ the$batch_progress <- FALSE         # a batch bar is showing, see batch_progress
 #' # Use a stronger configuration from now on
 #' sf_set_default(Stockfish$new(threads = 2, hash = 128, depth = 16))
 #' sf_set_default(NULL)         # stop it and clear the default
+#'
+#' \dontrun{
+#' # Switch the default to another installed version
+#' sf_set_default(version = "17")
+#' }
 sf_default <- function() {
   if (is.null(the$engine) || !the$engine$is_alive()) {
     settings   <- getOption("stockfishR.defaults", list(threads = 1))
@@ -67,7 +79,18 @@ sf_default <- function() {
 
 #' @rdname sf_default
 #' @export
-sf_set_default <- function(engine, quit_old = TRUE) {
+sf_set_default <- function(engine, quit_old = TRUE, version = NULL) {
+  if (!is.null(version)) {
+    if (!missing(engine)) {
+      sf_abort("Give either `engine` or `version`, not both.", class = "stockfishR_bad_argument")
+    }
+    engine <- default_from_version(version)
+  } else if (missing(engine)) {
+    sf_abort(
+      "Give an engine (or NULL to clear the default), or a `version`.",
+      class = "stockfishR_bad_argument"
+    )
+  }
   if (!is.null(engine) && !inherits(engine, "Stockfish")) {
     sf_abort("`engine` must be a Stockfish object or NULL.", class = "stockfishR_bad_argument")
   }
@@ -75,6 +98,32 @@ sf_set_default <- function(engine, quit_old = TRUE) {
   if (quit_old && !is.null(old) && !identical(old, engine)) old$quit()
   the$engine <- engine
   invisible(old)
+}
+
+# Start an engine from an installed version, with the same settings that
+# sf_default() uses. The error for a version that isn't installed lists the
+# installed version codes only: no paths or release file names.
+default_from_version <- function(version) {
+  if (!(is.character(version) || is.numeric(version)) || length(version) != 1L || is.na(version)) {
+    sf_abort("`version` must be a single version such as \"17.1\".", class = "stockfishR_bad_argument")
+  }
+  version <- as.character(version)
+  path    <- stockfish_path(version = version, required = FALSE)
+  if (is.na(path)) {
+    have <- names(installed_engines())
+    sf_abort(
+      "Stockfish ", version, " is not installed. ",
+      if (length(have)) {
+        paste0("Installed: ", paste(have, collapse = ", "), ". ")
+      } else {
+        "None are installed; see install_stockfish(). "
+      },
+      "See stockfish_installed().",
+      class = "stockfishR_no_engine"
+    )
+  }
+  settings <- getOption("stockfishR.defaults", list(threads = 1))
+  Stockfish$new(path, settings)
 }
 
 # Stop the default engine when the package is unloaded (e.g. by

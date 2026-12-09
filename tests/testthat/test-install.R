@@ -507,3 +507,72 @@ test_that("uninstalling a version leaves a shared engine from another one runnin
   expect_null(the$engine)
   expect_false(sf$is_alive())
 })
+
+test_that("stockfish_installed() marks the active engine", {
+  skip_on_os("windows")
+  engine <- skip_if_no_engine()
+  dir    <- local_install_dir()
+  old    <- the$engine
+  the$engine <- NULL
+  withr::defer(the$engine <- old)
+
+  # Nothing installed: an empty data frame that still has the column
+  expect_identical(stockfish_installed()$active, logical())
+
+  for (v in c("16", "17")) {
+    dir.create(file.path(dir, paste0("stockfish-", v)), recursive = TRUE)
+    file.copy(engine, file.path(dir, paste0("stockfish-", v), engine_exe_name()))
+  }
+
+  # No default running: the one stockfish_path() picks, the newest
+  inst <- stockfish_installed()
+  expect_identical(inst$version, c("17", "16"))
+  expect_identical(inst$active, c(TRUE, FALSE))
+
+  # A running default engine wins over stockfish_path()
+  sf_set_default(version = "16")
+  withr::defer(sf_set_default(NULL))
+  expect_identical(stockfish_installed()$active, c(FALSE, TRUE))
+
+  # An engine set elsewhere is not one of these: no row is active
+  sf_set_default(NULL)
+  withr::local_options(stockfishR.path = engine)
+  expect_identical(stockfish_installed()$active, c(FALSE, FALSE))
+})
+
+test_that("sf_set_default(version =) starts an installed version", {
+  skip_on_os("windows")
+  engine <- skip_if_no_engine()
+  dir    <- local_install_dir()
+  old    <- the$engine
+  the$engine <- NULL
+  withr::defer(the$engine <- old)
+  withr::defer(sf_set_default(NULL))
+
+  # None installed
+  expect_error(sf_set_default(version = "17"), "None are installed", class = "stockfishR_no_engine")
+
+  for (v in c("16", "17")) {
+    dir.create(file.path(dir, paste0("stockfish-", v)), recursive = TRUE)
+    file.copy(engine, file.path(dir, paste0("stockfish-", v), engine_exe_name()))
+  }
+  sf_set_default(version = "16")
+  expect_identical(dirname(sf_default()$path), normalizePath(file.path(dir, "stockfish-16")))
+
+  # Switching stops the old one
+  first <- sf_default()
+  expect_identical(sf_set_default(version = 17), first)
+  expect_false(first$is_alive())
+  expect_identical(dirname(sf_default()$path), normalizePath(file.path(dir, "stockfish-17")))
+
+  # A missing version lists the installed ones, without paths
+  err <- expect_error(sf_set_default(version = "15"), class = "stockfishR_no_engine")
+  expect_match(conditionMessage(err), "Installed: 17, 16")
+  expect_match(conditionMessage(err), "stockfish_installed()", fixed = TRUE)
+  expect_no_match(conditionMessage(err), dir, fixed = TRUE)
+
+  # Argument checks
+  expect_error(sf_set_default(), class = "stockfishR_bad_argument")
+  expect_error(sf_set_default(NULL, version = "17"), class = "stockfishR_bad_argument")
+  expect_error(sf_set_default(version = c("16", "17")), class = "stockfishR_bad_argument")
+})

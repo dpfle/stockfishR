@@ -40,7 +40,8 @@ per-user data directory that survives reinstalling the package. The
 engine's licence file is installed next to it.
 
 `stockfish_installed()` lists what is there, newest first (one row per
-version, with the release file it came from and when it was installed), and
+version, with the release file it came from and when it was installed; the
+`active` column marks the one the package uses by default), and
 `uninstall_stockfish()` removes one:
 
 
@@ -50,10 +51,12 @@ uninstall_stockfish("16")
 ```
 
 The package uses the newest installed version unless told otherwise. To
-start an engine from a particular one:
+make another installed version the default, or to start an engine from a
+particular one:
 
 
 ```r
+sf_set_default(version = "16")
 engine_16 <- Stockfish$new(path = stockfish_path(version = "16"))
 ```
 
