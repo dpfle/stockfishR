@@ -1,7 +1,8 @@
 # R CMD check. MANUAL ONLY for now: nothing runs on push or PR, so early,
 # fast-moving development isn't held up by CI. Run it by hand from the
-# Actions tab > R-CMD-check > Run workflow (choose a branch); that runs
-# Ubuntu, Windows and macOS. Do that at least before tagging a release.
+# Actions tab > R-CMD-check > Run workflow (choose a branch), or with
+# `gh workflow run R-CMD-check --ref main`; that runs Ubuntu, Windows and
+# macOS. Do that at least before tagging a release.
 #
 # To restore automatic runs once development settles (see the repo's issue
 # "Restore automatic CI once development settles"), uncomment the `push` and
