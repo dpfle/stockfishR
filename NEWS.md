@@ -1,3 +1,5 @@
+# stockfishR (development version)
+
 # stockfishR 0.3.0
 
 This release adds ways to see and choose the engine the package uses by
