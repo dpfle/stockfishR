@@ -1,0 +1,310 @@
+---
+title: "Loading games and positions"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Loading games and positions}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+<!-- Generated from loading-games.Rmd.orig by dev/precompute-vignettes.R. Edit that file, not this one. -->
+
+
+
+
+```r
+library(stockfishR)
+```
+
+This vignette shows how to get your own games and positions into
+stockfishR. Games come as PGN (a file, or text), as the list that
+`read_pgn_moves()` returns, or as a vector of moves. Positions come as FEN
+strings.
+
+## Games
+
+Every function that works on a whole game (`analyse_game()`,
+`rank_moves()`, ...) takes the game as its first argument, `game`, in any of
+these forms:
+
+| Form | Example |
+|------|---------|
+| Path to a PGN file | `"~/Downloads/my-game.pgn"` |
+| PGN text | `"1. e4 e5 2. Nf3 Nc6 *"` |
+| The list from `read_pgn_moves()` | `read_pgn_moves("my-game.pgn")` |
+| A vector of moves, in SAN or UCI | `c("e4", "e5", "Nf3")` |
+
+### A PGN file
+
+Most chess websites and programs can export a game as a PGN file. Pass its
+path:
+
+
+```r
+review <- analyse_game("~/Downloads/my-game.pgn")
+```
+
+The examples below use one of the games that come with the package in
+place of your own file (see the vignette on example games):
+
+
+```r
+path <- sf_example("opera-game")
+review <- analyse_game(path, depth = 14)
+review
+#> Paul Morphy vs Duke Karl / Count Isouard
+#> 
+#>  move white w_eval black b_eval
+#>     1    e4  +0.40    e5  +0.40
+#>     2   Nf3  +0.37    d6  +0.53
+#>     3    d4  +0.64   Bg4  +0.84
+#>     4  dxe5  +0.85  Bxf3  +1.66
+#>     5  Qxf3  +1.64  dxe5  +1.63
+#>     6   Bc4  +1.62   Nf6  +2.82
+#>     7   Qb3  +2.82   Qe7  +3.19
+#>     8   Nc3  +2.77    c6  +2.60
+#>     9   Bg5  +2.59    b5  +4.65
+#>    10  Nxb5  +4.22  cxb5  +7.15
+#>    11 Bxb5+  +6.63  Nbd7  +7.06
+#>    12 O-O-O  +7.10   Rd8  +7.90
+#>    13  Rxd7  +7.65  Rxd7  +7.58
+#>    14   Rd1  +7.40   Qe6  +9.76
+#>    15 Bxd7+  +4.48  Nxd7    M+2
+#>    16  Qb8+    M+1  Nxb8    M+1
+#>    17  Rd8#      #  <NA>   <NA>
+```
+
+If a file holds several games, only the first is used; see
+[Files with several games](#files-with-several-games) below.
+
+### PGN text
+
+PGN copied from a website can be given as text, either as one string or as
+a vector of lines. Exports often carry comments such as clock times; these,
+variations and move annotations (`!`, `?!`, ...) are skipped:
+
+
+```r
+pgn_text <- '[Event "Casual game"]
+[White "Me"]
+[Black "A friend"]
+[Result "1-0"]
+
+1. e4 { [%clk 0:05:00] } e5 { [%clk 0:04:58] } 2. Bc4 Nc6 3. Qh5 Nf6??
+4. Qxf7# 1-0'
+
+game <- read_pgn_moves(pgn_text)
+game$san
+#> [1] "e4"    "e5"    "Bc4"   "Nc6"   "Qh5"   "Nf6"   "Qxf7#"
+```
+
+### `read_pgn_moves()`
+
+`read_pgn_moves()` reads the first game of a PGN file or text, checks every
+move with the engine, and returns a list with the moves in SAN and UCI, the
+starting FEN (`NULL` for the standard start) and the tags:
+
+
+```r
+game$uci
+#> [1] "e2e4" "e7e5" "f1c4" "b8c6" "d1h5" "g8f6" "h5f7"
+game$fen
+#> NULL
+game$headers
+#>         Event         White         Black        Result 
+#> "Casual game"          "Me"    "A friend"         "1-0"
+```
+
+The game-level functions read PGN with it themselves, so calling it first
+is only needed to look at the moves or tags, or to read a game once and
+use it several times:
+
+
+```r
+opera <- read_pgn_moves(path)
+opera$headers[c("White", "Black", "Date", "Result")]
+#>                       White                       Black 
+#>               "Paul Morphy" "Duke Karl / Count Isouard" 
+#>                        Date                      Result 
+#>                "1858.11.02"                       "1-0"
+
+review <- analyse_game(opera, depth = 14)
+```
+
+### A vector of moves
+
+A character vector with one move per element works too, in SAN, in UCI, or
+a mix of the two:
+
+
+```r
+italian <- c("e4", "e5", "Nf3", "Nc6", "Bc4")
+print_board(moves = italian)
+#> 8  r . b q k b n r
+#> 7  p p p p . p p p
+#> 6  . . n . . . . .
+#> 5  . . . . p . . .
+#> 4  . . B . P . . .
+#> 3  . . . . . N . .
+#> 2  P P P P . P P P
+#> 1  R N B Q K . . R
+#> 
+#>    a b c d e f g h
+#> 
+#> Black to move (move 3). Last move: 3. Bc4
+#> Castling: KQkq
+
+uci_to_san(c("e2e4", "e7e5", "g1f3"))
+#> [1] "e4"  "e5"  "Nf3"
+```
+
+Moves written out as a single string, for example copied from a book or a
+website, can be split on spaces first. Move numbers such as `1.` are
+dropped:
+
+
+```r
+line  <- "1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5"
+moves <- strsplit(line, " ")[[1]]
+moves <- moves[!grepl("^[0-9]+\\.", moves)]
+moves
+#> [1] "e4"  "e5"  "Nf3" "Nc6" "Bc4" "Bc5"
+```
+
+Every move is checked against the position, so a mistyped or illegal move
+is an error (of class `stockfishR_illegal_move`) that names it:
+
+
+```r
+analyse_game(c("e4", "e5", "Ke3"), depth = 10)
+#> Error: Move 3 (2. Ke3) is illegal in this position.
+```
+
+### Files with several games
+
+A PGN file exported from a website often holds many games, one after the
+other, each starting with its tags. `read_pgn_moves()` reads only the first
+one, so to use them all, split the file into games first. As an example,
+write two of the bundled games into one file:
+
+
+```r
+pgn_file <- tempfile(fileext = ".pgn")
+write_pgn(
+  c(
+    paste(readLines(sf_example("opera-game")), collapse = "\n"),
+    paste(readLines(sf_example("immortal-game")), collapse = "\n")
+  ),
+  pgn_file
+)
+```
+
+Then split its lines wherever a game's first tag (usually `[Event ...]`)
+starts:
+
+
+```r
+lines <- readLines(pgn_file)
+first <- grepl("^\\[Event ", lines)
+games <- split(lines, cumsum(first))
+length(games)
+#> [1] 2
+
+games <- lapply(games, read_pgn_moves)
+vapply(games, function(g) g$headers[["White"]], "")
+#>                 1                 2 
+#>     "Paul Morphy" "Adolf Anderssen"
+```
+
+Each element is now a game for `analyse_game()` and the other functions,
+for example with `lapply(games, analyse_game)`.
+
+## Positions
+
+### FEN
+
+A single position is written as a FEN (Forsyth-Edwards Notation) string:
+the pieces rank by rank, the side to move, castling rights, the en passant
+square, and the move counters. Chess websites and programs show the FEN of
+a position, usually in a "share" or "copy" menu.
+
+Functions that work on one position take it as `fen`:
+
+
+```r
+fen <- "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4"
+print_board(fen)
+#> 8  r . b q k b . r
+#> 7  p p p p . p p p
+#> 6  . . n . . n . .
+#> 5  . . . . p . . Q
+#> 4  . . B . P . . .
+#> 3  . . . . . . . .
+#> 2  P P P P . P P P
+#> 1  R N B . K . N R
+#> 
+#>    a b c d e f g h
+#> 
+#> White to move (move 4).
+#> Castling: KQkq
+
+search <- analyse_position(fen, depth = 14)
+search
+#> multipv  pv
+#>       1  h5f7
+#> 
+#> bestmove h5f7
+#>  multipv   san move depth score_type score score_white nodes  Knps
+#>        1 Qxf7# h5f7    14       mate     1           1   605 302.5
+```
+
+With `fen = NULL` (the default) the standard starting position is used.
+
+### A position after some moves
+
+`moves` plays moves from that position (or from the start) first, so a
+position can also be given by the moves that lead to it, here the same
+position as above:
+
+
+```r
+print_board(moves = c("e4", "e5", "Qh5", "Nc6", "Bc4", "Nf6"))
+#> 8  r . b q k b . r
+#> 7  p p p p . p p p
+#> 6  . . n . . n . .
+#> 5  . . . . p . . Q
+#> 4  . . B . P . . .
+#> 3  . . . . . . . .
+#> 2  P P P P . P P P
+#> 1  R N B . K . N R
+#> 
+#>    a b c d e f g h
+#> 
+#> White to move (move 4). Last move: 3... Nf6
+#> Castling: KQkq
+```
+
+`fen_after()` returns the FEN of the position the moves reach, for example
+to save a position from a game:
+
+
+```r
+fen_after(opera$san[1:10])
+#> [1] "rn1qkbnr/ppp2ppp/8/4p3/4P3/5Q2/PPP2PPP/RNB1KB1R w KQkq - 0 6"
+```
+
+### Games that start from a position
+
+A game that doesn't start from the standard position records its start in
+a `FEN` tag, which `read_pgn_moves()` returns as `$fen` and the game-level
+functions use. For a vector of moves, give the start as `fen`:
+
+
+```r
+endgame <- "8/8/8/4k3/8/8/4P3/4K3 w - - 0 1"
+review <- analyse_game(c("Kd2", "Kd4", "e3+", "Ke4"), fen = endgame, depth = 14)
+review
+#>  move white w_eval black b_eval
+#>     1   Kd2  +0.06   Kd4  +0.07
+#>     2   e3+  +0.09   Ke4  +0.02
+```

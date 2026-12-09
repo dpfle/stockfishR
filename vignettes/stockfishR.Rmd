@@ -90,12 +90,23 @@ search
 #> 
 #> bestmove g8f6  (ponder e1g1)
 #>  multipv san move depth score_type score score_gap score_white  nodes  Knps
-#>        1 Nf6 g8f6    18         cp   -30         0          30 296443 687.8
+#>        1 Nf6 g8f6    18         cp   -30         0          30 296443 657.3
 ```
 
 The output in these vignettes was computed in advance with
 Stockfish 19, so the engine you run may print slightly different
 numbers, in particular with another Stockfish version.
+
+## Function names
+
+Most functions are named for what they do (`analyse_game()`,
+`print_board()`, ...). Two prefixes group the rest:
+
+* `stockfish_*` functions are about the engine program on disk:
+  `stockfish_path()`, `stockfish_installed()`, `stockfish_engines_dir()`.
+* `sf_*` functions are about a running engine: `sf_default()`,
+  `sf_set_default()`, `sf_options()`, `sf_player()`. The exception is
+  `sf_example()`, which finds the example games.
 
 ## The vignettes
 
@@ -129,6 +140,8 @@ one you need.
 
 **Games**
 
+* *Loading games and positions*: your own games as PGN files, PGN text or
+  moves, files with several games, and positions as FEN.
 * *Reviewing a game*: `analyse_game()`, `move_table()`, `summary()`.
 * *Plotting a game review*: `plot()` on a review.
 * *Backward and forward analysis*: the `direction` argument, and which to

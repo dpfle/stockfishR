@@ -7,15 +7,20 @@
 \usage{
 sf_default()
 
-sf_set_default(engine, quit_old = TRUE)
+sf_set_default(engine, quit_old = TRUE, version = NULL)
 }
 \arguments{
 \item{engine}{A running \link{Stockfish} object, or \code{NULL} to clear the
-default (the next \code{sf_default()} call then starts a new one).}
+default (the next \code{sf_default()} call then starts a new one). Leave it
+out when giving \code{version}.}
 
 \item{quit_old}{Whether to stop the engine being replaced. The default,
 \code{TRUE}, avoids leaving an orphaned process running; set \code{FALSE} if you
 still use the old engine elsewhere.}
+
+\item{version}{Instead of \code{engine}: the version of an installed engine to
+start as the default, e.g. \code{"17"} or \code{"17.1"}, as in the \code{version}
+column of \code{\link[=stockfish_installed]{stockfish_installed()}}.}
 }
 \value{
 \code{sf_default()} returns the default engine. \code{sf_set_default()}
@@ -27,7 +32,10 @@ one on first use (or if the previous one has exited). Functions such as
 \code{\link[=san_to_uci]{san_to_uci()}} use it when no \code{engine} is passed.
 
 \code{sf_set_default()} replaces the default with an engine of your own, e.g.
-one with particular options, or clears it with \code{NULL}.
+one with particular options, or clears it with \code{NULL}. With \code{version}
+instead, it starts the default from one of the engines installed by
+\code{\link[=install_stockfish]{install_stockfish()}} (see \code{\link[=stockfish_installed]{stockfish_installed()}}), with the settings
+described below.
 
 The search functions (\code{\link[=analyse]{analyse()}}, \code{\link[=analyse_game]{analyse_game()}}, ...) use this
 engine unless given \verb{engine = }. An engine created with \code{Stockfish$new()}
@@ -50,5 +58,10 @@ san_to_uci(c("e4", "c5"))    # ... which this uses
 # Use a stronger configuration from now on
 sf_set_default(Stockfish$new(threads = 2, hash = 128, depth = 16))
 sf_set_default(NULL)         # stop it and clear the default
+
+\dontrun{
+# Switch the default to another installed version
+sf_set_default(version = "17")
+}
 \dontshow{\}) # examplesIf}
 }

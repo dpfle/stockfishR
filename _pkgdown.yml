@@ -13,6 +13,9 @@ navbar:
 
 reference:
   - title: Installing and finding the engine
+    desc: >
+      Functions named `stockfish_*` are about the engine program on disk;
+      functions named `sf_*` are about a running engine.
     contents:
       - install_stockfish
       - stockfish_installed
@@ -88,6 +91,7 @@ articles:
   - title: Games
     navbar: Games
     contents:
+      - loading-games
       - example-games
       - game-review
       - backward-forward

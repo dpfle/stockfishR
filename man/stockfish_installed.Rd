@@ -15,7 +15,8 @@ default: with \code{NULL} nothing is removed, and the error lists the
 installed versions to choose from.}
 }
 \value{
-\code{stockfish_installed()}: a data frame with \code{version}, \code{path},
+\code{stockfish_installed()}: a data frame with \code{version}, \code{active}
+(whether the package uses this engine by default, see above), \code{path},
 \code{asset} (the release file it came from) and \code{installed} (when), one row
 per engine (none if nothing is installed). \code{uninstall_stockfish()}:
 the removed directory, invisibly.
@@ -24,6 +25,11 @@ the removed directory, invisibly.
 \code{stockfish_installed()} lists the engines \code{\link[=install_stockfish]{install_stockfish()}} has put
 under \code{\link[=stockfish_engines_dir]{stockfish_engines_dir()}}, newest first. \code{uninstall_stockfish()}
 removes one.
+
+The \code{active} column marks the engine the package uses by default: the
+one \code{\link[=sf_default]{sf_default()}} is running, if it has started, otherwise the one
+\code{\link[=stockfish_path]{stockfish_path()}} would pick. It is \code{FALSE} in every row when that engine
+is not one of these (e.g. \code{STOCKFISH_PATH} points elsewhere).
 }
 \examples{
 stockfish_installed()

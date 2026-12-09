@@ -81,6 +81,17 @@ The output in these vignettes was computed in advance with
 `r sf_default()$id`, so the engine you run may print slightly different
 numbers, in particular with another Stockfish version.
 
+## Function names
+
+Most functions are named for what they do (`analyse_game()`,
+`print_board()`, ...). Two prefixes group the rest:
+
+* `stockfish_*` functions are about the engine program on disk:
+  `stockfish_path()`, `stockfish_installed()`, `stockfish_engines_dir()`.
+* `sf_*` functions are about a running engine: `sf_default()`,
+  `sf_set_default()`, `sf_options()`, `sf_player()`. The exception is
+  `sf_example()`, which finds the example games.
+
 ## The vignettes
 
 Each vignette covers one part of the package, so you can go straight to the
@@ -113,6 +124,8 @@ one you need.
 
 **Games**
 
+* *Loading games and positions*: your own games as PGN files, PGN text or
+  moves, files with several games, and positions as FEN.
 * *Reviewing a game*: `analyse_game()`, `move_table()`, `summary()`.
 * *Plotting a game review*: `plot()` on a review.
 * *Backward and forward analysis*: the `direction` argument, and which to

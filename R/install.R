@@ -238,7 +238,13 @@ install_stockfish <- function(
 #' under [stockfish_engines_dir()], newest first. `uninstall_stockfish()`
 #' removes one.
 #'
-#' @return `stockfish_installed()`: a data frame with `version`, `path`,
+#' The `active` column marks the engine the package uses by default: the
+#' one [sf_default()] is running, if it has started, otherwise the one
+#' [stockfish_path()] would pick. It is `FALSE` in every row when that engine
+#' is not one of these (e.g. `STOCKFISH_PATH` points elsewhere).
+#'
+#' @return `stockfish_installed()`: a data frame with `version`, `active`
+#'   (whether the package uses this engine by default, see above), `path`,
 #'   `asset` (the release file it came from) and `installed` (when), one row
 #'   per engine (none if nothing is installed). `uninstall_stockfish()`:
 #'   the removed directory, invisibly.
@@ -254,6 +260,7 @@ stockfish_installed <- function() {
   if (!length(paths)) {
     return(data.frame(
       version          = character(),
+      active           = logical(),
       path             = character(),
       asset            = character(),
       installed        = character(),
@@ -266,11 +273,22 @@ stockfish_installed <- function() {
   })
   data.frame(
     version          = names(paths),
+    active           = normalizePath(paths) %in% active_engine_path(),
     path             = unname(paths),
     asset            = vapply(info, function(i) i$Asset %||% NA_character_, ""),
     installed        = vapply(info, function(i) i$Installed %||% NA_character_, ""),
     stringsAsFactors = FALSE
   )
+}
+
+# The binary the package uses by default: the running default engine's, or
+# else the one stockfish_path() would pick. NA if there is none. Never errors,
+# so listing engines works even when an option points at a missing file.
+active_engine_path <- function() {
+  if (!is.null(the$engine) && the$engine$is_alive()) {
+    return(normalizePath(the$engine$path, mustWork = FALSE))
+  }
+  tryCatch(stockfish_path(required = FALSE), stockfishR_no_engine = function(e) NA_character_)
 }
 
 #' @rdname stockfish_installed
